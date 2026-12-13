@@ -3,7 +3,7 @@
 **Audit branch:** \`feature/we2110-virtual-device-audit\`  
 **Target baseline:** \`main\`  
 **Application version on this branch:** 3.1.0  
-**Status:** Repository-level audit and implementation completed; physical-indicator validation remains pending.
+**Status:** Repository-level audit and implementation completed. GitHub Actions run [#47](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49111282750) passed all jobs; physical-indicator validation remains pending.
 
 ## Scope reviewed
 
@@ -25,7 +25,7 @@ The simulator uses the same \`Device\`, reader thread, command queue, and weight
 - Identity, address, status, value, parameter and indexed-parameter queries.
 - Indexed setters and the observed reply differences between IAD/LIV and payload-only parameter families.
 - NET-mode \`MSV?\` polling with a smoothly varying weight around 48.7 kg.
-- Tare and zero behaviour, clock, serial configuration, printer strings, I/O flags, and backup/restore parameter paths.
+- Tare, zero, and LDW zero-calibration behaviour; clock, serial configuration, printer strings, I/O flags, and backup/restore parameter paths. LWT is acknowledged and increments TDD, but does not attempt to model span-factor physics.
 - Trade-counter increments and the lock threshold at 60000. The simulator uses synthetic rejection code \`3\`; this numeric code is not asserted to be identical to every physical firmware revision.
 
 ### 2. Serial configuration
@@ -38,6 +38,7 @@ The selected serial settings are persisted and restored. The virtual endpoint in
 
 - Renamed the Poller stop event to avoid shadowing \`threading.Thread._stop\`.
 - Reader failures now stop the reader state and are surfaced by the GUI timer.
+- Response-line access is synchronized so the reader cannot overwrite a pending reply while the command thread consumes it.
 - Frame callbacks are isolated so a UI callback exception does not kill the serial reader.
 - Added upper bounds for incomplete frame and protocol buffers to prevent unbounded growth from malformed input.
 - The virtual serial endpoint implements the byte-stream methods used by the real transport.
@@ -67,7 +68,13 @@ The branch includes:
 - Offscreen Qt smoke test that creates the main window, verifies the virtual port is present, connects to the simulator, reads LIC data, and exercises LIC activation/readback.
 - GitHub Actions workflow with separate protocol/unit-test and Qt GUI smoke-test jobs.
 
-The most recent test result should be read from the branch's GitHub Actions run, not inferred from this report. Earlier runs exposed a missing Linux Qt system library and an indexed LIC reconstruction edge case; the workflow and implementation were updated in response. A clean run after the final commit is required before merge.
+**Latest verified run:** [GitHub Actions run #47](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49111282750) completed successfully:
+- 16 protocol/serial unit tests passed.
+- Offscreen Qt smoke test passed, including virtual-port connection and LIC activation/readback.
+- Standalone Windows executable build passed.
+- Artifact `WE2110-Panel-3.1.0-Windows-x64` was uploaded (about 49.5 MB compressed; retained for 14 days from 2026-12-13).
+
+Earlier runs exposed a missing Linux Qt system library and an indexed LIC reconstruction edge case; the workflow and implementation were updated in response.
 
 ## Known limitations / pending physical tests
 
