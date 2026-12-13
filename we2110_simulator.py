@@ -260,15 +260,24 @@ class SimulatorSerial:
         if size == 0 or not self.is_open:
             return b""
         timeout = self.timeout
-        deadline = None if timeout is None else time.monotonic() + max(0.0, float(timeout))
         with self._read_lock:
-            while len(self._read_buffer) < size and self.is_open:
-                remaining = None if deadline is None else deadline - time.monotonic()
+            # A virtual endpoint has no UART byte-arrival delay. Wait only for
+            # the first available chunk, then drain already-queued chunks
+            # without imposing a physical-port sized read latency on every
+            # short protocol response.
+            if not self._read_buffer and self.is_open:
                 try:
-                    if remaining is not None and remaining <= 0:
+                    if timeout is None:
+                        self._read_buffer.extend(self._rx.get())
+                    elif float(timeout) <= 0:
                         self._read_buffer.extend(self._rx.get_nowait())
                     else:
-                        self._read_buffer.extend(self._rx.get(timeout=remaining))
+                        self._read_buffer.extend(self._rx.get(timeout=float(timeout)))
+                except queue.Empty:
+                    pass
+            while len(self._read_buffer) < size and self.is_open:
+                try:
+                    self._read_buffer.extend(self._rx.get_nowait())
                 except queue.Empty:
                     break
             count = min(size, len(self._read_buffer))
