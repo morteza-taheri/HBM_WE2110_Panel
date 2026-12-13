@@ -58,6 +58,16 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("output state is unknown", text)
         self.assertIn("TDD1 was blocked", text)
 
+    def test_reserved_prs3_field_and_printer_settings_are_localized(self):
+        self.assertEqual("PRS3 (reserved; read-only)",
+                         we2110_i18n.translate("پارامتر ۳ (رزرو شده؛ فقط خواندنی)", "en"))
+        self.assertEqual("Offset Columns (PRS4)",
+                         we2110_i18n.translate("تعداد ستون خالی (PRS4)", "en"))
+        self.assertIn("preserved when other PRS settings are written",
+                      we2110_i18n.translate(
+                          "پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.",
+                          "en"))
+
     def test_formatted_dynamic_messages_keep_values_and_translate_labels(self):
         self.assertEqual(
             "3 parameters checked; 2 actual replies; restorable values: 1.",
