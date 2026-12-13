@@ -2282,55 +2282,101 @@ class Main(QMainWindow):
             return
         if not self.need_dev():
             return
-        # Derive writability from the known protocol map, not backup-file
-        # metadata. This also keeps older backups without a "writable" field
-        # restorable while build_command still blocks unknown/read-only keys.
-        writable = [it for it in items
-                    if it.get("value") is not None and str(it.get("value")) != ""
-                    and core.build_command(it)]
-        if not writable:
-            missing = sum(1 for it in items
-                          if it.get("value") is None or str(it.get("value")) == "")
-            blocked = len(items) - missing
-            QMessageBox.information(
-                self, "بازگردانی",
-                "در این فایل هیچ مقدار معتبر و قابل نوشتنی پیدا نشد.\n\n"
-                "%d مورد فاقد مقدار است و %d مورد خواندنی/ناشناخته یا ناسازگار است.\n"
-                "اگر این فایل را همین برنامه ساخته، هنگام خواندن پارامترها تعداد پاسخ‌ها "
-                "را بررسی کنید. برای پشتیبان کامل، ابتدا از دستگاه «خواندن همهٔ پارامترها» "
-                "را اجرا و سپس فایل JSON ذخیره کنید." % (missing, blocked))
-            return
-        trade_count = sum(
-            1 for it in writable
-            if "".join(ch for ch in str(it.get("key", "")) if ch.isalpha())
-            in core.TRADE_GUARDED)
-        ok = QMessageBox.question(
-            self, "بازگردانی",
-            "%d پارامتر روی دستگاه نوشته می‌شود؛ %d مورد شمارندهٔ تجاری TDD را افزایش می‌دهد.\n\nادامه بدهم؟"
-            % (len(writable), trade_count),
-            QMessageBox.Yes | QMessageBox.No)
-        if ok != QMessageBox.Yes:
-            return
-
         self._busy(True)
 
         def work():
-            return core.write_params(self.dev, writable, timeout=1.4)
+            return core.plan_restore(self.dev, items)
 
-        def done(result, error):
+        def done(plan, error):
             self._busy(False)
             if error:
                 QMessageBox.critical(self, "بازگردانی", str(error))
                 return
-            bad = [r for r in (result or []) if r["code"] != "0"]
-            if bad:
+            if plan.get("fatal"):
                 QMessageBox.warning(
-                    self, "بازگردانی",
-                    "%d از %d پارامتر پذیرفته نشد:\n\n%s" %
-                    (len(bad), len(result),
-                     "\n".join("%s (%s)" % (r["key"], r["code"]) for r in bad[:12])))
-            else:
-                self.say("بازگردانی کامل شد: %d پارامتر." % len(result))
+                    self, "بازگردانی ایمن",
+                    "\n".join(plan.get("errors", [])) +
+                    "\n\nهیچ فرمانی روی دستگاه نوشته نشد.")
+                return
+
+            writes = plan.get("writes", [])
+            unchanged = plan.get("unchanged", [])
+            blocked = plan.get("blocked", [])
+            if not writes:
+                details = [
+                    "مقدار %d پارامتر از قبل با بکاپ یکسان است؛ هیچ نوشتنی لازم نیست."
+                    % len(unchanged)
+                ]
+                if blocked:
+                    details.append("موارد کنارگذاشته‌شده:")
+                    details.extend("%s: %s" % (x["key"], x["reason"])
+                                   for x in blocked[:12])
+                QMessageBox.information(self, "بازگردانی", "\n".join(details))
+                return
+
+            trade_count = plan.get("trade_writes", 0)
+            tdd_text = ""
+            if trade_count:
+                tdd_text = "\nTDD فعلی: %d  →  برآورد پس از Restore: %d" % (
+                    plan["tdd_before"], plan["estimated_tdd"])
+            preview = "\n".join(
+                "%s = %s" % (it["key"], str(it.get("value", ""))[:100])
+                for it in writes[:12])
+            skipped_text = ""
+            if blocked:
+                skipped_text = "\n\nمواردی که عمداً نوشته نمی‌شوند:"
+                skipped_text += "\n" + "\n".join(
+                    "%s: %s" % (x["key"], x["reason"]) for x in blocked[:8])
+            prompt = (
+                "%d پارامتر تغییرکرده نوشته می‌شود.\n"
+                "%d پارامتر بدون تغییر رد می‌شود.\n"
+                "%d نوشتن، شمارنده تجاری را افزایش می‌دهد.%s\n\n"
+                "%s%s\n\nفقط موارد نمایش‌داده‌شده نوشته شوند؟"
+                % (len(writes), len(unchanged), trade_count, tdd_text,
+                   preview, skipped_text)
+            )
+            ok = QMessageBox.question(
+                self, "پیش‌نمایش Restore", prompt,
+                QMessageBox.Yes | QMessageBox.No)
+            if ok != QMessageBox.Yes:
+                return
+
+            self._busy(True)
+
+            def write_work():
+                return core.write_params(self.dev, writes, timeout=1.4)
+
+            def write_done(result, write_error):
+                self._busy(False)
+                if write_error:
+                    QMessageBox.critical(self, "بازگردانی", str(write_error))
+                    return
+                result = result or []
+                bad = [r for r in result if r["code"] != "0"]
+                good = len(result) - len(bad)
+                report = [
+                    "موفق: %d" % good,
+                    "ناموفق: %d" % len(bad),
+                    "بدون تغییر و ردشده: %d" % len(unchanged),
+                    "موارد محافظت‌شده/غیرقابل‌خواندن: %d" % len(blocked),
+                ]
+                if bad:
+                    report.append("\nخطاها:")
+                    report.extend("%s → %s" % (r["key"], r["message"])
+                                  for r in bad[:12])
+                if blocked:
+                    report.append("\nموارد اجرا‌نشده:")
+                    report.extend("%s: %s" % (x["key"], x["reason"])
+                                  for x in blocked[:12])
+                if trade_count:
+                    report.append("\nTDD قبل از عملیات: %s" % plan["tdd_before"])
+                    after = self.dev.query_quiet("TDD?", timeout=0.8)
+                    report.append("TDD پس از عملیات: %s" %
+                                  (after if after is not None else "قابل خواندن نبود"))
+                QMessageBox.information(
+                    self, "گزارش بازگردانی", "\n".join(report))
+
+            self.run_bg(write_work, write_done)
 
         self.run_bg(work, done)
 
