@@ -58,3 +58,10 @@ jobs:
           $item = Get-Item $exe
           if ($item.Length -lt 1000000) { throw "Executable unexpectedly small: $($item.Length) bytes" }
           Write-Host "Built $exe ($($item.Length) bytes)"
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: WE2110-Panel-3.1.0-Windows-x64
+          path: dist/WE2110-Panel.exe
+          if-no-files-found: error
+          retention-days: 14
