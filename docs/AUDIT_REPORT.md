@@ -227,3 +227,28 @@ metadata when the parameter array omits it; if the top-level and parameter
 identities conflict, the file is rejected. Legacy TXT/PAR backups without an
 identity cannot use generic restore until they are supplemented with a verified
 device identity.
+
+
+## Final safety-path audit corrections (2026-12-13)
+
+The final pass found that the legacy File > Write PAR command path executed
+commands directly and therefore bypassed the newer guarded JSON/TXT restore
+planner. It also showed only the first 14 commands in its confirmation prompt
+and could send changed ADR/BDR and MDD values through the generic restore path.
+The PAR menu now converts the file to backup records and invokes the same
+read-before-write planner as JSON/TXT. Thus all generic restore formats share
+identity compatibility checks, duplicate rejection, unchanged-value skipping,
+ADR/BDR and MDD exclusions, TDD preflight, and a complete write-list preview.
+PAR files without an IDN are rejected by the shared planner rather than being
+written without device compatibility checks.
+
+IDN contains a serial number, so exact-string matching made the intended
+cross-indicator configuration transfer impossible. Compatibility now requires
+matching model and firmware/software status while allowing the serial number to
+differ. Unknown IDN formats remain strict and require an exact match. IAD/LIV
+readback comparison also normalizes the protocol's echoed index so PAR values
+without the echoed index are correctly recognized as unchanged.
+
+The new checks are covered by simulator regression tests. This does not
+validate calibration transfer or physical WE2110 firmware behaviour; MDD
+remains excluded from generic restore and requires a dedicated procedure.
