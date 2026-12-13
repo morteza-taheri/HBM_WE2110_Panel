@@ -2216,12 +2216,12 @@ class Main(QMainWindow):
                 "فایل ‎.par‎ شامل جداکننده یا نویسهٔ کنترلی در مقدار یک پارامتر است؛ "
                 "برای جلوگیری از اجرای دستور ناخواسته، نوشتن لغو شد.")
             return
-        preview = "\\n".join("%s" % c for _l, c in cmds[:14])
+        preview = "\n".join("%s" % c for _l, c in cmds[:14])
         trade_count = sum(1 for _label, cmd in cmds if cmd[:3] in core.TRADE_GUARDED)
         ok = QMessageBox.question(
             self, "نوشتن پارامترها",
-            "%d دستور روی دستگاه نوشته می‌شود؛ %d مورد شمارندهٔ تجاری TDD را افزایش می‌دهد:\\n\\n%s%s\\n\\nادامه بدهم؟" %
-            (len(cmds), trade_count, preview, "\\n…" if len(cmds) > 14 else ""),
+            "%d دستور روی دستگاه نوشته می‌شود؛ %d مورد شمارندهٔ تجاری TDD را افزایش می‌دهد:\n\n%s%s\n\nادامه بدهم؟" %
+            (len(cmds), trade_count, preview, "\n…" if len(cmds) > 14 else ""),
             QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
             return
@@ -2262,7 +2262,8 @@ class Main(QMainWindow):
             return
         if not self.need_dev():
             return
-        writable = [it for it in items if it.get("writable") and it.get("value")]
+        writable = [it for it in items
+                    if it.get("writable") and it.get("value") and core.build_command(it)]
         if not writable:
             QMessageBox.information(self, "بازگردانی", "پارامتر قابل نوشتنی نیست.")
             return
@@ -2272,7 +2273,7 @@ class Main(QMainWindow):
             in core.TRADE_GUARDED)
         ok = QMessageBox.question(
             self, "بازگردانی",
-            "%d پارامتر روی دستگاه نوشته می‌شود؛ %d مورد شمارندهٔ تجاری TDD را افزایش می‌دهد.\\n\\nادامه بدهم؟"
+            "%d پارامتر روی دستگاه نوشته می‌شود؛ %d مورد شمارندهٔ تجاری TDD را افزایش می‌دهد.\n\nادامه بدهم؟"
             % (len(writable), trade_count),
             QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
