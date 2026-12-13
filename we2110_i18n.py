@@ -187,6 +187,27 @@ _TRANSLATIONS = {
     "ساختار دستور معتبر نیست.": "Invalid command syntax.",
     "این فرمان نوشتن از کنسول عمومی مجاز نیست؛ از روند اختصاصی و محافظت‌شده استفاده کنید.": "This write command is not allowed in the general console; use its dedicated protected workflow.",
     "نوشتن این فرمان در برنامه پیاده‌سازی و ممیزی نشده است؛ فقط Query آن مجاز است.": "This write command has not been implemented and audited; only its query is allowed.",
+    "آدرس‌های یافت‌شده: %s": "Found addresses: %s",
+    "هیچ دستگاهی پاسخ نداد.": "No device responded.",
+    "پورت‌های موجود: %s": "Available ports: %s",
+    "پورت‌ها:\\n": "Ports:\\n", "هیچ": "None",
+    "خروجی‌های تست قبل از قطع ارتباط به حالت OFF بازگردانده شدند.": "Test outputs were returned to OFF before disconnecting.",
+    "وضعیت خروجی‌ها نامشخص": "Output state unknown",
+    "ارسال فرمان خاموش‌کردن خروجی‌های تست تأیید نشد. ": "The test-output OFF command was not confirmed. ",
+    "تا زمانی که ارتباط برقرار است، اتصال قطع نشد. ": "The connection was not closed while the link remains available. ",
+    "وضعیت فیزیکی بارها را نیز بررسی کنید.": "Also verify the physical state of the loads.",
+    "اتصال شبیه‌ساز قطع شد.": "Simulator disconnected.",
+    "آدرس %d قبلاً روی گذرگاه دیده شده است.": "Address %d has already been seen on the bus.",
+    "تغییر آدرس به %d: %s": "Changing address to %d: %s",
+    "آدرس تغییر کرد؛ برای ماندگاری TDD1 را اجرا کنید.": "Address changed; run TDD1 to make it persistent.",
+    "فرمان تغییر آدرس پذیرفته شد، اما تأیید ADR? در آدرس جدید ناموفق بود؛ اتصال را بررسی کنید.": "The address-change command was accepted, but ADR? verification at the new address failed; check the connection.",
+    "دستگاه فرمان را پذیرفت اما پاسخ آدرس جدید تأیید نشد. قبل از ارسال فرمان‌های دیگر اتصال را بررسی کنید.": "The device accepted the command, but the new address was not verified. Check the connection before sending more commands.",
+    "فرمان تغییر آدرس پذیرفته شد، اما انتخاب مجدد دستگاه در آدرس جدید ناموفق بود.": "The address-change command was accepted, but selecting the device at the new address failed.",
+    "دستگاه در آدرس جدید پاسخ نداد. آدرس و اتصال را بررسی کنید.": "The device did not respond at the new address. Check the address and connection.",
+    "دستگاه پیدا شد، اما انتخاب مجدد آدرس %d ناموفق بود. ": "The device was found, but reselecting address %d failed. ",
+    "قبل از ارسال فرمان، ارتباط را بررسی کنید.": "Check the connection before sending commands.",
+    "فیلتر = %s : %s": "Filter = %s : %s",
+    "اتصال": "Connect", "قطع": "Disconnect",
 }
 def translate(text, language="fa"):
     value = str(text)
@@ -199,6 +220,12 @@ def translate(text, language="fa"):
         if source and source in value:
             value = value.replace(source, _TRANSLATIONS[source])
     return value
+
+def set_text(widget, source_text, language="fa"):
+    """Set a widget caption while retaining its untranslated source for future switches."""
+    widget.setProperty("_i18n_source", str(source_text))
+    widget.setText(translate(source_text, language))
+
 
 def apply_to_window(window, language="fa"):
     """Translate visible widget captions without touching parameter values."""
@@ -260,6 +287,15 @@ def apply_to_window(window, language="fa"):
                         original = item.text()
                         widget.setProperty(key, original)
                     item.setText(translate(original, language))
+            for row in range(widget.rowCount()):
+                for col in range(widget.columnCount()):
+                    item = widget.item(row, col)
+                    if item:
+                        original = item.data(Qt.UserRole + 21)
+                        if original is None:
+                            original = item.text()
+                            item.setData(Qt.UserRole + 21, original)
+                        item.setText(translate(original, language))
     def translate_menu(menu):
         for action in menu.actions():
             if action.property("_i18n_source") is None:
