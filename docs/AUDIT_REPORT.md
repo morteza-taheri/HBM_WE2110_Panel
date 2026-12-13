@@ -382,3 +382,12 @@ PAR export similarly refuses to create a file without IDN or any actual
 parameter data. File-system write errors are reported to the operator.
 JSON import rejects malformed parameter records before populating the table,
 rather than allowing a malformed record to crash the GUI or reach the planner.
+
+
+## Protocol-level unsupported reply normalization
+
+Programmatic reads now normalize the WE2110 not-understood reply (?) to
+None, so it cannot be mistaken for a real parameter value and saved as a
+writable setting. The raw command console still displays the literal ? response
+for diagnostics. This normalization also improves full-read, PAR-export, and
+read-before-write behaviour for optional/unsupported queries.
