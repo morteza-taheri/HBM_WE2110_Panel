@@ -2056,11 +2056,27 @@ class Main(QMainWindow):
     def _stamp(self):
         return dt.datetime.now().strftime("%Y%m%d_%H%M%S")
 
+    def _backup_snapshot_ready(self, items):
+        if not isinstance(items, list) or not items:
+            QMessageBox.information(self, "پشتیبان", "ابتدا همه پارامترها را از دستگاه بخوانید.")
+            return False
+        idn = next((item.get("value") for item in items
+                    if isinstance(item, dict) and str(item.get("key", "")).upper() == "IDN"), None)
+        if idn in (None, ""):
+            QMessageBox.warning(
+                self, "پشتیبان",
+                "شناسه IDN از دستگاه دریافت نشده است؛ فایل قابل بازیابی امن نخواهد بود.")
+            return False
+        if not any(isinstance(item, dict) and core.build_command(item) for item in items):
+            QMessageBox.warning(
+                self, "پشتیبان",
+                "هیچ پارامتر قابل بازیابی در داده‌ها وجود ندارد؛ فایل پشتیبان ساخته نشد.")
+            return False
+        return True
+
     def save_json(self):
         items = getattr(self, "items", None)
-        if not items:
-            QMessageBox.information(self, "پشتیبان",
-                                    "اول «خواندن همهٔ پارامترها» را بزنید.")
+        if not self._backup_snapshot_ready(items):
             return
         path, _ = QFileDialog.getSaveFileName(
             self, "ذخیرهٔ پشتیبان", os.path.join(
@@ -2075,15 +2091,17 @@ class Main(QMainWindow):
             "idn": next((i["value"] for i in items if i["key"] == "IDN"), None),
             "parameters": items,
         }
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, ensure_ascii=False, indent=1)
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, ensure_ascii=False, indent=1)
+        except OSError as exc:
+            QMessageBox.critical(self, "خطا در ذخیره پشتیبان", str(exc))
+            return
         self.say("ذخیره شد: %s" % path)
 
     def save_txt(self):
         items = getattr(self, "items", None)
-        if not items:
-            QMessageBox.information(self, "پشتیبان",
-                                    "اول «خواندن همهٔ پارامترها» را بزنید.")
+        if not self._backup_snapshot_ready(items):
             return
         path, _ = QFileDialog.getSaveFileName(
             self, "ذخیرهٔ پشتیبان", os.path.join(
@@ -2094,8 +2112,12 @@ class Main(QMainWindow):
         header = ("WE2110 Panel backup\n%s\n%s\n" %
                   (dt.datetime.now().strftime("%H:%M:%S  %d.%m.%y"),
                    self.cb_port.currentData() or ""))
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(core.to_par_text(items, header))
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(core.to_par_text(items, header))
+        except OSError as exc:
+            QMessageBox.critical(self, "خطا در ذخیره پشتیبان", str(exc))
+            return
         self.say("ذخیره شد: %s" % path)
 
     def load_backup(self):
@@ -2113,6 +2135,9 @@ class Main(QMainWindow):
                 items = payload.get("parameters") or []
                 if not isinstance(items, list):
                     raise ValueError("فهرست پارامترهای JSON معتبر نیست.")
+                if any(not isinstance(it, dict) or not isinstance(it.get("key"), str)
+                       for it in items):
+                    raise ValueError("هر رکورد پارامتر JSON باید یک شیء دارای کلید متنی باشد.")
                 metadata_idn = payload.get("idn")
                 parameter_idn = next(
                     (it.get("value") for it in items
@@ -2370,6 +2395,10 @@ class Main(QMainWindow):
             tdd = dev.query_quiet("TDD?")
             if tdd is not None:
                 par["CAL_Count"] = tdd
+            if not par.get("IDN"):
+                raise ValueError("شناسه IDN از دستگاه دریافت نشد؛ فایل PAR قابل بازیابی امن نیست.")
+            if len(par) <= 1:
+                raise ValueError("هیچ پارامتر واقعی برای پشتیبان‌گیری دریافت نشد.")
             return par
 
         def done(result, error):
