@@ -1,6 +1,8 @@
 """Runtime UI localization for WE2110 Panel (Persian / English)."""
 from __future__ import annotations
 
+import re
+
 _TRANSLATIONS = {
     "خودکار (ویندوز)": "Auto (Windows)", "فارسی": "Persian", "روشن": "Light", "تاریک": "Dark",
     "فایل": "File", "خروج": "Exit", "چاپ": "Print", "راهنما": "Help",
@@ -352,9 +354,32 @@ def translate(text, language="fa"):
         return value
     if value in _TRANSLATIONS:
         return _TRANSLATIONS[value]
+
+    # Preserve dynamic values in messages whose source text contains %s / %d.
+    # This lets formatted counts, addresses and filenames be translated too.
+    for source in sorted((key for key in _TRANSLATIONS if "%" in key),
+                         key=len, reverse=True):
+        parts = re.split(r"(%[sd])", source)
+        pattern = ""
+        for part in parts:
+            if part == "%s":
+                pattern += "(.*?)"
+            elif part == "%d":
+                pattern += "(-?\\d+)"
+            else:
+                pattern += re.escape(part)
+        match = re.fullmatch(pattern, value, flags=re.DOTALL)
+        if match:
+            translated = _TRANSLATIONS[source]
+            for placeholder, captured in zip(
+                    [part for part in parts if part in ("%s", "%d")],
+                    match.groups()):
+                translated = translated.replace(placeholder, captured, 1)
+            return translated
+
     # Translate exact embedded labels in compound headings and hints.
     for source in sorted(_TRANSLATIONS, key=len, reverse=True):
-        if source and source in value:
+        if source and "%" not in source and source in value:
             value = value.replace(source, _TRANSLATIONS[source])
     return value
 
