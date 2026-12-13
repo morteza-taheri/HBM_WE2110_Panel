@@ -88,6 +88,18 @@ window.unlock_full_access()
 wait_until(lambda: not simulator._full_locked)
 trade_before_save = simulator._trade_count
 assert window.dev.execute("ASF8,1")[0] == "0"
+
+# TDD1 must fail closed if POR? cannot prove that all physical outputs are OFF.
+original_query_quiet = window.dev.query_quiet
+window.dev.query_quiet = lambda command, timeout=0.7: (
+    None if command == "POR?" else original_query_quiet(command, timeout))
+with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes), \
+     patch("we2110_panel_qt.QMessageBox.warning", return_value=QMessageBox.Ok):
+    window.save_device_settings()
+wait_until(lambda: not window.jobs)
+assert simulator._saved_params["ASF"] != "8,1"
+window.dev.query_quiet = original_query_quiet
+
 with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes):
     window.save_device_settings()
 wait_until(lambda: simulator._saved_params["ASF"] == "8,1" and simulator._full_locked)
