@@ -18,6 +18,7 @@ import time
 VIRTUAL_PORT = "VIRTUAL:WE2110"
 _INDEXED = {"IAD", "LIC", "LIV", "LBT", "PST", "RBT", "MDD"}
 _TRADE_GUARDED = {"IAD", "CWT", "LDW", "LWT", "LIC", "MDD", "ZST", "WMD", "ENU"}
+_NO_REPLY = object()
 
 _DEFAULTS = {
     "ADR": "1", "IDN": 'WE"WE2110","SIM-0001",P54i',
@@ -33,7 +34,7 @@ _INDEX_DEFAULTS = {
     "IAD": {1: "60000,3,5,0,0", 2: "6000,3,2,0,0"},
     "LIC": {i: "0,0" for i in range(1, 6)},
     "LIV": {i: "0,1,1,0,0,0,1,0,0" for i in range(1, 5)},
-    "LBT": {1: "1", 2: "1", 3: "1", 4: "0"},
+    "LBT": {1: "1", 2: "1", 3: "1"},
     "PST": {1: '"            WEIGHT            "', 2: '"            TICKET            "',
             3: '""', 4: '""', 5: '""', 6: '""'},
     "RBT": {1: "1", 2: "2", 3: "3", 4: "4"},
@@ -108,6 +109,8 @@ class SimulatorSerial:
             if key in _INDEXED and idx_text is not None:
                 idx = int(idx_text)
                 value = self._indexed.get(key, {}).get(idx)
+                if key == "LBT" and idx == 4:
+                    return
                 if value is None:
                     self._reply("?")
                 elif key in {"IAD", "LIV"}:
@@ -154,9 +157,10 @@ class SimulatorSerial:
                 self._set_param(key, "%d,%s" % (number, args))
             return
 
-        match = re.fullmatch(r"([A-Z]{3})(?:,(.*))?", command)
+        match = re.fullmatch(r"([A-Z]{3})(.*)", command)
         if match:
-            key, args = match.groups()
+            key, suffix = match.groups()
+            args = suffix[1:] if suffix.startswith(",") else suffix
             if self._selected != self._address:
                 self._reply("?")
                 return
