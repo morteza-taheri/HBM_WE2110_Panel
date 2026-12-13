@@ -380,6 +380,13 @@ _TRANSLATIONS = {
     "COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.": "COF9 is not recommended in bus mode; COF10 or COF11 is preferable.",
     "قالب COF پشتیبانی‌نشده": "Unsupported COF format",
     "پاسخ MSV? در قالب فعلی باینری یا نامشخص است؛ برای جلوگیری از تجزیه اشتباه، پرس‌وجوی وزن متوقف شد. ابتدا یک قالب ASCII انتخاب کنید.": "The current COF response is binary or unknown. The MSV? weight query was blocked to prevent incorrect parsing; select an ASCII format first.",
+    "قالب ارسال خودکار (PRS3)": "Auto transmit format (PRS3)",
+    "قالب خودکار A": "Automatic format A",
+    "قالب خودکار B": "Automatic format B",
+    "قالب خودکار C": "Automatic format C",
+    "قالب خودکار D": "Automatic format D",
+    "قالب سفارشی": "Customer format",
+    "قالب خودکار A تا D یا قالب سفارشی؛ مقدار خالی در پاسخ PRS? حفظ مقدار فعلی را ممکن می‌کند.": "Automatic format A–D or Customer format. A blank PRS? value leaves the current setting unchanged.",
 }
 def translate(text, language="fa"):
     value = str(text)
