@@ -138,6 +138,9 @@ class SimulatorSerial:
                     self._reply("?")
                     return
                 if args is not None:
+                    if key in _TRADE_GUARDED and self._trade_count >= 60000:
+                        self._reply("3")
+                        return
                     self._indexed[key][number] = self._split_args(args)
                     self._bump_trade(key)
                 self._reply("0")
@@ -167,7 +170,6 @@ class SimulatorSerial:
             if key == "CDL":
                 self._zero = self._weight() + self._zero + self._tare
                 self._tare = 0.0
-                self._bump_trade("LDW")
                 self._reply("0")
                 return
             if key == "TAR":
@@ -189,6 +191,9 @@ class SimulatorSerial:
                 self._set_param(key, args or "0")
                 return
             if key in {"LDW", "LWT"}:
+                if self._trade_count >= 60000:
+                    self._reply("3")
+                    return
                 self._bump_trade(key)
                 self._reply("0")
                 return
@@ -207,6 +212,9 @@ class SimulatorSerial:
     def _set_param(self, key, value):
         if key in {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV"}:
             self._reply("?")
+            return
+        if key in _TRADE_GUARDED and self._trade_count >= 60000:
+            self._reply("3")
             return
         self._params[key] = value
         self._bump_trade(key)
