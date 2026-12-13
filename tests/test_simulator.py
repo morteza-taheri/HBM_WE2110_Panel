@@ -465,6 +465,30 @@ class SimulatorProtocolTests(unittest.TestCase):
         finally:
             link.close()
 
+    def test_p54_trade_counter_classification_matches_parameter_reference(self):
+        self.assertFalse(core.command_is_trade("CWT60000"))
+        self.assertTrue(core.command_is_trade("ICR60"))
+        self.assertTrue(core.command_is_trade("MTD2"))
+        self.assertFalse(core.command_is_trade("ZST1"))
+        self.assertTrue(core.command_is_trade("ZST0,0,3,0"))
+        self.assertTrue(core.command_is_trade("ZST,,,10"))
+        self.assertFalse(core.command_is_trade("ZST?"))
+
+    def test_write_group_trade_budget_and_nontrade_command(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            before = link.ser._trade_count
+            result = core.write_group(link, [
+                ("CWT", "CWT60000"),
+                ("ICR", "ICR60"),
+                ("MTD", "MTD2"),
+            ])
+            self.assertEqual(["0", "0", "0"], [item[2] for item in result])
+            self.assertEqual(2, link.ser._trade_count - before)
+        finally:
+            link.close()
+
     def test_parse_bdr_and_match_pc_serial_settings(self):
         cfg = core.parse_bdr("6,0,8,1,0")
         self.assertEqual(
