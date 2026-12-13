@@ -2165,12 +2165,19 @@ class Main(QMainWindow):
 
         def work():
             status = dev.query_quiet("POR?", timeout=0.8)
-            if status is not None:
-                bits = [part.strip() for part in str(status).split(",")]
-                if len(bits) < 4 or any(bit not in {"0", "1"} for bit in bits[:4]):
-                    raise core.LinkError("وضعیت خروجی‌ها قابل تفسیر نیست؛ برای جلوگیری از ذخیره حالت نامعلوم، TDD1 اجرا نشد.")
-                if any(bit == "1" for bit in bits[:4]):
-                    raise core.LinkError("حداقل یک خروجی فیزیکی روشن است. ابتدا همه خروجی‌ها را خاموش و سپس TDD1 را اجرا کنید.")
+            # TDD1 may persist physical output states. Never save when the
+            # optional I/O card is absent, POR? times out, or the reply is
+            # malformed: an unknown output state is not equivalent to OFF.
+            if status is None:
+                raise core.LinkError(
+                    "POR? پاسخ معتبر نداد؛ وضعیت خروجی‌ها نامشخص است و برای جلوگیری از ذخیره ناخواسته TDD1 اجرا نشد.")
+            parsed = core.parse_por(status)
+            if parsed is None:
+                raise core.LinkError(
+                    "پاسخ POR? باید دقیقاً شامل چهار خروجی و چهار ورودی معتبر باشد؛ TDD1 اجرا نشد.")
+            if any(bit == "1" for bit in parsed["outputs"]):
+                raise core.LinkError(
+                    "حداقل یک خروجی فیزیکی روشن است. ابتدا همه خروجی‌ها را خاموش و سپس TDD1 را اجرا کنید.")
             code, message = dev.execute("TDD1", timeout=1.5)
             if code != "0":
                 raise core.LinkError("TDD1 ناموفق بود: %s" % message)
