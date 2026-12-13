@@ -89,6 +89,17 @@ class LocalizationTests(unittest.TestCase):
                           "دستور PRS باید با ویرگول پس از نام فرمان نوشته شود؛ نمونه: PRS,2,3,,2,3",
                           "en"))
 
+    def test_cof_options_and_binary_warning_are_english(self):
+        self.assertEqual("COF output format",
+                         we2110_i18n.translate("قالب خروجی COF", "en"))
+        self.assertEqual("3 – ASCII, weight only (default)",
+                         we2110_i18n.translate("۳ - ASCII، فقط وزن (پیش‌فرض)", "en"))
+        warning = we2110_i18n.translate(
+            "قالب COF8 باینری است؛ نمایش زنده وزن در این نسخه غیرفعال است. یک قالب ASCII انتخاب کنید.",
+            "en")
+        self.assertIn("COF8 is binary", warning)
+        self.assertIn("Select an ASCII format", warning)
+
     def test_formatted_dynamic_messages_keep_values_and_translate_labels(self):
         self.assertEqual(
             "3 parameters checked; 2 actual replies; restorable values: 1.",
