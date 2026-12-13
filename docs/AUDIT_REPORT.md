@@ -3,7 +3,7 @@
 **Audit branch:** \`feature/we2110-virtual-device-audit\`  
 **Target baseline:** \`main\`  
 **Application version on this branch:** 3.1.0  
-**Status:** Repository-level audit and implementation completed. GitHub Actions run [#47](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49111562816) passed all jobs; physical-indicator validation remains pending.
+**Status:** Repository-level audit and implementation are in progress. Historical simulator, GUI and Windows-build runs are recorded below; the current localization, original-PAR regression and fail-closed TDD1 changes require the latest queued CI run. Physical-indicator validation remains pending.
 
 ## Scope reviewed
 
