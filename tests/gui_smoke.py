@@ -33,6 +33,10 @@ assert window.tabs.tabText(0).strip() == "Select"
 assert window.btn_save_device.text() == "Save TDD1"
 print_menu = window.menuBar().actions()[1].menu()
 assert any(action.text() == "Setup Printer" for action in print_menu.actions())
+with patch("PySide6.QtPrintSupport.QPageSetupDialog") as page_setup:
+    window.setup_printer()
+assert page_setup.call_count == 1
+assert window.printer is not None
 assert window.layoutDirection() == Qt.LeftToRight
 assert window.sel_stopbits.currentText() == "1"
 window.cb_language.setCurrentIndex(0)
