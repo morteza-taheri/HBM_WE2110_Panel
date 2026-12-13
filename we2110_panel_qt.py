@@ -1506,8 +1506,7 @@ class Main(QMainWindow):
             self.say("هیچ مقداری برای نوشتن وجود ندارد.")
             return
 
-        trade = [c for _l, c in cmds
-                 if "".join(ch for ch in c[:3] if ch.isalpha()) in core.TRADE_GUARDED]
+        trade = [c for _l, c in cmds if core.command_is_trade(c)]
         budget = self._trade_budget(len(trade)) if trade else None
         if trade and budget is None:
             return
@@ -2367,7 +2366,7 @@ class Main(QMainWindow):
                 "key": key, "query": "%s?%s" % (base, "" if index is None else index),
                 "setter": setter, "index": index, "value": value,
                 "writable": base not in core.READ_ONLY,
-                "trade": base in core.TRADE_GUARDED, "desc": "",
+                "trade": core.trade_metadata_for_key(base), "desc": "",
             })
         return items
 
@@ -2485,7 +2484,7 @@ class Main(QMainWindow):
                 "key": label, "query": "%s?%s" % (base, m.group(2) if m else ""),
                 "setter": base, "index": int(m.group(2)) if m else None,
                 "value": value, "writable": base not in core.READ_ONLY,
-                "trade": base in core.TRADE_GUARDED,
+                "trade": core.trade_metadata_for_key(base),
                 "desc": "از فایل ‎.par‎",
             })
         return items
