@@ -100,6 +100,13 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("COF8 is binary", warning)
         self.assertIn("Select an ASCII format", warning)
 
+    def test_manual_msv_binary_warning_is_english(self):
+        warning = we2110_i18n.translate(
+            "پاسخ MSV? در قالب فعلی باینری یا نامشخص است؛ برای جلوگیری از تجزیه اشتباه، پرس‌وجوی وزن متوقف شد. ابتدا یک قالب ASCII انتخاب کنید.",
+            "en")
+        self.assertIn("current COF response is binary or unknown", warning)
+        self.assertIn("select an ASCII format first", warning)
+
     def test_formatted_dynamic_messages_keep_values_and_translate_labels(self):
         self.assertEqual(
             "3 parameters checked; 2 actual replies; restorable values: 1.",
