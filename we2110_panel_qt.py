@@ -44,6 +44,70 @@ import we2110_forms as forms
 import we2110_theme as theme
 import we2110_i18n as i18n
 
+# Translate standard dialogs at the presentation boundary. Protocol strings,
+# parameter values and command payloads are never passed through this layer.
+_QMessageBox = QMessageBox
+_QFileDialog = QFileDialog
+
+class _LocalizedMessageBox:
+    Yes = _QMessageBox.Yes
+    No = _QMessageBox.No
+    Ok = _QMessageBox.Ok
+    Cancel = _QMessageBox.Cancel
+
+    @staticmethod
+    def _args(parent, title, text):
+        language = getattr(parent, "language", "fa")
+        return i18n.translate(title, language), i18n.translate(text, language)
+
+    @staticmethod
+    def information(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.information(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def warning(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.warning(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def critical(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.critical(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def question(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.question(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def about(parent, title, text):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.about(parent, title, text)
+
+QMessageBox = _LocalizedMessageBox
+
+class _LocalizedFileDialog:
+    @staticmethod
+    def _call(method, parent, args, kwargs):
+        language = getattr(parent, "language", "fa")
+        values = list(args)
+        if values:
+            values[0] = i18n.translate(values[0], language)
+        if len(values) > 2:
+            values[2] = i18n.translate(values[2], language)
+        return method(parent, *values, **kwargs)
+
+    @staticmethod
+    def getOpenFileName(parent, *args, **kwargs):
+        return _LocalizedFileDialog._call(_QFileDialog.getOpenFileName, parent, args, kwargs)
+
+    @staticmethod
+    def getSaveFileName(parent, *args, **kwargs):
+        return _LocalizedFileDialog._call(_QFileDialog.getSaveFileName, parent, args, kwargs)
+
+QFileDialog = _LocalizedFileDialog
+
 APP_NAME = "WE2110 Panel"
 APP_VER = "3.1.0"
 APP_AUTHOR = "مرتضی طاهری"
@@ -1027,7 +1091,7 @@ class Main(QMainWindow):
         return row
 
     def say(self, text):
-        self.statusBar().showMessage(text, 8000)
+        self.statusBar().showMessage(i18n.translate(text, self.language), 8000)
 
     def log_line(self, direction, text):
         stamp = dt.datetime.now().strftime("%H:%M:%S")
