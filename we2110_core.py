@@ -444,7 +444,10 @@ class Device:
     def query_quiet(self, cmd, timeout=0.7):
         """Query returning data, or None instead of raising."""
         try:
-            return self.query(cmd, timeout)
+            result = self.query(cmd, timeout)
+            if result is not None and str(result).strip() == NOT_UNDERSTOOD:
+                return None
+            return result
         except LinkError:
             return None
 
