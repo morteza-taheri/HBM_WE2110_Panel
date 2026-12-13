@@ -174,6 +174,31 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("0", self.exchange("CDL"))
         self.assertEqual("?", self.exchange("XYZ?"))
 
+    def test_read_combines_queued_replies_without_reordering(self):
+        self.dev._reply("FIRST")
+        self.dev._reply("SECOND")
+        self.assertEqual(b"FIRST\\r\\nSECOND\\r\\n", self.dev.read(256))
+
+    def test_partial_reads_preserve_reply_order(self):
+        self.dev._reply("FIRST")
+        self.dev._reply("SECOND")
+        actual = bytearray()
+        for _ in range(len(b"FIRST\\r\\nSECOND\\r\\n")):
+            actual.extend(self.dev.read(1))
+        self.assertEqual(b"FIRST\\r\\nSECOND\\r\\n", bytes(actual))
+
+    def test_res_is_silent_and_restores_factory_defaults(self):
+        self.select()
+        self.assertEqual("0", self.exchange("TAS1"))
+        self.dev.write(b"RES;")
+        self.assertEqual(b"", self.dev.read(16))
+        self.select()
+        self.assertEqual("0", self.exchange("TAS?"))
+
+    def test_unknown_setter_is_rejected(self):
+        self.select()
+        self.assertEqual("?", self.exchange("XYZ1"))
+
 
 if __name__ == "__main__":
     unittest.main()
