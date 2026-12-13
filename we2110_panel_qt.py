@@ -1282,25 +1282,40 @@ class Main(QMainWindow):
         self.say("در حال جست‌وجوی آدرس‌ها ...")
 
         def work():
-            return self.dev.scan(range(32), timeout=0.25)
+            found = self.dev.scan(range(32), timeout=0.25)
+            if not found:
+                return found, None, False
+            first = sorted(found)[0]
+            # scan() ends on the last address probed; explicitly reselect the
+            # chosen first device before any subsequent query or polling.
+            selected = self.dev.select(first, timeout=0.6)
+            return found, first, selected
 
         def done(result, error):
             self.btn_busscan.setEnabled(True)
             if error:
                 self.say("BusScan: %s" % error)
                 return
-            self.scan_result = result or {}
+            found, first, selected = result
+            self.scan_result = found or {}
             for n, b in self.addr_buttons.items():
-                found = n in self.scan_result
-                b.setText("ADR %d   %s" % (n, "●" if found else "---"))
+                present = n in self.scan_result
+                b.setText("ADR %d   %s" % (n, "●" if present else "---"))
             if self.scan_result:
-                first = sorted(self.scan_result)[0]
                 self.lbl_scan_info.setText(
                     "آدرس‌های یافت‌شده: %s" % ", ".join(
                         "%d (%s)" % (a, v) for a, v in sorted(self.scan_result.items())))
-                self.lbl_active.setText("Active WE2110: ADR %d" % first)
-                self.sp_addr.setValue(first)
-                self.read_measure_meta()
+                if selected:
+                    self.lbl_active.setText("Active WE2110: ADR %d" % first)
+                    self.sp_addr.setValue(first)
+                    self.dev.address = first
+                    self.read_measure_meta()
+                else:
+                    self.lbl_active.setText("WE2110 found; reselect failed")
+                    QMessageBox.warning(
+                        self, "BusScan",
+                        "دستگاه پیدا شد، اما انتخاب مجدد آدرس %d ناموفق بود. "
+                        "قبل از ارسال فرمان، ارتباط را بررسی کنید." % first)
             else:
                 self.lbl_scan_info.setText("هیچ دستگاهی پاسخ نداد.")
             self.say("BusScan تمام شد.")
