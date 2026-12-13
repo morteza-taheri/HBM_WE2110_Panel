@@ -691,6 +691,78 @@ def build_command(it, include_indexed=True):
     return "%s%s" % (expected_setter, value)
 
 
+
+def plan_restore(link, items, include_indexed=True):
+    """Build a read-before-write restore plan without changing the indicator.
+
+    Values are queried from the live device first. Unchanged values are skipped.
+    ADR/BDR are deferred to a dedicated reconnect workflow, and MDD calibration
+    payloads are never written by the generic restore path.
+    """
+    plan = {
+        "writes": [], "unchanged": [], "blocked": [], "errors": [],
+        "tdd_before": None, "trade_writes": 0, "estimated_tdd": None,
+        "fatal": False,
+    }
+    for it in items:
+        cmd = build_command(it, include_indexed)
+        if not cmd:
+            continue
+        key = str(it.get("key", "")).upper()
+        match = re.fullmatch(r"([A-Z]{3})([1-9][0-9]*)?", key)
+        if not match:
+            plan["blocked"].append({"key": key, "reason": "شناسه پارامتر نامعتبر"})
+            continue
+        base, index_text = match.groups()
+        query = "%s?%s" % (base, index_text or "")
+        current = link.query_quiet(query, timeout=0.8)
+        if current is None:
+            plan["blocked"].append({
+                "key": key, "reason": "خواندن مقدار فعلی از دستگاه ناموفق بود"
+            })
+            continue
+        target = str(it.get("value", "")).strip()
+        if str(current).strip() == target:
+            plan["unchanged"].append(key)
+            continue
+        if base in {"ADR", "BDR"}:
+            plan["blocked"].append({
+                "key": key,
+                "reason": "تغییر تنظیم ارتباط نیازمند عملیات جداگانه و اتصال مجدد است",
+            })
+            continue
+        if base == "MDD":
+            plan["blocked"].append({
+                "key": key,
+                "reason": "داده کالیبراسیون MDD فقط با روند اختصاصی و تأیید جداگانه مجاز است",
+            })
+            continue
+        plan["writes"].append(it)
+
+    plan["trade_writes"] = sum(
+        1 for it in plan["writes"]
+        if re.fullmatch(r"([A-Z]{3})(?:[1-9][0-9]*)?", str(it.get("key", "")).upper())
+        and re.fullmatch(r"([A-Z]{3})(?:[1-9][0-9]*)?", str(it.get("key", "")).upper()).group(1)
+        in TRADE_GUARDED
+    )
+    if plan["trade_writes"]:
+        raw_tdd = link.query_quiet("TDD?", timeout=0.8)
+        if raw_tdd is None or not re.fullmatch(r"\s*\d+\s*", str(raw_tdd)):
+            plan["fatal"] = True
+            plan["errors"].append("شمارنده TDD از دستگاه خوانده نشد؛ عملیات Restore لغو شد.")
+            plan["writes"] = []
+            return plan
+        plan["tdd_before"] = int(str(raw_tdd).strip())
+        plan["estimated_tdd"] = plan["tdd_before"] + plan["trade_writes"]
+        if plan["estimated_tdd"] > 60000:
+            plan["fatal"] = True
+            plan["errors"].append(
+                "تعداد نوشتن‌های تجاری از ظرفیت باقی‌مانده TDD بیشتر است؛ عملیات لغو شد."
+            )
+            plan["writes"] = []
+    return plan
+
+
 def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
                  progress=None, cancel=None):
     """Write parameters back, echoing each stored value as the setter argument.
