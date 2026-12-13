@@ -1579,7 +1579,14 @@ class Main(QMainWindow):
                 self.say("خطا در خواندن: %s" % error)
                 return
             for r in rows:
-                r.set_raw((result or {}).get((r.key, r.index)))
+                raw = (result or {}).get((r.key, r.index))
+                # IAD?1 and LIV?1 replies include the range/channel index
+                # as their first CSV field; the editors contain only settings.
+                if raw is not None and r.key in ("IAD", "LIV") and r.index is not None:
+                    parts = str(raw).split(",")
+                    if parts and parts[0].strip() == str(r.index):
+                        raw = ",".join(parts[1:])
+                r.set_raw(raw)
             self.say("خوانده شد: %d پارامتر." % len(rows))
 
         self.run_bg(work, done)
