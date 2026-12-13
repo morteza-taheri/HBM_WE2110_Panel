@@ -420,10 +420,10 @@ than one WE2110 is present on a multidrop bus.
 
 ## PFT editor follows the manufacturer format limit
 
-The HBM operating manual defines PFT as a single-line custom printout format
-with a maximum of 50 characters. The GUI previously exposed it as a multiline
+The HBM operating manual defines PFT and the custom AFT format as single-line
+format strings with a maximum of 50 characters. The GUI previously exposed it as a multiline
 editor even though the serial protocol is CRLF-terminated and the writer
-correctly rejects embedded line breaks. PFT is now a single-line editor with a
+correctly rejects embedded line breaks. PFT and AFT are now single-line editors with a
 50-character limit. The TXT parser still preserves multiline values in
 unknown/future fields, but unsafe multiline values are not sent as serial
 commands.
