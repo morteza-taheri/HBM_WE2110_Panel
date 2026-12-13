@@ -177,15 +177,15 @@ class SimulatorProtocolTests(unittest.TestCase):
     def test_read_combines_queued_replies_without_reordering(self):
         self.dev._reply("FIRST")
         self.dev._reply("SECOND")
-        self.assertEqual(b"FIRST\\r\\nSECOND\\r\\n", self.dev.read(256))
+        self.assertEqual(b"FIRST\r\nSECOND\r\n", self.dev.read(256))
 
     def test_partial_reads_preserve_reply_order(self):
         self.dev._reply("FIRST")
         self.dev._reply("SECOND")
         actual = bytearray()
-        for _ in range(len(b"FIRST\\r\\nSECOND\\r\\n")):
+        for _ in range(len(b"FIRST\r\nSECOND\r\n")):
             actual.extend(self.dev.read(1))
-        self.assertEqual(b"FIRST\\r\\nSECOND\\r\\n", bytes(actual))
+        self.assertEqual(b"FIRST\r\nSECOND\r\n", bytes(actual))
 
     def test_res_is_silent_and_restores_factory_defaults(self):
         self.select()
