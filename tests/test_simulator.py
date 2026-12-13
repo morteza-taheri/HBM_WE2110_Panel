@@ -61,6 +61,18 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.select(1)
         self.assertEqual("1", self.exchange("ADR?"))
 
+    def test_msv_weight_parser_accepts_formatted_replies(self):
+        cases = {
+            "48.700": 48.7,
+            "- 48.700E": -48.7,
+            "+48,700 kg": 48.7,
+            "MSV: + 125.25 kg stable": 125.25,
+        }
+        for reply, expected in cases.items():
+            with self.subTest(reply=reply):
+                self.assertAlmostEqual(expected, core.parse_msv_weight(reply))
+        self.assertIsNone(core.parse_msv_weight("not a weight"))
+
     def test_weight_query_returns_numeric_value(self):
         self.select()
         value = float(self.exchange("MSV?"))
