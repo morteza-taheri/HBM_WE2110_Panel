@@ -420,6 +420,19 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("1", self.exchange("TAS?"))
         self.assertEqual(trade_count, self.exchange("TDD?"))
 
+    def test_trade_preflight_blocks_when_dpf_full_access_is_locked(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            self.assertEqual("0", link.execute("DPF123456")[0])
+            budget = core.trade_preflight(link, 1)
+            self.assertFalse(budget["ok"])
+            self.assertIn("Full", budget["reason"])
+            self.assertEqual("0", link.execute("DPF123456")[0])
+            self.assertTrue(core.trade_preflight(link, 1)["ok"])
+        finally:
+            link.close()
+
     def test_tdd1_saves_parameters_without_incrementing_trade_counter(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
@@ -443,6 +456,8 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertEqual("0", link.execute("DPF123456")[0])
             self.assertEqual("1", link.query_quiet("DPF?"))
             self.assertEqual("?", link.execute("ENU2")[0])
+            # Non-trade parameters remain writable while Full access is locked.
+            self.assertEqual("0", link.execute("ASF8,1")[0])
             self.assertEqual("0", link.execute("DPF123456")[0])
             self.assertEqual("0", link.execute("ENU2")[0])
             self.assertEqual("0", link.execute("TDD1")[0])
