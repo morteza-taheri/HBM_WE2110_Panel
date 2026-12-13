@@ -1435,7 +1435,7 @@ class Main(QMainWindow):
     def read_parameters(self):
         if not self.dev:
             return
-        self.read_rows(self.GEN_ROWS)
+        self.read_rows(self.GEN_ROWS + ["QAF"])
         self.read_clock()
 
     def write_parameters(self):
@@ -1582,7 +1582,8 @@ class Main(QMainWindow):
         self.run_bg(work, done)
 
     def write_adjust(self):
-        self.write_rows(["WMD", "ICR", "IAD1", "IAD2"], "تنظیمات رنج و حالت توزین")
+        self.write_rows(["WMD", "ICR", "IAD1", "IAD2", "CWT"],
+                        "تنظیمات رنج و حالت توزین و وزنهٔ کالیبراسیون")
 
     def do_ldw(self):
         if not self.need_dev():
@@ -1690,7 +1691,8 @@ class Main(QMainWindow):
                 raw = result.get(("LIC", n))
                 parts = forms.split_arg(raw, n) if raw is not None else []
                 value = parts[0] if parts else ""
-                active = len(parts) > 1 and parts[1] not in ("", "0")
+                active = (parts[1] not in ("", "0") if len(parts) > 1
+                          else value not in ("", "0"))
                 self.lic_raw[n].setText("(%s)" % (value or "0"))
                 self.lic_chk[n].setChecked(active)
                 self.lic_edit[n].setEnabled(not active)
@@ -1709,6 +1711,13 @@ class Main(QMainWindow):
         if not value:
             QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d را وارد کنید." % n)
             return
+        ok = QMessageBox.question(
+            self, "نوشتن نقطهٔ لینریزاسیون",
+            "نوشتن LIC%d شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد.\n"
+            "آیا ادامه می‌دهید؟" % n,
+            QMessageBox.Yes | QMessageBox.No)
+        if ok != QMessageBox.Yes:
+            return
         cmd = "LIC%d,%s,1" % (n, value)
         code, msg = self.dev.execute(cmd, timeout=2.0)
         self.log_line(">>", cmd)
@@ -1726,7 +1735,8 @@ class Main(QMainWindow):
             return
         ok = QMessageBox.question(
             self, "حذف نقطهٔ لینریزاسیون",
-            "نقطهٔ LIC%d حذف شود؟" % n, QMessageBox.Yes | QMessageBox.No)
+            "نقطهٔ LIC%d حذف شود؟ این عمل شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد." % n,
+            QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
             self.lic_chk[n].setChecked(True)
             return
@@ -2165,6 +2175,14 @@ class Main(QMainWindow):
         cmds = self.par_to_commands(par)
         if not cmds:
             QMessageBox.information(self, "پارامتر", "هیچ پارامتری در فایل نبود.")
+            return
+        unsafe = [cmd for _label, cmd in cmds
+                  if len(cmd) > 4096 or any(ch in cmd for ch in (";", "\\r", "\\n", "\\x00"))]
+        if unsafe:
+            QMessageBox.warning(
+                self, "فایل نامعتبر",
+                "فایل ‎.par‎ شامل جداکننده یا نویسهٔ کنترلی در مقدار یک پارامتر است؛ "
+                "برای جلوگیری از اجرای دستور ناخواسته، نوشتن لغو شد.")
             return
         preview = "\n".join("%s" % c for _l, c in cmds[:14])
         ok = QMessageBox.question(
