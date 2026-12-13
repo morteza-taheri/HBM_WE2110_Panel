@@ -568,6 +568,40 @@ READ_ONLY = {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV", "CLK"}
 TRADE_GUARDED = {"IAD", "CWT", "LDW", "LWT", "LIC", "MDD", "ZST", "WMD", "ENU"}
 
 
+def device_identity_compatible(backup_idn, live_idn):
+    """Allow cross-unit restore only when model and firmware identity match.
+
+    The serial number is intentionally not part of the compatibility key:
+    the application exists to copy settings between indicators. Unknown IDN
+    formats remain strict (exact-string match only).
+    """
+    backup = str(backup_idn or "").strip()
+    live = str(live_idn or "").strip()
+    if backup == live and backup:
+        return True
+    pattern = re.compile(r'\s*[A-Z]{0,4}"([^"]+)","([^"]+)",([^,\s]+)\s*', re.I)
+    left = pattern.fullmatch(backup)
+    right = pattern.fullmatch(live)
+    if not left or not right:
+        return False
+    return (left.group(1).strip().casefold(), left.group(3).strip().casefold()) == (
+        right.group(1).strip().casefold(), right.group(3).strip().casefold()
+    )
+
+
+def restore_values_equal(base, index, current, target):
+    """Compare readback with backup while accounting for echoed IAD/LIV index."""
+    current_text = str(current).strip()
+    target_text = str(target).strip()
+    if base in {"IAD", "LIV"} and index is not None:
+        prefix = "%s," % index
+        if current_text.startswith(prefix):
+            current_text = current_text[len(prefix):]
+        if target_text.startswith(prefix):
+            target_text = target_text[len(prefix):]
+    return current_text == target_text
+
+
 def read_one(link, key, index=None, timeout=0.7):
     """Query a single parameter, with or without an index. None on no answer."""
     cmd = "%s?" % key if index is None else "%s?%d" % (key, index)
@@ -749,10 +783,11 @@ def plan_restore(link, items, include_indexed=True):
         plan["fatal"] = True
         plan["errors"].append("شناسه دستگاه مقصد خوانده نشد؛ امکان تطبیق با بکاپ وجود ندارد.")
         return plan
-    if str(live_idn).strip() != str(backup_idn).strip():
+    if not device_identity_compatible(backup_idn, live_idn):
         plan["fatal"] = True
         plan["errors"].append(
-            "شناسه/شماره‌سریال دستگاه مقصد با بکاپ یکسان نیست؛ هیچ پارامتری نوشته نشد."
+            "مدل یا نسخه نرم‌افزار دستگاه مقصد با بکاپ سازگار نیست؛ "
+            "هیچ پارامتری نوشته نشد. شماره سریال متفاوت به‌تنهایی مانع انتقال نیست."
         )
         return plan
 
@@ -774,7 +809,7 @@ def plan_restore(link, items, include_indexed=True):
             })
             continue
         target = str(it.get("value", "")).strip()
-        if str(current).strip() == target:
+        if restore_values_equal(base, int(index_text) if index_text else None, current, target):
             plan["unchanged"].append(key)
             continue
         if base in {"ADR", "BDR"}:
