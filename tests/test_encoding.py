@@ -85,6 +85,22 @@ class DeviceEncodingTests(unittest.TestCase):
             item["key"] == "PST1" and "Latin-1" in item["reason"]
             for item in plan["blocked"]))
 
+    def test_restore_plan_normalizes_five_field_prs_query_values(self):
+        class Link:
+            def query_quiet(self, command, timeout=0.8):
+                if command == "IDN?":
+                    return 'WE"WE2110","1370218",P54E1'
+                return None
+
+        plan = core.plan_restore(Link(), [
+            {"key": "IDN", "value": 'WE"WE2110","1370218",P54E1'},
+            {"key": "PRS", "value": "2,3,1,1,1", "setter": "PRS"},
+        ])
+        self.assertFalse(plan["fatal"])
+        self.assertTrue(any(
+            item["key"] == "PRS" and item["command"] == "PRS,2,3,,1,1,1"
+            for item in plan["writes"]))
+
 
 if __name__ == "__main__":
     unittest.main()
