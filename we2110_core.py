@@ -966,6 +966,15 @@ def plan_restore(link, items, include_indexed=True):
         return plan
 
     for it in by_key.values():
+        key = str(it.get("key", "")).upper()
+        try:
+            str(it.get("value") if it.get("value") is not None else "").encode("latin-1")
+        except UnicodeEncodeError:
+            plan["blocked"].append({
+                "key": key,
+                "reason": "مقدار شامل نویسه‌ای خارج از Latin-1 است و برای جلوگیری از تغییر داده ارسال نمی‌شود",
+            })
+            continue
         cmd = build_command(it, include_indexed)
         if not cmd:
             plan["blocked"].append({
