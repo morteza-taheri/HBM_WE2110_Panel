@@ -51,6 +51,8 @@ class SimulatorSerial:
         self.is_open = True
         self._rx = queue.Queue()
         self._write_lock = threading.RLock()
+        self._read_lock = threading.RLock()
+        self._read_buffer = bytearray()
         self._state_lock = threading.RLock()
         self._pending = bytearray()
         self._address = int(address)
@@ -84,10 +86,14 @@ class SimulatorSerial:
             self._selected = int(command[1:])
             return
         if command == "RES":
-            self._params = dict(_DEFAULTS)
-            self._indexed = {key: dict(values) for key, values in _INDEX_DEFAULTS.items()}
-            self._trade_count = int(self._params["TDD"])
-            self._reply("0")
+            # The reference protocol explicitly lists RES as a no-reply command.
+            # Reset state silently; callers must not wait for an acknowledgement.
+            with self._state_lock:
+                self._params = dict(_DEFAULTS)
+                self._indexed = {key: dict(values) for key, values in _INDEX_DEFAULTS.items()}
+                self._trade_count = int(self._params["TDD"])
+                self._zero = 0.0
+                self._tare = 0.0
             return
 
         query = re.fullmatch(r"([A-Z]{3})\?(?:(\d+))?", command)
@@ -212,7 +218,7 @@ class SimulatorSerial:
             self._params["TDD"] = str(self._trade_count)
 
     def _set_param(self, key, value):
-        if key in {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV"}:
+        if key not in _DEFAULTS or key in {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV"}:
             self._reply("?")
             return
         if key in _TRADE_GUARDED and self._trade_count >= 60000:
@@ -244,26 +250,43 @@ class SimulatorSerial:
         return len(data)
 
     def read(self, size=1):
-        if not self.is_open:
+        """Read up to *size* bytes, preserving FIFO order like pyserial.
+
+        Keep a private remainder buffer instead of putting a partial queue item
+        back at the tail: doing that can move the remainder behind a later
+        response when the reader and writer run concurrently.
+        """
+        size = max(0, int(size))
+        if size == 0 or not self.is_open:
             return b""
-        try:
-            chunk = self._rx.get(timeout=max(0.0, self.timeout))
-        except queue.Empty:
-            return b""
-        if len(chunk) <= size:
-            return chunk
-        self._rx.put(chunk[size:])
-        return chunk[:size]
+        deadline = time.monotonic() + max(0.0, float(self.timeout or 0.0))
+        with self._read_lock:
+            while len(self._read_buffer) < size and self.is_open:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                try:
+                    self._read_buffer.extend(self._rx.get(timeout=remaining))
+                except queue.Empty:
+                    break
+            count = min(size, len(self._read_buffer))
+            result = bytes(self._read_buffer[:count])
+            del self._read_buffer[:count]
+            return result
 
     def flush(self):
         return None
 
     def reset_input_buffer(self):
-        while True:
-            try:
-                self._rx.get_nowait()
-            except queue.Empty:
-                break
+        with self._read_lock:
+            self._read_buffer.clear()
+            while True:
+                try:
+                    self._rx.get_nowait()
+                except queue.Empty:
+                    break
 
     def close(self):
-        self.is_open = False
+        with self._read_lock:
+            self.is_open = False
+            self._read_buffer.clear()
