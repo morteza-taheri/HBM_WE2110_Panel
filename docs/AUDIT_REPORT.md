@@ -307,3 +307,14 @@ These are document-level checks against the manufacturer diagrams. Physical
 cable continuity, connector orientation on the actual unit, option-card
 presence, load wiring, and real I/O behaviour still require on-site inspection
 and measurement.
+
+
+## TXT multiline preservation and restore diagnostics
+
+TXT backup import now accumulates all lines belonging to a parameter until the
+next parameter header, preserving multiline PFT/AFT/PST/MDD values instead of
+silently truncating them to the first line. Duplicate parameter headers are
+rejected. The restore planner now reports read-only, unknown, out-of-range,
+and unsafe-value records in its blocked list instead of silently dropping
+them. This is especially important for legacy TXT/PAR files and values that
+cannot safely be sent as a single serial command.
