@@ -495,3 +495,14 @@ now limited to known, writable parameter definitions after the dedicated
 high-risk commands are excluded. Unknown/unimplemented setters are refused;
 queries remain available for diagnostics. The simulator also enforces DPF
 locking for LDW/LWT calibration actions.
+
+
+## POR I/O status polling
+
+The I/O page stated that POR? status was refreshed every second, but the
+read_por method was not connected to a timer. The application now performs
+one-second POR? polling while connected, parses exactly eight status flags,
+updates four output and four input indicators, and disables new output tests
+when POR? is unavailable or malformed. A zero-output POR command remains
+permitted as a safe-off action. Enabling an output test now also requires a
+valid POR? response and explicit confirmation of the ZS card and wiring.
