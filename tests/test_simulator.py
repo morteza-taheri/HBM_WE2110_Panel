@@ -183,7 +183,7 @@ class SimulatorProtocolTests(unittest.TestCase):
             link.close()
 
 
-    def test_restore_plan_refuses_a_different_device_identity(self):
+    def test_restore_plan_allows_same_model_firmware_with_different_serial(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
             self.assertTrue(link.select(1))
@@ -191,12 +191,36 @@ class SimulatorProtocolTests(unittest.TestCase):
             by_key = {item["key"]: item for item in items}
             by_key["ASF"]["value"] = "8,1"
             by_key["IDN"]["value"] = 'WE"WE2110","OTHER-SERIAL",P54i'
-
             plan = core.plan_restore(link, items)
-            self.assertTrue(plan["fatal"])
-            self.assertEqual([], plan["writes"])
-            self.assertTrue(any("شماره‌سریال" in msg or "شماره‌سریال" in msg.replace("-", "")
-                                for msg in plan["errors"]))
+            self.assertFalse(plan["fatal"])
+            self.assertIn("ASF", [item["key"] for item in plan["writes"]])
+        finally:
+            link.close()
+
+    def test_restore_plan_rejects_different_model_or_firmware(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            by_key = {item["key"]: item for item in items}
+            by_key["ASF"]["value"] = "8,1"
+            by_key["IDN"]["value"] = 'WE"WE2110X","OTHER-SERIAL",P54i'
+            self.assertTrue(core.plan_restore(link, items)["fatal"])
+            by_key["IDN"]["value"] = 'WE"WE2110","OTHER-SERIAL",P55i'
+            self.assertTrue(core.plan_restore(link, items)["fatal"])
+        finally:
+            link.close()
+
+    def test_restore_plan_normalizes_echoed_iad_index_for_par_values(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            by_key = {item["key"]: item for item in items}
+            by_key["IAD1"]["value"] = "60000,3,5,0,0"
+            plan = core.plan_restore(link, items)
+            self.assertIn("IAD1", plan["unchanged"])
+            self.assertNotIn("IAD1", [item["key"] for item in plan["writes"]])
         finally:
             link.close()
 
