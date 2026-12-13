@@ -881,13 +881,13 @@ def plan_restore(link, items, include_indexed=True):
 
     if plan["trade_writes"]:
         budget = trade_preflight(link, plan["trade_writes"])
+        plan["tdd_before"] = budget["before"]
+        plan["estimated_tdd"] = budget["projected"]
         if not budget["ok"]:
             plan["fatal"] = True
             plan["errors"].append(budget["reason"])
             plan["writes"] = []
             return plan
-        plan["tdd_before"] = budget["before"]
-        plan["estimated_tdd"] = budget["projected"]
     return plan
 
 
