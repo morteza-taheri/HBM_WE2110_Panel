@@ -169,6 +169,24 @@ class SimulatorProtocolTests(unittest.TestCase):
         finally:
             link.close()
 
+    def test_restore_plan_refuses_a_different_device_identity(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            by_key = {item["key"]: item for item in items}
+            by_key["ASF"]["value"] = "8,1"
+            by_key["IDN"]["value"] = 'WE"WE2110","OTHER-SERIAL",P54i'
+
+            plan = core.plan_restore(link, items)
+            self.assertTrue(plan["fatal"])
+            self.assertEqual([], plan["writes"])
+            self.assertTrue(any("شماره‌سریال" in msg or "شماره‌سریال" in msg.replace("-", "")
+                                for msg in plan["errors"]))
+        finally:
+            link.close()
+
+
     def test_restore_plan_blocks_trade_writes_at_tdd_limit(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
