@@ -556,3 +556,12 @@ all six positions and the generated PRS command.
 The corrected PRS form also enforces the HBM help limits for the offset fields:
 PRS4 (blank columns) is 0–20 and PRS5 (blank rows) is 0–10. Invalid values
 cannot be sent from the form.
+
+
+## Follow-up — linearisation active-point controls
+
+The original HBM linearisation help specifies that an active LIC point disables
+both its value editor and its Write button. The application now mirrors that
+state after reading or activating a point and re-enables both controls only
+after a successful point deletion. GUI smoke tests cover activation and deletion
+against the simulator.
