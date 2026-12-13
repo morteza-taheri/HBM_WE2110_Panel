@@ -225,6 +225,14 @@ class SimulatorProtocolTests(unittest.TestCase):
             link.close()
 
 
+    def test_trade_preflight_refuses_to_reach_lock_threshold(self):
+        self.select()
+        self.dev._trade_count = 59999
+        self.dev._params["TDD"] = "59999"
+        budget = core.trade_preflight(self.dev, 1)
+        self.assertFalse(budget["ok"])
+        self.assertEqual(60000, budget["projected"])
+
     def test_restore_plan_blocks_trade_writes_at_tdd_limit(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
