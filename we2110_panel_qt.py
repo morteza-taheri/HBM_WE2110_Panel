@@ -1311,6 +1311,56 @@ class Main(QMainWindow):
                 self.dev.address = old
                 self._maybe_start_poller()
 
+    def bus_scan(self):
+        if not self.need_dev():
+            return
+        # Stop the existing NET poller so it cannot query a stale address.
+        self._stop_poller()
+        self.btn_busscan.setEnabled(False)
+
+        def work():
+            found = self.dev.scan(range(32), timeout=0.25)
+            if not found:
+                return found, None, False
+            first = sorted(found)[0]
+            # scan() ends on the last address probed; explicitly reselect the
+            # chosen first device before any subsequent query or polling.
+            selected = self.dev.select(first, timeout=0.6)
+            return found, first, selected
+
+        def done(result, error):
+            self.btn_busscan.setEnabled(True)
+            if error:
+                self.say("BusScan: %s" % error)
+                return
+            found, first, selected = result
+            self.scan_result = found or {}
+            for n, button in self.addr_buttons.items():
+                present = n in self.scan_result
+                button.setText("ADR %d   %s" % (n, "●" if present else "---"))
+            if self.scan_result:
+                self.lbl_scan_info.setText(
+                    "آدرس‌های یافت‌شده: %s" % ", ".join(
+                        "%d (%s)" % (addr, value)
+                        for addr, value in sorted(self.scan_result.items())))
+                if selected:
+                    self.lbl_active.setText("Active WE2110: ADR %d" % first)
+                    self.sp_addr.setValue(first)
+                    self.dev.address = first
+                    self.read_measure_meta()
+                    self._maybe_start_poller()
+                else:
+                    self.lbl_active.setText("WE2110 found; reselect failed")
+                    QMessageBox.warning(
+                        self, "BusScan",
+                        "دستگاه پیدا شد، اما انتخاب مجدد آدرس %d ناموفق بود. "
+                        "قبل از ارسال فرمان، ارتباط را بررسی کنید." % first)
+            else:
+                self.lbl_scan_info.setText("هیچ دستگاهی پاسخ نداد.")
+            self.say("BusScan تمام شد.")
+
+        self.run_bg(work, done)
+
     def read_measure_meta(self):
         if not self.dev:
             return
