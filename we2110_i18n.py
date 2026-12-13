@@ -375,6 +375,9 @@ _TRANSLATIONS = {
     "۱۰ - ASCII، وزن، آدرس و وضعیت": "10 – ASCII, weight, address and status",
     "۱۱ - ASCII، وضعیت توسعه‌یافته": "11 – ASCII, extended status",
     "قالب‌های باینری ۰، ۲، ۴، ۶ و ۸ برای نمایش زنده وزن در این نسخه پشتیبانی نمی‌شوند؛ برای نمایش وزن از یکی از قالب‌های ASCII استفاده کنید.": "Binary formats 0, 2, 4, 6 and 8 are not supported for live weight display in this version. Select an ASCII format to display weight.",
+    "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.": "COF? did not return a valid format; live weight polling was not started.",
+    "قالب COF%d باینری است؛ نمایش زنده وزن در این نسخه غیرفعال است. یک قالب ASCII انتخاب کنید.": "COF%d is binary; live weight display is disabled in this version. Select an ASCII format.",
+    "COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.": "COF9 is not recommended in bus mode; COF10 or COF11 is preferable.",
 }
 def translate(text, language="fa"):
     value = str(text)
