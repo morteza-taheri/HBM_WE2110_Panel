@@ -35,6 +35,16 @@ not executed by the test pipeline.
 | Display | Viewer / file | Text and help display |
 | Commander | Commands | Manual command validation, query/write separation |
 | I/O Tests | Commands / I/O test | POR? polling and guarded physical outputs |
+| Print menu | Print all / Setup Printer | Printer selection and page setup |
+
+## Original INI settings
+
+The reference `we2110p.ini` stores COM1, 9600 baud, address 31, parity code 0
+and 8 data bits. The current application's clean-install address defaults to
+1 to match the physical reference unit used for protocol verification; existing
+`settings.json` values always take precedence. Address 31 remains selectable
+and is used by the original sample profile. This is a documented default
+difference, not an automatic device-address rewrite.
 
 ## Confirmed compatibility details
 
@@ -51,6 +61,9 @@ not executed by the test pipeline.
 5. The original help warns that the legacy HBM panel is not applicable to
    equipment certified for legal-for-trade use. The English About/help content
    carries the same limitation.
+6. The original Print menu contains both Print All Parameters and Setup Printer.
+   Setup Printer has been restored using a persistent in-session QPrinter and
+   QPageSetupDialog; the selected printer/page setup is reused by subsequent prints.
 
 ## Safety corrections and controls
 
