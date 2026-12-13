@@ -42,6 +42,23 @@ class DeviceEncodingTests(unittest.TestCase):
         self.assertIn("Latin-1", result["reason"])
         self.assertTrue(core.validate_manual_command('PST1,"Cafe"')["ok"])
 
+    def test_restore_plan_blocks_non_latin1_backup_values(self):
+        class Link:
+            def query_quiet(self, command, timeout=0.8):
+                if command == "IDN?":
+                    return 'WE"WE2110","1370218",P54E1'
+                return None
+
+        plan = core.plan_restore(Link(), [
+            {"key": "IDN", "value": 'WE"WE2110","1370218",P54E1'},
+            {"key": "PST1", "value": '"عنوان فارسی"', "setter": "PST"},
+        ])
+        self.assertFalse(plan["fatal"])
+        self.assertFalse(plan["writes"])
+        self.assertTrue(any(
+            item["key"] == "PST1" and "Latin-1" in item["reason"]
+            for item in plan["blocked"]))
+
 
 if __name__ == "__main__":
     unittest.main()
