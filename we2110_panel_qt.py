@@ -1046,6 +1046,8 @@ class Main(QMainWindow):
     def refresh_ports(self):
         ports = core.available_ports()
         current = self.cb_port.currentData()
+        if current is None:
+            current = getattr(self, "cfg", {}).get("port")
         self.cb_port.clear()
         self.sel_port.clear()
         for dev, desc in ports:
@@ -1083,11 +1085,14 @@ class Main(QMainWindow):
             QMessageBox.warning(self, "پورت", "هیچ پورتی انتخاب نشده است.")
             return
         baud = int(self.cb_baud.currentText())
+        parity_code = dict(PARITIES).get(self.sel_parity.currentText(), "N")
+        data_bits = int(self.sel_bits.currentText())
         self.say("در حال باز کردن %s ..." % port)
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.dev = core.Device(port, baud, on_frame=self._on_frame,
-                                   on_error=self._on_error)
+                                   on_error=self._on_error, parity=parity_code,
+                                   bytesize=data_bits)
         except Exception as exc:                      # noqa: BLE001
             QApplication.restoreOverrideCursor()
             self.dev = None
@@ -2257,7 +2262,11 @@ class Main(QMainWindow):
                 self.cb_theme.setCurrentIndex(i)
                 break
         self.sp_addr.setValue(int(self.cfg.get("address", 1)))
-        self.cb_baud.setCurrentText(str(self.cfg.get("baud", "9600")))
+        baud = str(self.cfg.get("baud", "9600"))
+        self.cb_baud.setCurrentText(baud)
+        self.sel_baud.setCurrentText(baud)
+        self.sel_parity.setCurrentText(str(self.cfg.get("parity", "none")))
+        self.sel_bits.setCurrentText(str(self.cfg.get("data_bits", "8")))
         self.apply_theme(mode)
 
     def _save_settings(self):
@@ -2265,6 +2274,8 @@ class Main(QMainWindow):
             "theme": THEME_CHOICES[self.cb_theme.currentIndex()][1],
             "port": self.cb_port.currentData(),
             "baud": self.cb_baud.currentText(),
+            "parity": self.sel_parity.currentText(),
+            "data_bits": self.sel_bits.currentText(),
             "address": self.sp_addr.value(),
         })
         try:
