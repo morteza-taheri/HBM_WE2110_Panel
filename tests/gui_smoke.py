@@ -29,6 +29,7 @@ assert window.sel_port.findData(core.VIRTUAL_PORT) >= 0
 window.cb_port.setCurrentIndex(window.cb_port.findData(core.VIRTUAL_PORT))
 window.toggle_connect()
 assert window.dev is not None and window.dev.is_simulated
+assert window.btn_save_device.isEnabled()
 window.read_lin()
 wait_until(lambda: window.lic_raw[1].text() == "(0)")
 window.dev.execute("LIC1,1,0")
@@ -63,6 +64,19 @@ assert window.dev.query_quiet("ADR?") == "1"
 assert window.poller is None or window.poller.addr == 1
 
 simulator = window.dev.ser
+simulator._full_password = "123456"
+simulator._full_password_set = True
+simulator._full_locked = True
+window.in_full_password.setText("123456")
+window.unlock_full_access()
+wait_until(lambda: not simulator._full_locked)
+trade_before_save = simulator._trade_count
+assert window.dev.execute("ASF8,1")[0] == "0"
+with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes):
+    window.save_device_settings()
+wait_until(lambda: simulator._saved_params["ASF"] == "8,1" and simulator._full_locked)
+assert simulator._trade_count == trade_before_save
+
 window.disconnect_device()
 assert simulator._params["POR"].split(",")[:4] == ["0", "0", "0", "0"]
 window.close()
