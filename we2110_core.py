@@ -819,7 +819,7 @@ def read_all(link, timeout=0.8, progress=None, cancel=None):
             out.append({
                 "key": key, "query": query, "setter": setter, "index": None,
                 "value": val, "writable": (setter is not None and key not in READ_ONLY),
-                "trade": key in TRADE_GUARDED, "desc": desc,
+                "trade": trade_metadata_for_key(key), "desc": desc,
             })
     return out
 
