@@ -44,6 +44,10 @@ class DeviceEncodingTests(unittest.TestCase):
 
     def test_cof_format_classification(self):
         self.assertEqual(3, core.parse_cof_format("3"))
+        self.assertEqual(3, core.parse_cof_format("003"))
+        self.assertEqual("COF3", core.build_command({
+            "key": "COF", "value": "003", "setter": "COF"
+        }))
         self.assertEqual(10, core.parse_cof_format("10"))
         for value in (1, 3, 5, 7, 9, 10, 11):
             self.assertTrue(core.is_ascii_cof(value), value)
