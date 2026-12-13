@@ -230,6 +230,13 @@ assert reference_map["LIV1"] == "0,1,1,0,0,0,1,0,1"
 reference_par_data = window.parse_par(reference_par)
 for key in ("PRS1", "PRS2", "PRS3", "PRS4", "PRS5", "PRS6"):
     assert key in reference_par_data, key
+full_prs_command = next(cmd for key, cmd in window.par_to_commands(reference_par_data)
+                        if key == "PRS")
+assert full_prs_command == "PRS,2,3,5,1,1,1"
+visible_prs = {"PRS1": "2", "PRS2": "3", "PRS4": "1", "PRS5": "1", "PRS6": "1"}
+visible_prs_command = next(cmd for key, cmd in window.par_to_commands(visible_prs)
+                           if key == "PRS")
+assert visible_prs_command == "PRS,2,3,,1,1,1"
 prs_row = window.rows["PRS"]
 assert len(prs_row.editors) == 6
 assert prs_row.editors[2].isReadOnly()
