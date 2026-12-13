@@ -462,3 +462,10 @@ opens access. The connection page now has a masked six-digit password field
 and a dedicated unlock action. The password is sent only to the device and is
 not persisted or written to application logs. The simulator models the lock,
 unlock, TDD1 save and TDD2 reload lifecycle.
+
+
+The TDD1 save action refuses to run while output-test mode is enabled and
+checks the first four POR status bits when available. This avoids committing
+an active test-output state. The confirmation also warns that the current tare
+value may be stored, so operators must verify both tare and physical outputs
+before saving.
