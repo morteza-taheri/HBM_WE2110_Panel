@@ -648,7 +648,7 @@ class Main(QMainWindow):
         cg.addWidget(_lab("Bus Termination"))
         self.cb_term = QComboBox()
         self.cb_term.addItem("OFF  [0]", "0")
-        self.cb_term.addItem("ON  [t]", "t")
+        self.cb_term.addItem("ON  [1]", "1")
         self.cb_term.setEditable(True)
         self.cb_term.setFixedWidth(130)
         cg.addWidget(self.cb_term)
@@ -1642,7 +1642,7 @@ class Main(QMainWindow):
             return self.dev.query_quiet("BDR?")
 
         def done(result, error):
-            if error or result is None:
+            if error or result is None or not self.dev:
                 return
             config = core.parse_bdr(result)
             if config:
@@ -1673,7 +1673,7 @@ class Main(QMainWindow):
         if not self.need_dev():
             return
         term = forms.code_of(self.cb_term)
-        if term not in ("0", "t"):
+        if term not in ("0", "1"):
             QMessageBox.warning(self, "Bus Termination",
                                 "مقدار پایان‌دهی گذرگاه باید OFF یا ON باشد.")
             return
