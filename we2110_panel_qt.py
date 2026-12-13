@@ -2267,8 +2267,12 @@ class Main(QMainWindow):
             return
         if not self.need_dev():
             return
+        # Derive writability from the known protocol map, not backup-file
+        # metadata. This also keeps older backups without a "writable" field
+        # restorable while build_command still blocks unknown/read-only keys.
         writable = [it for it in items
-                    if it.get("writable") and it.get("value") and core.build_command(it)]
+                    if it.get("value") is not None and str(it.get("value")) != ""
+                    and core.build_command(it)]
         if not writable:
             QMessageBox.information(self, "بازگردانی", "پارامتر قابل نوشتنی نیست.")
             return
