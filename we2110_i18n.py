@@ -337,6 +337,7 @@ _TRANSLATIONS = {
     "آیا با وجود این خطر برنامه بسته شود؟": "Close the application despite this risk?",
     "ارتباط قطع است و خاموش‌بودن خروجی‌های تست قابل تأیید نیست. ": "The connection is lost and test outputs cannot be confirmed OFF. ",
     "پیش از نزدیک‌شدن به بار، وضعیت فیزیکی آن را بررسی کنید.": "Verify the physical load state before approaching it.",
+    "تنظیم چاپگر": "Setup Printer",
 }
 def translate(text, language="fa"):
     value = str(text)
