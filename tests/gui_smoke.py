@@ -64,6 +64,8 @@ assert window.dev.query_quiet("ADR?") == "1"
 assert window.poller is None or window.poller.addr == 1
 
 simulator = window.dev.ser
+# TDD1 also stores physical output state, so clear the active test outputs first.
+assert window._clear_test_outputs()
 simulator._full_password = "123456"
 simulator._full_password_set = True
 simulator._full_locked = True
@@ -76,6 +78,12 @@ with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes)
     window.save_device_settings()
 wait_until(lambda: simulator._saved_params["ASF"] == "8,1" and simulator._full_locked)
 assert simulator._trade_count == trade_before_save
+# Re-energize test outputs once more; disconnect must send POR 0000.
+with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes):
+    window.toggle_out_test(1)
+window.io_chk_out[1].setChecked(True)
+window.send_por()
+wait_until(lambda: window.dev.query_quiet("POR?").startswith("1,"))
 
 window.disconnect_device()
 assert simulator._params["POR"].split(",")[:4] == ["0", "0", "0", "0"]
