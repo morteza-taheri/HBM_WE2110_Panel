@@ -266,6 +266,7 @@ class Device:
 
         self._cmd_lock = threading.RLock()
         self._resp_event = threading.Event()
+        self._resp_lock = threading.Lock()
         self._resp_line = None
         self._running = True
 
@@ -331,8 +332,10 @@ class Device:
                     break
                 text = line.decode("latin-1", "replace")
                 self._note("<<", text)
-                self._resp_line = text
-                self._resp_event.set()
+                with self._resp_lock:
+                    if self._resp_line is None:
+                        self._resp_line = text
+                    self._resp_event.set()
 
     def _note(self, direction, text):
         self.log.append((direction, text))
@@ -342,7 +345,8 @@ class Device:
     # -- lifecycle ---------------------------------------------------------
     def close(self):
         self._running = False
-        self._resp_event.set()
+        with self._resp_lock:
+            self._resp_event.set()
         try:
             self._thread.join(timeout=0.8)
         except Exception:
@@ -363,10 +367,6 @@ class Device:
         self.ser.flush()
         self._note(">>", text)
 
-    def _drain_responses(self):
-        self._resp_line = None
-        self._resp_event.clear()
-
     def sniff_delimiters(self, seconds=0.4):
         """Return the frame delimiters learned at open time (never re-reads)."""
         return self.delims
@@ -383,13 +383,23 @@ class Device:
                 self._write("S%02d;" % addr)
                 time.sleep(0.03)
 
-            self._drain_responses()
-            self._write(cmd + ";")
+            # Clear the previous reply and write atomically with respect to
+            # the reader thread. Otherwise a late line can race between clear
+            # and write, or a second line can overwrite the current response.
+            with self._resp_lock:
+                self._resp_line = None
+                self._resp_event.clear()
+                self._write(cmd + ";")
 
             if self._resp_event.wait(timeout):
-                line = self._resp_line
-                self._drain_responses()
+                with self._resp_lock:
+                    line = self._resp_line
+                    self._resp_line = None
+                    self._resp_event.clear()
                 return line
+            with self._resp_lock:
+                self._resp_line = None
+                self._resp_event.clear()
             if self.demux.junk():
                 self._note("<<", "(%d bytes without CRLF, ignored)" % self.demux.junk())
             self.demux.protocol.clear()
