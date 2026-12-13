@@ -868,6 +868,18 @@ def plan_restore(link, items, include_indexed=True):
                 "reason": "تغییر تنظیم ارتباط نیازمند عملیات جداگانه و اتصال مجدد است",
             })
             continue
+        if base in {"DPF", "DPS"}:
+            plan["blocked"].append({
+                "key": key,
+                "reason": "تغییر رمز Full/Safe باید جداگانه و با تأیید صریح انجام شود تا دسترسی دستگاه قفل نشود",
+            })
+            continue
+        if base in {"CLK", "TAV"}:
+            plan["blocked"].append({
+                "key": key,
+                "reason": "ساعت و مقدار تار داده پویا هستند و نباید از نسخه پشتیبان قدیمی بازگردانی شوند",
+            })
+            continue
         if base == "MDD":
             plan["blocked"].append({
                 "key": key,
