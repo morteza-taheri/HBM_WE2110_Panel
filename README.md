@@ -89,8 +89,7 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 | `tests/` | تست‌های خودکار پروتکل و شبیه‌ساز |
 | `WE2110-Panel.spec` | تنظیمات ساخت فایل اجرایی (شامل آیکون) |
 | `assets/we2110.ico` | آیکون اصلی نرم افزار HBM |
-| `THIRD_PARTY_NOTICES.md` | توضیح حقوقی دربارهٔ فایل‌های مرجع HBM |
-| `THIRD_PARTY_NOTICES.md` | Notice for third-party HBM reference materials |
+| `THIRD_PARTY_NOTICES.md` | توضیح حقوقی / Notice for third-party HBM reference materials |
 | `HBM/WE2110/` | نرم افزار اصلی ۲۰۰۲، فایلهای راهنما و فایل `WE2110.par` (مرجع) |
 | `HBM/Screenshots/` | ۱۳ تصویر از نرم افزار اصلی (مرجع) |
 | `HBM/commands.txt` | خلاصه دستورهای HBM |
