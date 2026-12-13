@@ -79,6 +79,49 @@ polling `MSV?` every ~220 ms.
 | Serial 1 | 2 = RxD, 3 = TxD, 5 = Gnd, 6–9 = RS-422/485 (TB/TA/RB/RA) — **full duplex** |
 | Serial 2 | 3 = TxD, 4 = DTR, 5 = Gnd — **no RxD**, printer / remote display only |
 
+### Physical wiring (verified against HBM operating manual A2181-1.0, page 11)
+
+The following pin numbers are for the **WE2110 side**. The manual's DB9
+connector drawing is viewed from the solder side; do not mirror the numbering
+when checking a plug from its mating/front side.
+
+**RS-232, Serial 1 (PC/USB-RS232 adapter to WE2110):**
+
+| PC/adapter DB9 signal | PC/adapter pin | WE2110 Serial 1 signal | WE2110 pin |
+|---|---:|---|---:|
+| TxD | 3 | RxD | 2 |
+| RxD | 2 | TxD | 3 |
+| GND | 5 | GND | 5 |
+
+This is a **TX/RX crossover (null-modem) connection**, not a pin-for-pin
+straight-through cable. Use a genuine RS-232 adapter; do not connect TTL UART
+signals directly to the WE2110.
+
+**RS-422/485, Serial 1:**
+
+- WE2110 pins 6–9 are TB, TA, RB, RA respectively.
+- Use the HBM full-duplex four-wire connection diagram: host transmit pair
+  connects to the WE2110 receive pair, and host receive pair to the WE2110
+  transmit pair. Confirm A/B or TA/TB polarity against the actual converter
+  terminal labels; naming conventions differ between vendors.
+- Do not tie transmit and receive pairs together to create a two-wire bus.
+  The cited HBM drawing shows separate transmit/receive pairs; it does not
+  provide a two-wire shorting instruction.
+- RS-422/485 is selected in the WE2110 SERIAL/BITS configuration. When this
+  mode is selected, Serial 2 is not active. Pins 6–9 are shared with Serial 1.
+- Configure bus termination only at the physical bus ends and according to
+  the actual network topology and HBM interface specification.
+
+**Serial 2 (printer/remote output):** WE2110 pin 3 = TxD, pin 4 = DTR,
+pin 5 = GND. It is an output path; it has no receive pin for command
+communication. Do not use Serial 2 for this application's bidirectional
+command protocol.
+
+HBM specifies shielded connection cables and a broad-area shield connection
+to the connector housings at both ends for EMC protection.
+
+Official reference: [HBM WE2110 Operating Manual A2181-1.0, page 11](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf#page=11).
+
 ---
 
 ## 3. Reply formats of the indexed parameters
