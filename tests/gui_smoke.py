@@ -32,6 +32,9 @@ window.read_lin()
 wait_until(lambda: window.lic_raw[1].text() == "(1)")
 assert not window.lic_chk[1].isChecked()
 window.lic_edit[1].setText("123.4")
+# toggle_lic is normally invoked by the checkbox's clicked signal, which has
+# already changed its checked state before the slot runs.
+window.lic_chk[1].setChecked(True)
 with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes):
     window.toggle_lic(1, True)
 window.read_lin()
