@@ -83,6 +83,12 @@ class LocalizationTests(unittest.TestCase):
                 "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.",
                 "en"))
 
+    def test_prs_command_delimiter_error_is_english(self):
+        self.assertIn("requires a comma after the command name",
+                      we2110_i18n.translate(
+                          "دستور PRS باید با ویرگول پس از نام فرمان نوشته شود؛ نمونه: PRS,2,3,,2,3",
+                          "en"))
+
     def test_formatted_dynamic_messages_keep_values_and_translate_labels(self):
         self.assertEqual(
             "3 parameters checked; 2 actual replies; restorable values: 1.",
