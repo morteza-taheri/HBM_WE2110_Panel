@@ -349,6 +349,11 @@ _TRANSLATIONS = {
     "مرتضی طاهری": "Morteza Taheri",
     "متن فرمان شامل نویسه‌ای خارج از Latin-1 است؛ ارسال برای جلوگیری از جایگزینی داده لغو شد.": "Command text contains characters outside Latin-1; sending was cancelled to prevent data substitution.",
     "مقدار شامل نویسه‌ای خارج از Latin-1 است و برای جلوگیری از تغییر داده ارسال نمی‌شود": "The value contains characters outside Latin-1 and will not be sent to avoid data corruption.",
+    "پارامتر ۳ (رزرو شده؛ فقط خواندنی)": "PRS3 (reserved; read-only)",
+    "تعداد ستون خالی (PRS4)": "Offset Columns (PRS4)",
+    "تعداد ردیف خالی (PRS5)": "Offset Rows (PRS5)",
+    "منبع چاپ (PRS6)": "Print source (PRS6)",
+    "پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.": "The HBM help does not expose PRS3 for editing; its current value is preserved when other PRS settings are written.",
 }
 def translate(text, language="fa"):
     value = str(text)
