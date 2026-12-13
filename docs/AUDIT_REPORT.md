@@ -433,3 +433,13 @@ The direct TAV editor remains available for deliberate operator action, but
 writes now require a separate confirmation because TAV changes the active tare
 and therefore changes the displayed net weight. Generic backup restore still
 excludes stale TAV values.
+
+
+## Serial stop-bit support
+
+The audit found that the serial layer always opened the PC COM port with one
+stop bit, while WE2110 BDR supports both one and two stop bits. The connection
+settings now expose 1/2 stop bits, persist the choice, pass it to pyserial,
+and warn when the device's BDR readback disagrees with the PC setting. The
+default remains one stop bit. Unit and GUI smoke tests cover the selection and
+pyserial mapping.
