@@ -1,0 +1,221 @@
+# WE2110 Panel
+
+نرم‌افزار پیکربندی، پشتیبان‌گیری و بازگردانی برای نشانگر وزن‌کشی **HBM WE2110**
+
+A configuration, backup and restore tool for the **HBM WE2110** weighing indicator.
+
+**نویسنده / Author:** مرتضی طاهری — Morteza Taheri
+**نسخه / Version:** 3.0
+
+---
+
+## فهرست / Contents
+
+- [فارسی](#فارسی)
+  - [چرا این برنامه](#چرا-این-برنامه)
+  - [تصاویر](#تصاویر)
+  - [امکانات](#امکانات)
+  - [نصب و اجرا](#نصب-و-اجرا)
+  - [اولین اتصال — مهم](#اولین-اتصال--مهم)
+  - [پشتیبان‌گیری و بازگردانی](#پشتیبانگیری-و-بازگردانی)
+  - [سازگاری با فایل ‎.par‎ نرم‌افزار اصلی](#سازگاری-با-فایل-par-نرمافزار-اصلی)
+  - [هشدارها](#هشدارها)
+- [English](#english)
+
+---
+
+## فارسی
+
+### چرا این برنامه
+
+نرم‌افزار اصلی HBM با نام `WE2110_Panel` در سال ۲۰۰۲ با Delphi 5 ساخته شده و
+اجرای آن روی ویندوزهای امروزی دشوار است. این برنامه همان کار را با
+**Python + Qt** انجام می‌دهد و به شکل یک فایل اجرایی مستقل (`WE2110-Panel.exe`)
+بدون نیاز به .NET یا نصب پایتون عرضه می‌شود.
+
+هدف اصلی: **خواندن همهٔ پارامترهای یک دستگاه و نوشتن آن‌ها روی یک دستگاه دیگر**،
+تا پیکربندی یک ترازو بدون تنظیم دستی روی ترازوهای بعدی تکرار شود.
+
+### تصاویر
+
+| انتخاب دستگاه | اندازه‌گیری |
+|---|---|
+| ![Select](docs/screenshots/01-select.png) | ![Measurement](docs/screenshots/02-measurement.png) |
+
+| پارامترها (تم تاریک) | پارامترها (تم روشن) |
+|---|---|
+| ![Parameters](docs/screenshots/03-parameters.png) | ![Parameters light](docs/screenshots/03b-parameters-light.png) |
+
+| تنظیمات سریال | کالیبراسیون |
+|---|---|
+| ![Serial](docs/screenshots/04-serial.png) | ![Adjustment](docs/screenshots/05-adjustment.png) |
+
+| کنترل I/O | لینریزاسیون |
+|---|---|
+| ![I/O](docs/screenshots/06-io-control.png) | ![Linearisation](docs/screenshots/07-linearisation.png) |
+
+| کامندر | پشتیبان‌گیری |
+|---|---|
+| ![Commander](docs/screenshots/08-commander.png) | ![Backup](docs/screenshots/09-backup.png) |
+
+### امکانات
+
+| تب | امکانات |
+|---|---|
+| **انتخاب** | انتخاب پورت COM / Baud / Parity / Data bits، جدول ۳۲ آدرس (`ADR 0…31`)، **BusScan**، تغییر آدرس دستگاه (`ADR`) |
+| **اندازه‌گیری** | نمایش وزن زنده، `ADR` / `IDN` / وضعیت، `MAX` / `MIN` / `MAX-MIN`، نمودار بلوکی ورودی→ADC→Gross/Net→نمایش→خروجی ۱ تا ۴، دکمه‌های `CLR_MIN_MAX`، `ZERO` (دستور `CDL`)، `NET` (دستور `TAS`)، `TARE` (دستور `TAR`) |
+| **پارامترها** | `TAS`, `ENU`, `TAV`, `MTD`, `ASF` (فیلتر و آنتی‌جیتر), `ZST` (۴ پارامتر صفر)، قفل چهار کلید (`LBT`)، ساعت داخلی (`CLK`)، تاریخ سرویس (`QAF`) |
+| **تنظیمات سریال** | مقاومت ترمینیشن (`BDR`)، فرمت خروجی (`COF`)، تنظیمات چاپگر (`PRS`)، شش خط هدر چاپ (`PST`)، فرمت تیکت (`PFT`)، رشتهٔ خروجی خودکار (`AFT`) |
+| **کالیبراسیون** | شمارندهٔ تجاری (`TDD`)، حالت توزین و حالت قانونی (`WMD`)، نرخ اندازه‌گیری (`ICR`)، رنج ۱ و ۲ (`IAD`)، وزنهٔ کالیبراسیون (`CWT`)، `Zero (LDW)`، `Span (LWT)`، نمایش `LDW`/`LWT` بر حسب mV/V |
+| **کنترل I/O** | چهار ست‌پوینت با ۹ پارامتر (`LIV 1…4`): Active, Source, Direction, Target, Preflight, Hysteresis, Logic, Lock, Alarm — و چهار ورودی ریموت (`RBT 1…4`) |
+| **لینریزاسیون** | پنج نقطهٔ `LIC 1…5` با دکمهٔ نوشتن و تیک فعال/غیرفعال کردن نقطه |
+| **کامندر** | نمایشگر فایل، کنسول دستور با تاریخچه (کلیدهای بالا/پایین)، `Init COM`، راهنمای دستورها، تست I/O |
+| **پشتیبان‌گیری** | خواندن همهٔ پارامترها، ذخیره/بازکردن `JSON` و `TXT`، ذخیره و بازگردانی `PAR`، نوشتن روی دستگاه |
+| **عیب‌یابی** | فهرست پورت‌ها، نمایش داده خام، تست حلقه |
+
+همچنین:
+
+- **تشخیص خودکار تم تاریک/روشن ویندوز** به‌همراه انتخاب دستی (خودکار / روشن / تاریک)
+- منوی **فایل** با خواندن/نوشتن فایل `*.par` و منوی **چاپ** برای چاپ همهٔ پارامترها
+- بدون نیاز به .NET — یک فایل EXE مستقل
+
+### نصب و اجرا
+
+#### اجرای فایل آماده
+
+فایل `WE2110-Panel.exe` را اجرا کنید. هیچ پیش‌نیازی ندارد.
+
+#### اجرا از سورس
+
+```bash
+pip install -r requirements.txt
+python we2110_panel_qt.py
+```
+
+#### ساخت فایل اجرایی
+
+```bash
+pip install pyinstaller
+python -m PyInstaller --noconfirm --clean WE2110-Panel.spec
+```
+
+خروجی در `dist/WE2110-Panel.exe` ساخته می‌شود (حدود ۳۹ مگابایت، تک‌فایل).
+
+### اولین اتصال — مهم
+
+> **رابط دستورها فقط وقتی پاسخ می‌دهد که `SER 1` روی `NET` باشد.**
+> در حالت `AUTO.LO` دستگاه وزن را پیوسته می‌فرستد ولی **همهٔ دستورها را نادیده می‌گیرد**.
+
+اگر دستگاه به هیچ دستوری جواب نداد، این موارد را بررسی کنید:
+
+1. `SER 1` را روی `NET` بگذارید (منوی SETUP دستگاه) و تا دیده‌شدن `SAVING` خارج شوید.
+2. کابل باید به **Serial 1** وصل باشد (پین ۲ = RxD، پین ۳ = TxD، پین ۵ = Gnd).
+   **Serial 2 پین RxD ندارد** و فقط برای چاپگر / نمایشگر راه‌دور است.
+3. Baud و Parity را با تنظیمات دستگاه یکی کنید (پیش‌فرض کارخانه: `9600`, `n81`).
+4. دکمهٔ **BusScan** را بزنید تا آدرس درست پیدا شود.
+5. اولین دستوری که فرستاده می‌شود همیشه `Sxx` (انتخاب واحد) است؛ برنامه این کار را خودکار انجام می‌دهد.
+
+### پشتیبان‌گیری و بازگردانی
+
+**از دستگاه به فایل:**
+
+1. به دستگاه متصل شوید.
+2. تب **پشتیبان‌گیری** → **خواندن همهٔ پارامترها**.
+3. **ذخیره JSON** (کامل، شامل نوع و توضیح هر پارامتر) یا **ذخیره TXT**.
+
+**از فایل به دستگاه جدید:**
+
+1. به دستگاه جدید متصل شوید.
+2. **بازکردن فایل** → فایل `*.json` یا `*.txt` یا `*.par` را انتخاب کنید.
+3. **نوشتن روی دستگاه** را بزنید و نتیجهٔ هر پارامتر را ببینید.
+
+یا از منوی **فایل → نوشتن پارامترها از فایل ‎*.par‎ روی دستگاه** استفاده کنید.
+
+### سازگاری با فایل ‎.par‎ نرم‌افزار اصلی
+
+برنامه فایل `*.par` نرم‌افزار ۲۰۰۲ را می‌خواند و به دستورهای واقعی دستگاه تبدیل می‌کند:
+
+```
+[ASF1] 9  [ASF2] 0        →  ASF9,0
+[ZST1..4]                 →  ZST0,0,3,0
+[PRS1..6]                 →  PRS1,1,1,0,0,1
+[LIV1_active ... Alarm]   →  LIV1,0,1,1,0,0,0,1,0,0
+[IAD1_Load/Point/Ziffs/Res] →  IAD1,60000,3,5,0,0
+[PST1] "  WEIGHT  "       →  PST1,"            WEIGHT            "
+```
+
+فیلد `[IDN]` عمداً نوشته نمی‌شود (شناسهٔ دستگاه، فقط خواندنی است).
+
+### هشدارها
+
+- نوشتن پارامترهای تجاری (`IAD`, `CWT`, `LIC`, `ZST`, `WMD`, `ENU`, `MDW`) **شمارندهٔ تجاری `TDD` را بالا می‌برد**.
+  با رسیدن به `60000` دستگاه قفل می‌شود و باید به کارخانه برگردد.
+  برنامه پیش از هر نوشتن تجاری تأیید می‌گیرد.
+- کالیبراسیون (`LDW` / `LWT`) با تأیید جداگانه انجام می‌شود.
+- پیش از کالیبراسیون، پن ترازو باید خالی و پایدار باشد.
+
+---
+
+## English
+
+### What this is
+
+HBM shipped the original `WE2110_Panel` configuration software in 2002 (Delphi 5).
+It is awkward to run on current Windows versions. This project reimplements the
+same functionality with **Python + Qt** and ships as a single self-contained
+`WE2110-Panel.exe` — no .NET, no Python installation required.
+
+The main purpose is **backing up every parameter of one indicator and restoring
+it onto another**, so a scale configuration only has to be built once.
+
+### Features
+
+Ten pages mirroring the original software:
+
+| Tab | What it does |
+|---|---|
+| **Select** | COM port, baud, parity, data bits, 32 address fields, **BusScan**, change address (`ADR`) |
+| **Measurement** | Live weight, `ADR` / `IDN` / status, `MAX` / `MIN` / `MAX-MIN`, block diagram, `CLR_MIN_MAX`, `ZERO` (`CDL`), `NET` (`TAS`), `TARE` (`TAR`) |
+| **Parameters** | `TAS`, `ENU`, `TAV`, `MTD`, `ASF`, `ZST`, four button locks (`LBT`), internal clock (`CLK`), maintenance date (`QAF`) |
+| **Serial setup** | Bus termination (`BDR`), output format (`COF`), printer settings (`PRS`), six header lines (`PST`), ticket format (`PFT`), auto output string (`AFT`) |
+| **Adjustment** | Trade counter (`TDD`), weighing mode (`WMD`), measuring rate (`ICR`), ranges 1 and 2 (`IAD`), calibration weight (`CWT`), `Zero (LDW)`, `Span (LWT)` |
+| **I/O Control** | Four setpoints with nine parameters each (`LIV 1…4`) and four remote inputs (`RBT 1…4`) |
+| **Linearisation** | Five `LIC 1…5` points with write and enable/disable |
+| **Commander** | File viewer, command console with history, `Init COM`, command reference, I/O test |
+| **Backup** | Read all parameters, save/load `JSON` and `TXT`, save and restore `PAR`, write back to the unit |
+| **Diagnostics** | Port list, raw monitor, loopback |
+
+Plus automatic Windows dark/light theme detection with a manual override, a
+`File` menu that reads and writes the original `*.par` format, and a `Print` menu.
+
+### Quick start
+
+```bash
+pip install -r requirements.txt
+python we2110_panel_qt.py
+```
+
+Build the standalone executable:
+
+```bash
+pip install pyinstaller
+python -m PyInstaller --noconfirm --clean WE2110-Panel.spec
+```
+
+### The one thing that will trip you up
+
+> **The command interface only answers when `SER 1` is set to `NET`.**
+> In `AUTO.LO` the unit streams weight continuously but ignores every command.
+
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full protocol notes, including
+the `AUTO.LO` vs `NET` discovery and the reply formats of every indexed parameter.
+
+### Safety
+
+Writing trade-relevant parameters increments the trade counter (`TDD`). At
+`60000` the indicator locks up and has to go back to the factory. The application
+asks for confirmation before any trade-relevant write.
+
+### License
+
+MIT — see [LICENSE](LICENSE).

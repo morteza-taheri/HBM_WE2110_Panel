@@ -1,0 +1,183 @@
+# Protocol notes — HBM WE2110
+
+Everything below was established against a real unit
+(`WE"WE2110","3137782",P54i`, address 1, 9600 baud, `n81-2-`) and cross-checked
+against the HBM command set document `1-WE2110/DOC` and the 2002
+`WE2110_Panel` help texts.
+
+---
+
+## 1. Frame format
+
+### Commands and queries
+
+| Item | Format |
+|---|---|
+| Command | 3 ASCII characters, e.g. `IDN` |
+| Query | 4 ASCII characters ending in `?`, e.g. `IDN?` |
+| Parameters | comma separated, strings in double quotes |
+| Terminator | `;` or LF or CRLF or LFCR |
+| Response terminator | **always CRLF** |
+
+Responses:
+
+| Reply | Meaning |
+|---|---|
+| `0` | accepted / done |
+| `?` | not understood, or could not be performed |
+| `1` | scale in motion |
+| `2` | range out |
+| `3` | system error |
+| `4` | device not ready (e.g. printer) |
+| anything else | the requested data |
+
+Parameters may be omitted, so `IAD1,,2;` changes only the decimal point.
+
+### First command
+
+> Under all circumstances the first command must be `Sxx` (select unit).
+
+Format: `S%02d;` — e.g. `S01;`. Only `Sxx` and `RES` never answer.
+
+### Continuous weight frames
+
+Delimited by a start and an end character. Factory default is `STX … ETX`
+(`0x02 … 0x03`); the unit used here sends `!… #` (`0x21 … 0x23`):
+
+```
+!- 48.700E#
+```
+
+The application sniffs the delimiters once when the port is opened, then removes
+frames from the stream statefully so that a frame split across two serial reads
+is still handled correctly.
+
+---
+
+## 2. `SER 1` modes — the reason commands "don't work"
+
+`SER 1` can be `OFF / AUTO.LO / AUTO.HI / SINGLE / NET`.
+
+| Mode | Behaviour |
+|---|---|
+| `OFF` | silent |
+| `AUTO.LO` / `AUTO.HI` | **streams weight continuously and ignores every command** |
+| `SINGLE` | one frame per request |
+| `NET` | **full command interface**; weight must be polled with `MSV?` |
+
+This cost hours of debugging. `STP;` does not even stop an `AUTO.LO` stream,
+which is the giveaway: the unit is transmitting but not listening.
+
+**Consequence for the application:** in `NET` mode nothing arrives by itself, so
+after connecting the app waits ~1.4 s; if no frames have been seen it starts
+polling `MSV?` every ~220 ms.
+
+### Serial 1 vs Serial 2
+
+| Interface | Pins |
+|---|---|
+| Serial 1 | 2 = RxD, 3 = TxD, 5 = Gnd, 6–9 = RS-422/485 (TB/TA/RB/RA) — **full duplex** |
+| Serial 2 | 3 = TxD, 4 = DTR, 5 = Gnd — **no RxD**, printer / remote display only |
+
+---
+
+## 3. Reply formats of the indexed parameters
+
+This is the part that bites. Indexed queries do **not** agree on whether the
+index is echoed in the reply.
+
+| Query | Example reply | Index echoed? |
+|---|---|---|
+| `IAD?1` | `1,60000,3,5,0,0` | yes |
+| `LIV?1` | `1,0,1,1,0,0,0,1,0,0` | yes |
+| `LIC?1` | `0,0` | no |
+| `PST?1` | `"            WEIGHT            "` | no |
+| `LBT?1` | `1` | no (single value) |
+| `RBT?1` | `1` | no (single value) |
+| `QAF?` | `0,23,7,10` | not indexed |
+
+Two rules follow:
+
+1. **Strip the leading value only when it equals the index *and* the reply has
+   more than one value.** `LBT?1` answers `1`; stripping that would throw the
+   value away.
+2. **Keep the exact number of slices the unit returned** and send them back
+   verbatim. Do not "helpfully" reshape a parameter whose meaning is not fully
+   documented — a round trip must be loss free.
+
+### Observed values on the reference unit
+
+```
+IDN   WE"WE2110","3137782",P54i     ADR   1
+BDR   6,0,8,1,0                     COF   3
+ASF   9,0                           ZST   0,0,3,0
+TAS   0                             ENU   2          TAV  0
+MTD   2                             ICR   50         CWT  60000
+PRS   1,1,1,0,0,1                   WMD   1,1
+PST1  "            WEIGHT            "
+PST2  "            TICKET            "
+LBT?1 1    LBT?2 1    LBT?3 1    LBT?4 (no answer)
+RBT?1 1    RBT?2 2    RBT?3 3    RBT?4 4
+LIV?1 1,0,1,1,0,0,0,1,0,0           (index, then 9 values)
+IAD?1 1,60000,3,5,0,0               (index, then 5 values)
+IAD?2 2,6000,3,2,0,0
+LIC?1 0,0                           POR   0,0,0,0,0,0,0,0
+CLK   21,37,54,13,12,26             (hh,mm,ss,dd,mm,yy)
+TDD   17                            ESR   00C0
+```
+
+`LBT?4` answering nothing suggests this software status exposes only three
+lockable buttons even though the 2002 `.par` format has four fields.
+
+---
+
+## 4. Parameter slice layout
+
+The 2002 software writes one field per slice into its `*.par` file, and those
+field names are the most reliable description of each argument list:
+
+| Command | Slices | Field names in `.par` |
+|---|---|---|
+| `ASF` | 2 | `ASF1`, `ASF2` — filter, anti-jitter |
+| `ZST` | 4 | `ZST1..4` — zero on start-up, zero tracking, zero range, zero dead band |
+| `PRS` | 6 | `PRS1..6` — serial 2 function, printout type, columns, rows, source, reserved |
+| `WMD` | 2 | `WMD1`, `WMD2` — weighing mode, industrial / legal for trade |
+| `IAD` | 5 | `IAD_Load`, `IAD_Point`, `IAD_Ziffs`, `IAD_Res` (+ 1 undocumented) |
+| `LIV` | 9 | `active`, `Input`, `Dir`, `Target`, `Preflight`, `Hysteresis`, `Level`, `Lock`, `Alarm` |
+| `QAF` | 4 | `QAF1..4` — on/off, day, month, year |
+| `LIC` | 2 | `LICn` — value, active |
+| `PST` | 1 | `PSTn` — header line, padded with spaces |
+
+`BDR` = `baud, parity, databits, stopbits, bus_termination`
+(e.g. `6,0,8,1,0` → 9600, none, 8, 1, termination off).
+
+`BITS` string format: `n81-2-` = parity(n/o/e), data bits(8/7), stop bits(1/2),
+RS-485 termination (`t`/`-`), 2 = RS-232 / 4 = RS-485, `d`/`-` = DTR handshake.
+
+---
+
+## 5. Trade counter
+
+All trade-relevant settings are guarded by the trade counter, readable with
+`TDD?`. It increments on every write of `IAD`, `CWT`, `LIC`, `ZST`, `WMD`, `ENU`,
+`LDW`, `LWT`, `MDD` — whether the value actually changed or not.
+
+At `60000` the indicator is blocked and must be returned to the factory.
+
+`TDD` can also save or restore the whole unit setup (see the command summary),
+but that path is not used by this application because it is not reversible from
+the documented command set alone.
+
+---
+
+## 6. Pitfalls found while building this
+
+| Symptom | Cause |
+|---|---|
+| No data at all on COM1 | the serial output setting had never been saved; leave SETUP until `SAVING` appears |
+| Commands never answered | `SER 1` was in `AUTO.LO` — it transmits but ignores commands |
+| `0E#` parsed as a command reply | a weight frame split across two reads leaked into the protocol buffer; fixed by requiring CRLF termination |
+| Segfault when opening the port | the delimiter sniff and the reader thread both read the same serial handle; fixed by sniffing before the thread starts |
+| Printer header lost its padding | `PST` strings are positional; trimming spaces breaks the layout |
+| `LBT1` + `1` → `LBT11` | indexed setters need a comma: `LBT1,1` |
+| `CLK` rejected | the unit wants six numbers `hh,mm,ss,dd,mm,yy`, not a dotted string |

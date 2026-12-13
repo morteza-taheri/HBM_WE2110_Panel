@@ -1,0 +1,6 @@
+# Runtime dependencies
+PySide6>=6.5
+pyserial>=3.5
+
+# Build only
+# pyinstaller>=6.0
