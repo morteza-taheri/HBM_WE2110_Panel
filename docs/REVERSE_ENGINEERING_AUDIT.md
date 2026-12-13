@@ -62,7 +62,8 @@ difference, not an automatic device-address rewrite.
    equipment certified for legal-for-trade use. The English About/help content
    carries the same limitation.
 6. The existing serial transport used Latin-1 with replacement, which could silently turn Persian or other unsupported text into question marks. The transport is now strict: non-Latin-1 command text is rejected before bytes are written, and backup restore reports such values as blocked. Extended-character support must be verified on a real indicator before any broader encoding is enabled.
-7. The original Print menu contains both Print All Parameters and Setup Printer.
+7. Legacy PAR import now detects UTF-8 (including BOM) and otherwise falls back to byte-preserving Latin-1. PAR export is strict Latin-1; it no longer silently replaces unencodable characters. The sample HBM PAR fixture remains a regression test.
+8. The original Print menu contains both Print All Parameters and Setup Printer.
    Setup Printer has been restored using a persistent in-session QPrinter and
    QPageSetupDialog; the selected printer/page setup is reused by subsequent prints.
 
