@@ -1181,12 +1181,13 @@ class Main(QMainWindow):
                     self.cb_port.setCurrentIndex(i)
                     self.sel_port.setCurrentIndex(i)
                     break
-        self.lbl_scan_info.setText(
-            "پورت‌های موجود: %s" % (", ".join(d for d, _ in ports) or "هیچ"))
+        i18n.set_text(self.lbl_scan_info,
+                      "پورت‌های موجود: %s" % (", ".join(d for d, _ in ports) or "هیچ"),
+                      self.language)
 
     def list_ports(self):
         lines = ["%-8s %s" % (d, desc) for d, desc in core.available_ports()]
-        self.raw_view.appendPlainText("پورت‌ها:\n" + ("\n".join(lines) or "هیچ"))
+        self.raw_view.appendPlainText(i18n.translate("پورت‌ها:\n", self.language) + ("\n".join(lines) or i18n.translate("هیچ", self.language)))
 
     # -------------------------------------------------------------- connect
     def connect_with_select(self):
@@ -1229,7 +1230,7 @@ class Main(QMainWindow):
             ok = False
         QApplication.restoreOverrideCursor()
 
-        self.btn_conn.setText("قطع")
+        i18n.set_text(self.btn_conn, "قطع", self.language)
         self.btn_save_device.setEnabled(bool(ok))
         if ok:
             self._zs_io_available = None
@@ -1298,7 +1299,7 @@ class Main(QMainWindow):
                 pass
         was_simulated = bool(self.dev and self.dev.is_simulated)
         self.dev = None
-        self.btn_conn.setText("اتصال")
+        i18n.set_text(self.btn_conn, "اتصال", self.language)
         self.btn_save_device.setEnabled(False)
         self.por_timer.stop()
         self._zs_io_available = None
@@ -1355,7 +1356,7 @@ class Main(QMainWindow):
         self.lbl_min.setText("%+.3f" % self.wmin)
         self.lbl_max.setText("%+.3f" % self.wmax)
         self.lbl_span.setText("%+.3f" % (self.wmax - self.wmin))
-        self.lbl_w_status.setText("حرکت" if self.status_text else "پایدار")
+        i18n.set_text(self.lbl_w_status, "حرکت" if self.status_text else "پایدار", self.language)
 
     def _maybe_start_poller(self):
         if not self.dev or self.poller:
@@ -1459,7 +1460,7 @@ class Main(QMainWindow):
                 present = n in self.scan_result
                 button.setText("ADR %d   %s" % (n, "●" if present else "---"))
             if self.scan_result:
-                self.lbl_scan_info.setText(
+                i18n.set_text(self.lbl_scan_info,
                     "آدرس‌های یافت‌شده: %s" % ", ".join(
                         "%d (%s)" % (addr, value)
                         for addr, value in sorted(self.scan_result.items())))
@@ -1477,7 +1478,7 @@ class Main(QMainWindow):
                         "دستگاه پیدا شد، اما انتخاب مجدد آدرس %d ناموفق بود. "
                         "قبل از ارسال فرمان، ارتباط را بررسی کنید." % first)
             else:
-                self.lbl_scan_info.setText("هیچ دستگاهی پاسخ نداد.")
+                i18n.set_text(self.lbl_scan_info, "هیچ دستگاهی پاسخ نداد.", self.language)
             self.say("BusScan تمام شد.")
 
         self.run_bg(work, done)
@@ -2352,6 +2353,7 @@ class Main(QMainWindow):
                 cells[3] = "تجاری"
             for c, text in enumerate(cells):
                 self.tbl.setItem(r, c, QTableWidgetItem(text))
+        i18n.apply_to_window(self, self.language)
 
     def _stamp(self):
         return dt.datetime.now().strftime("%Y%m%d_%H%M%S")
