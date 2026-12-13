@@ -137,7 +137,7 @@ class SliceRow(QFrame):
                     # HBM exposes PRS1, PRS2, PRS4, PRS5 and PRS6 in its UI.
                     # Keep undocumented PRS3 visible but read-only so it is preserved.
                     w.setReadOnly(True)
-                    w.setToolTip("پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.")
+                    w.setToolTip("پارامتر PRS3 در پاسخ PRS? برگردانده نمی‌شود؛ مقدار خالی آن هنگام نوشتن حفظ می‌شود و مقدار موجود در PAR نیز هنگام بازیابی قابل بازگردانی است.")
                 elif n == 3:
                     w.setValidator(QIntValidator(0, 20, w))
                     w.setToolTip("تعداد ستون خالی: از ۰ تا ۲۰")
