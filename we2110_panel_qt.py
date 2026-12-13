@@ -1966,7 +1966,26 @@ class Main(QMainWindow):
             if path.lower().endswith(".json"):
                 with open(path, "r", encoding="utf-8") as fh:
                     payload = json.load(fh)
+                if not isinstance(payload, dict):
+                    raise ValueError("ساختار فایل JSON پشتیبان معتبر نیست.")
                 items = payload.get("parameters") or []
+                if not isinstance(items, list):
+                    raise ValueError("فهرست پارامترهای JSON معتبر نیست.")
+                metadata_idn = payload.get("idn")
+                parameter_idn = next(
+                    (it.get("value") for it in items
+                     if isinstance(it, dict) and str(it.get("key", "")).upper() == "IDN"),
+                    None,
+                )
+                if metadata_idn and parameter_idn and str(metadata_idn).strip() != str(parameter_idn).strip():
+                    raise ValueError("شناسه IDN در سربرگ و فهرست پارامترها یکسان نیست.")
+                if metadata_idn and not parameter_idn:
+                    items = [{
+                        "key": "IDN", "query": "IDN?", "setter": None,
+                        "index": None, "value": str(metadata_idn),
+                        "writable": False, "trade": False,
+                        "desc": "شناسه دستگاه از سربرگ فایل پشتیبان",
+                    }] + items
             elif path.lower().endswith(".par"):
                 items = self._items_from_par(path)
             else:
