@@ -204,6 +204,8 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.select()
         self.assertEqual("0", self.exchange("POR1010"))
         self.assertEqual("1,0,1,0,0,0,0,0", self.exchange("POR?"))
+        self.assertEqual("0", self.exchange("POR0,1,0,1"))
+        self.assertEqual("0,1,0,1,0,0,0,0", self.exchange("POR?"))
 
     def test_close_unblocks_a_reader_with_infinite_timeout(self):
         dev = SimulatorSerial(timeout=None)
