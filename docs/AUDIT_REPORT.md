@@ -402,3 +402,8 @@ indicator on a multidrop bus. BusScan now explicitly reselects the chosen
 lowest address in its worker before updating the active-device UI, and warns
 if that reselection fails. A GUI smoke test verifies the selected address and
 subsequent ADR? query.
+
+
+BusScan also stops the previous NET polling thread before probing and starts
+a new poller for the selected address afterward. This avoids the old poller
+continuing to query a stale address on a multidrop connection.
