@@ -565,3 +565,13 @@ both its value editor and its Write button. The application now mirrors that
 state after reading or activating a point and re-enables both controls only
 after a successful point deletion. GUI smoke tests cover activation and deletion
 against the simulator.
+
+
+## Follow-up — indexed IAD/LIV query alignment
+
+The HBM command reference shows that `IAD?i` and `LIV?i` replies begin with
+the range/channel index, followed by the actual settings. The GUI previously
+fed that index into the first editor, shifting every field. The read path now
+strips the leading index only when it matches the requested index. The
+simulator-backed GUI regression test verifies all five IAD editors and all nine
+LIV editors against the actual reply shape.
