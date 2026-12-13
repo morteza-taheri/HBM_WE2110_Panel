@@ -88,6 +88,26 @@ class SimulatorProtocolTests(unittest.TestCase):
         finally:
             link.close()
 
+
+    def test_backup_writer_rejects_untrusted_setters_and_injection(self):
+        self.assertIsNone(core.build_command({
+            "key": "IDN", "setter": "IDN", "value": "BAD", "writable": True
+        }))
+        self.assertIsNone(core.build_command({
+            "key": "TAS", "setter": "RES", "value": "1", "writable": True
+        }))
+        self.assertIsNone(core.build_command({
+            "key": "TAS", "setter": "TAS", "value": "1;RES", "writable": True
+        }))
+        self.assertIsNone(core.build_command({
+            "key": "IAD9", "setter": "IAD", "index": 9, "value": "1,2,3",
+            "writable": True
+        }))
+        self.assertEqual("IAD1,60000,3,5,0,0", core.build_command({
+            "key": "IAD1", "setter": "IAD", "index": 1,
+            "value": "1,60000,3,5,0,0", "writable": True
+        }))
+
     def test_tare_zero_and_unknown_command(self):
         self.select()
         self.assertEqual("0", self.exchange("TAR"))
