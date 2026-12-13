@@ -193,15 +193,18 @@ same `Device` reader thread and `Demux` used for a physical port.
 
 - Select-unit command `Sxx` is required before requests are accepted.
 - The default simulated address is 1; BusScan should find only that address.
-- Query/set commands use CRLF-terminated replies and the documented `0` /
-  `?` result codes.
+- Query/set commands use CRLF-terminated replies. Successful writes return
+  `0`, unsupported requests return `?`; the simulator returns synthetic
+  non-zero code `3` when a trade-guarded write is attempted at/after TDD 60000.
 - Indexed parameters reproduce the observed reply differences: IAD/LIV echo
   the index, while LIC/PST/LBT/RBT/MDD do not.
 - `MSV?` returns a smoothly varying numeric weight; the application reads it
   through its normal NET-mode poller.
-- Trade-guarded writes increment the simulated TDD counter. The simulator has
-  no connection to a real indicator and cannot increment a real device's
-  counter.
+- Trade-guarded writes increment the simulated TDD counter and stop being
+  accepted at 60000. This lock response is a simulator convention, not a claim
+  that the physical firmware uses the same numeric error code.
+- The simulator has no connection to a real indicator and cannot increment a
+  real device's counter.
 
 This is a protocol-level test double, not a complete firmware emulator.
 Electrical signalling, physical serial timing, noise, disconnections caused by
