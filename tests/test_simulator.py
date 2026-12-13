@@ -489,6 +489,19 @@ class SimulatorProtocolTests(unittest.TestCase):
         finally:
             link.close()
 
+    def test_simulator_zst_trade_counter_is_field_sensitive(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            before = link.ser._trade_count
+            self.assertEqual("0", link.execute("ZST1")[0])
+            self.assertEqual(before, link.ser._trade_count)
+            self.assertEqual("0", link.execute("ZST,,,10")[0])
+            self.assertEqual(before + 1, link.ser._trade_count)
+            self.assertEqual("0,0,3,10", link.query_quiet("ZST?"))
+        finally:
+            link.close()
+
     def test_parse_bdr_and_match_pc_serial_settings(self):
         cfg = core.parse_bdr("6,0,8,1,0")
         self.assertEqual(
