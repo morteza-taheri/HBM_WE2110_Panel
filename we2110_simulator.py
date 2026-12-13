@@ -17,7 +17,7 @@ import time
 
 VIRTUAL_PORT = "VIRTUAL:WE2110"
 _INDEXED = {"IAD", "LIC", "LIV", "LBT", "PST", "RBT", "MDD"}
-_TRADE_GUARDED = {"IAD", "CWT", "LDW", "LWT", "LIC", "MDD", "ZST", "WMD", "ENU"}
+_TRADE_GUARDED = {"IAD", "ICR", "LDW", "LWT", "LIC", "MDD", "MTD", "WMD", "ENU"}
 
 _DEFAULTS = {
     "ADR": "1", "IDN": 'WE"WE2110","SIM-0001",P54i',
@@ -39,6 +39,17 @@ _INDEX_DEFAULTS = {
     "RBT": {1: "1", 2: "2", 3: "3", 4: "4"},
     "MDD": {1: "0"},
 }
+
+
+def _zst_merge(current, incoming):
+    old = (str(current or "0,0,3,0").split(",") + ["0"] * 4)[:4]
+    new = list(old)
+    for index, value in enumerate(incoming[:4]):
+        value = str(value).strip()
+        if value:
+            new[index] = value
+    trade_changed = any(new[index] != old[index] for index in (1, 2, 3))
+    return ",".join(new), trade_changed
 
 
 class SimulatorSerial:
@@ -208,6 +219,20 @@ class SimulatorSerial:
                 else:
                     self._reply("?")
                 return
+            if key == "ZST":
+                incoming = [str(number)] if args is None else [str(number)] + args.split(",")
+                merged, trade_changed = _zst_merge(self._params.get("ZST"), incoming)
+                if self._full_password_set and self._full_locked and trade_changed:
+                    self._reply("?")
+                    return
+                if trade_changed and self._trade_count >= 60000:
+                    self._reply("3")
+                    return
+                self._params["ZST"] = merged
+                if trade_changed:
+                    self._bump_trade("ZST", force=True)
+                self._reply("0")
+                return
             if self._full_password_set and self._full_locked and key in _TRADE_GUARDED:
                 self._reply("?")
                 return
@@ -268,6 +293,20 @@ class SimulatorSerial:
             if key == "TAS":
                 self._set_param(key, args or "0")
                 return
+            if key == "ZST":
+                incoming = suffix.split(",")
+                merged, trade_changed = _zst_merge(self._params.get("ZST"), incoming)
+                if self._full_password_set and self._full_locked and trade_changed:
+                    self._reply("?")
+                    return
+                if trade_changed and self._trade_count >= 60000:
+                    self._reply("3")
+                    return
+                self._params["ZST"] = merged
+                if trade_changed:
+                    self._bump_trade("ZST", force=True)
+                self._reply("0")
+                return
             if key in {"LDW", "LWT"}:
                 if self._trade_count >= 60000:
                     self._reply("3")
@@ -285,8 +324,8 @@ class SimulatorSerial:
             return
         self._reply("?")
 
-    def _bump_trade(self, key):
-        if key in _TRADE_GUARDED:
+    def _bump_trade(self, key, force=False):
+        if force or key in _TRADE_GUARDED:
             self._trade_count += 1
             self._params["TDD"] = str(self._trade_count)
 
