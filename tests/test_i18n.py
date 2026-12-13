@@ -68,6 +68,14 @@ class LocalizationTests(unittest.TestCase):
                           "پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.",
                           "en"))
 
+    def test_extra_iad_field_is_localized(self):
+        self.assertEqual("Extra IAD field (preserved)",
+                         we2110_i18n.translate("پارامتر اضافی (حفظ‌شونده)", "en"))
+        self.assertIn("original HBM UI does not expose",
+                      we2110_i18n.translate(
+                          "پارامتر اضافی IAD در رابط اصلی قابل تنظیم نیست؛ هنگام نوشتن حفظ می‌شود.",
+                          "en"))
+
     def test_printer_offset_validation_message_is_english(self):
         self.assertEqual(
             "PRS4 must be 0–20 and PRS5 must be 0–10; invalid values were not sent.",
