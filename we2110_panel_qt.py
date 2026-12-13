@@ -1754,8 +1754,8 @@ class Main(QMainWindow):
                     QMessageBox.warning(
                         self, "عدم تطابق BDR",
                         "تنظیمات سریال WE2110 با پورت PC یکسان نیست. "
-                        "پیش از نوشتن پارامترها، تنظیمات اتصال را اصلاح و دوباره متصل شوید.\\n\\n" +
-                        "\\n".join(mismatches))
+                        "پیش از نوشتن پارامترها، تنظیمات اتصال را اصلاح و دوباره متصل شوید.\n\n" +
+                        "\n".join(mismatches))
                 else:
                     self.say("تنظیمات BDR دستگاه با پورت PC مطابقت دارد.")
                 term = config["termination"]
