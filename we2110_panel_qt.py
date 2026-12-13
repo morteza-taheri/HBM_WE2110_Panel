@@ -1533,6 +1533,12 @@ class Main(QMainWindow):
             return
         rows = [self.rows[n] for n in self.SERIAL_ROWS if n in self.rows]
         commands = [(row.query, row.command()) for row in rows if row.command()]
+        if any(len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd)
+               for _label, cmd in commands):
+            QMessageBox.warning(
+                self, "مقدار نامعتبر",
+                "یکی از مقادیر شامل جداکننده یا نویسهٔ کنترلی است؛ نوشتن لغو شد.")
+            return
         self._busy(True)
 
         def work():
@@ -1713,7 +1719,7 @@ class Main(QMainWindow):
         if not self.need_dev():
             return
         value = self.lic_edit[n].text().strip()
-        if not re.fullmatch(r"[+-]?\\d+(?:[.,]\\d+)?", value):
+        if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?", value):
             QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d باید عددی باشد." % n)
             return
         ok = QMessageBox.question(
@@ -1738,7 +1744,7 @@ class Main(QMainWindow):
             return
         if checked:
             value = self.lic_edit[n].text().strip()
-            if not re.fullmatch(r"[+-]?\\d+(?:[.,]\\d+)?", value):
+            if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?", value):
                 QMessageBox.information(self, "LIC", "ابتدا مقدار عددی نقطهٔ %d را وارد کنید." % n)
                 self.lic_chk[n].setChecked(False)
                 return
@@ -2261,10 +2267,11 @@ class Main(QMainWindow):
         if not writable:
             QMessageBox.information(self, "بازگردانی", "پارامتر قابل نوشتنی نیست.")
             return
+        trade_count = sum(1 for it in writable if it.get("trade"))
         ok = QMessageBox.question(
             self, "بازگردانی",
-            "%d پارامتر روی دستگاه نوشته می‌شود.\n"
-            "شمارندهٔ تجاری بالا می‌رود.\n\nادامه بدهم؟" % len(writable),
+            "%d پارامتر روی دستگاه نوشته می‌شود؛ %d مورد شمارندهٔ تجاری TDD را افزایش می‌دهد.\\n\\nادامه بدهم؟"
+            % (len(writable), trade_count),
             QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
             return
