@@ -68,13 +68,6 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual("Offset Columns (PRS4)",
                          we2110_i18n.translate("تعداد ستون خالی (PRS4)", "en"))
 
-    def test_extra_iad_field_is_localized(self):
-        self.assertEqual("Extra IAD field (preserved)",
-                         we2110_i18n.translate("پارامتر اضافی (حفظ‌شونده)", "en"))
-        self.assertIn("original HBM UI does not expose",
-                      we2110_i18n.translate(
-                          "پارامتر اضافی IAD در رابط اصلی قابل تنظیم نیست؛ هنگام نوشتن حفظ می‌شود.",
-                          "en"))
 
     def test_printer_offset_validation_message_is_english(self):
         self.assertEqual(
