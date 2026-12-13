@@ -2621,9 +2621,13 @@ class Main(QMainWindow):
         if all(("ZST%d" % n) in par for n in range(1, 5)):
             cmds.append(("ZST", "ZST" + ",".join(
                 par["ZST%d" % n].strip() for n in range(1, 5))))
-        if all(("PRS%d" % n) in par for n in range(1, 7)):
-            cmds.append(("PRS", "PRS" + ",".join(
-                par["PRS%d" % n].strip() for n in range(1, 7))))
+        if all(("PRS%d" % n) in par for n in (1, 2, 4, 5, 6)):
+            # PRS? returns 1,2,4,5,6; PRS3 is omitted by the query.
+            # Keep its position empty unless an imported PAR explicitly has it.
+            prs_values = [par["PRS1"].strip(), par["PRS2"].strip(),
+                          par.get("PRS3", "").strip(), par["PRS4"].strip(),
+                          par["PRS5"].strip(), par["PRS6"].strip()]
+            cmds.append(("PRS", "PRS," + ",".join(prs_values)))
         if "WMD1" in par or "WMD2" in par:
             cmds.append(("WMD", "WMD%s,%s" % (par.get("WMD1", "1").strip(),
                                               par.get("WMD2", "0").strip())))
@@ -2716,12 +2720,21 @@ class Main(QMainWindow):
                 parts = forms.split_arg(asf) or []
                 for n, v in enumerate(parts[:2], start=1):
                     par["ASF%d" % n] = v
-            for key, count in (("ZST", 4), ("PRS", 6), ("WMD", 2), ("QAF", 4)):
+            for key, count in (("ZST", 4), ("WMD", 2), ("QAF", 4)):
                 value = dev.query_quiet("%s?" % key)
                 if value:
                     parts = forms.split_arg(value) or []
                     for n, v in enumerate(parts[:count], start=1):
                         par["%s%d" % (key, n)] = v
+            prs = dev.query_quiet("PRS?")
+            if prs:
+                parts = forms.split_arg(prs) or []
+                if len(parts) >= 6:
+                    for n, value in enumerate(parts[:6], start=1):
+                        par["PRS%d" % n] = value
+                elif len(parts) == 5:
+                    for n, value in zip((1, 2, 4, 5, 6), parts):
+                        par["PRS%d" % n] = value
             for n in range(1, 5):
                 for key in ("LBT", "RBT"):
                     value = dev.query_quiet("%s?%d" % (key, n))
