@@ -551,3 +551,8 @@ the remaining fields by one. This has been corrected: PRS3 is now retained in
 a read-only field, PRS4 is offset columns, PRS5 is offset rows and PRS6 is print
 source. The GUI regression test uses the actual original PAR sample to verify
 all six positions and the generated PRS command.
+
+
+The corrected PRS form also enforces the HBM help limits for the offset fields:
+PRS4 (blank columns) is 0–20 and PRS5 (blank rows) is 0–10. Invalid values
+cannot be sent from the form.
