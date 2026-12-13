@@ -149,6 +149,14 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertIsNone(core.build_command({
             "key": "TAS", "setter": "RES", "value": "1", "writable": True
         }))
+        # Legacy backups can omit derived metadata; the command is still
+        # built from the trusted parameter map, never from backup command text.
+        self.assertEqual("TAS1", core.build_command({
+            "key": "TAS", "value": "1"
+        }))
+        self.assertEqual("ENU2", core.build_command({
+            "key": "ENU", "value": "2", "writable": False
+        }))
         self.assertIsNone(core.build_command({
             "key": "TAS", "setter": "TAS", "value": "1;RES", "writable": True
         }))
