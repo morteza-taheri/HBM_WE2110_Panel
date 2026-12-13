@@ -238,6 +238,8 @@ class Main(QMainWindow):
         self.frames = 0
         self.frames_seen = 0
         self.status_text = ""
+        self._por_read_pending = False
+        self._zs_io_available = None
         self.rows = {}
         self.addr_buttons = {}
         self.scan_result = {}
@@ -255,6 +257,10 @@ class Main(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
         self.timer.start(60)
+
+        self.por_timer = QTimer(self)
+        self.por_timer.setInterval(1000)
+        self.por_timer.timeout.connect(self.read_por)
 
         self.theme_timer = QTimer(self)
         self.theme_timer.timeout.connect(self._watch_system_theme)
@@ -920,6 +926,7 @@ class Main(QMainWindow):
             b = _btn("Enable Output %d Test" % n,
                      lambda _=False, k=n: self.toggle_out_test(k))
             b.setFixedWidth(190)
+            b.setEnabled(False)
             h.addWidget(b)
             self.io_btn[n] = b
             h.addStretch(1)
@@ -1146,6 +1153,9 @@ class Main(QMainWindow):
         self.btn_conn.setText("قطع")
         self.btn_save_device.setEnabled(bool(ok))
         if ok:
+            self._zs_io_available = None
+            self.por_timer.start()
+            self.read_por()
             if self.dev.is_simulated:
                 self.say("به شبیه‌ساز WE2110 متصل شد — سخت‌افزار واقعی استفاده نمی‌شود.")
                 self.lbl_active.setText("SIMULATOR · ADR %d" % addr)
@@ -1211,6 +1221,11 @@ class Main(QMainWindow):
         self.dev = None
         self.btn_conn.setText("اتصال")
         self.btn_save_device.setEnabled(False)
+        self.por_timer.stop()
+        self._zs_io_available = None
+        self._por_read_pending = False
+        for button in self.io_btn.values():
+            button.setEnabled(False)
         self.say("اتصال شبیه‌ساز قطع شد." if was_simulated else "قطع شد.")
 
     def _on_error(self, text):
@@ -1793,40 +1808,62 @@ class Main(QMainWindow):
     def read_io(self):
         self.read_rows(["LIV1", "LIV2", "LIV3", "LIV4",
                         "RBT1", "RBT2", "RBT3", "RBT4"])
+        if self.dev:
+            self.por_timer.start()
+            self.read_por()
 
     def write_io(self):
         self.write_rows(["LIV1", "LIV2", "LIV3", "LIV4",
                          "RBT1", "RBT2", "RBT3", "RBT4"], "تنظیمات I/O")
 
     def read_por(self):
-        if not self.dev:
+        if not self.dev or self._por_read_pending:
             return
+        self._por_read_pending = True
 
         def work():
             return self.dev.query_quiet("POR?")
 
         def done(result, error):
+            self._por_read_pending = False
             if error or result is None:
+                self._zs_io_available = False
+                for n, button in self.io_btn.items():
+                    button.setEnabled(self.io_chk_out[n].isEnabled())
+                if self.por_timer.isActive():
+                    self.por_timer.stop()
+                self.say("POR? پاسخ معتبر نداد؛ وضعیت I/O در دسترس نیست و تست خروجی جدید غیرفعال شد.")
                 return
-            digits = [c for c in str(result) if c in "01"]
-            # POR? answers with eight flags: output 1..4 then input 1..4
-            if len(digits) >= 8:
-                for n in range(1, 5):
-                    self.io_chk_out[n].setChecked(digits[n - 1] == "1")
-                    self.io_chk_in[n].setChecked(digits[4 + n - 1] == "1")
-            elif len(digits) >= 4:
-                for n in range(1, 5):
-                    self.io_chk_out[n].setChecked(digits[n - 1] == "1")
+            parsed = core.parse_por(result)
+            if parsed is None:
+                self._zs_io_available = False
+                for n, button in self.io_btn.items():
+                    button.setEnabled(self.io_chk_out[n].isEnabled())
+                if self.por_timer.isActive():
+                    self.por_timer.stop()
+                self.say("ساختار پاسخ POR? معتبر نیست؛ تست خروجی جدید غیرفعال شد.")
+                return
+            self._zs_io_available = True
+            for n, button in self.io_btn.items():
+                button.setEnabled(True)
+                self.io_chk_out[n].setChecked(parsed["outputs"][n - 1] == "1")
+                self.io_chk_in[n].setChecked(parsed["inputs"][n - 1] == "1")
 
         self.run_bg(work, done)
 
     def toggle_out_test(self, n):
         on = not self.io_chk_out[n].isEnabled()
         if on:
+            if self._zs_io_available is not True:
+                QMessageBox.warning(
+                    self, "کارت I/O در دسترس نیست",
+                    "ابتدا باید POR? پاسخ معتبر بدهد. وجود کارت WE2110/ZS و سیم‌کشی آن را نیز بررسی کنید.")
+                return
             answer = QMessageBox.question(
                 self, "تست خروجی فیزیکی",
                 "با فعال‌کردن این حالت، تیک‌زدن خروجی فرمان واقعی به کارت ZS می‌فرستد "
                 "و ممکن است رله یا تجهیز متصل را فعال کند. "
+                "تأیید می‌کنید کارت WE2110/ZS نصب است و سیم‌کشی DB15 مطابق نقشه HBM انجام شده؟\n"
                 "آیا بار خارجی را ایمن کرده‌اید؟",
                 QMessageBox.Yes | QMessageBox.No)
             if answer != QMessageBox.Yes:
@@ -1844,6 +1881,11 @@ class Main(QMainWindow):
         mask = ",".join("1" if self.io_chk_out[n].isChecked() else "0"
                         for n in range(1, 5))
         cmd = "POR" + mask
+        if self._zs_io_available is not True and mask != "0,0,0,0":
+            QMessageBox.warning(
+                self, "کارت I/O در دسترس نیست",
+                "تا دریافت پاسخ معتبر POR? فقط فرمان خاموش‌کردن همه خروجی‌ها مجاز است.")
+            return
 
         def work():
             return self.dev.execute(cmd)
