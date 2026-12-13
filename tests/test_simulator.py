@@ -465,6 +465,16 @@ class SimulatorProtocolTests(unittest.TestCase):
         finally:
             link.close()
 
+    def test_parse_bdr_and_match_pc_serial_settings(self):
+        cfg = core.parse_bdr("6,0,8,1,0")
+        self.assertEqual(
+            {"baud": 9600, "baud_code": 6, "parity": "N", "parity_code": 0,
+             "bytesize": 8, "stopbits": 1, "termination": "0"},
+            cfg)
+        self.assertEqual([], core.bdr_mismatches(cfg, 9600, "N", 8, 1))
+        self.assertTrue(core.bdr_mismatches(cfg, 19200, "N", 8, 1))
+        self.assertIsNone(core.parse_bdr("6,0,8,1"))
+
     def test_open_port_supports_two_stop_bits(self):
         from unittest.mock import patch
         with patch.object(core.serial, "Serial") as serial_ctor:
