@@ -124,6 +124,25 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.dev.write(b"LBT?4;")
         self.assertEqual(b"", self.dev.read(16))
 
+    def test_write_params_rechecks_tdd_before_any_restore_write(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            link.ser._trade_count = 59999
+            link.ser._params["TDD"] = "59999"
+            before_asf = link.query_quiet("ASF?")
+            items = [
+                {"key": "ASF", "value": "8,1"},
+                {"key": "ENU", "value": "3"},
+            ]
+            result = core.write_params(link, items)
+            self.assertTrue(result)
+            self.assertTrue(all(item["code"] == "blocked" for item in result))
+            self.assertEqual(before_asf, link.query_quiet("ASF?"))
+            self.assertEqual(59999, link.ser._trade_count)
+        finally:
+            link.close()
+
     def test_full_parameter_backup_and_restore_round_trip(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
