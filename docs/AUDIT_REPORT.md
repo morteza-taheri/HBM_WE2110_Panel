@@ -252,3 +252,16 @@ without the echoed index are correctly recognized as unchanged.
 The new checks are covered by simulator regression tests. This does not
 validate calibration transfer or physical WE2110 firmware behaviour; MDD
 remains excluded from generic restore and requires a dedicated procedure.
+
+
+## Trade-counter preflight for direct UI writes
+
+The audit found that the generic restore planner checked TDD, but direct
+parameter-page writes and individual LIC/LDW/LWT actions only displayed a
+confirmation. They could consume the final available trade count and bring
+the indicator to its lock threshold. A shared TDD preflight now reads the live
+counter and refuses any planned operation whose projected counter would reach
+60000. Multi-parameter writes are checked as a batch and rechecked immediately
+before sending. LIC activation/deletion and LDW/LWT calibration are also
+preflighted. Exact physical firmware threshold semantics still require
+confirmation on a test indicator.
