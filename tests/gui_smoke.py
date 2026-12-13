@@ -43,12 +43,16 @@ assert window.lic_chk[1].isChecked()
 assert window.lic_raw[1].text() == "(123.4)", window.lic_raw[1].text()
 
 # Exercise the I/O test page against the simulator's POR output state.
-window.toggle_out_test(1)
-window.toggle_out_test(3)
+with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes):
+    window.toggle_out_test(1)
+    window.toggle_out_test(3)
 window.io_chk_out[1].setChecked(True)
 window.io_chk_out[3].setChecked(True)
 window.send_por()
 wait_until(lambda: window.dev.query_quiet("POR?") == "1,0,1,0,0,0,0,0")
+simulator = window.dev.ser
+window.disconnect_device()
+assert simulator._params["POR"].split(",")[:4] == ["0", "0", "0", "0"]
 window.close()
 
 
