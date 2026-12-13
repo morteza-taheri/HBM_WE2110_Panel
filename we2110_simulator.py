@@ -1,0 +1,255 @@
+"""Deterministic, protocol-level HBM WE2110 simulator.
+
+The simulator implements the same byte-stream contract used by pyserial:
+read(), write(), flush(), close(), and is_open. It intentionally operates in
+NET mode: commands are answered and weight is supplied through MSV? polling,
+which exercises the application's real reader, demultiplexer, command queue,
+poller, forms, and backup/restore paths without a physical COM port.
+"""
+from __future__ import annotations
+
+import math
+import queue
+import re
+import threading
+import time
+
+
+VIRTUAL_PORT = "VIRTUAL:WE2110"
+_INDEXED = {"IAD", "LIC", "LIV", "LBT", "PST", "RBT", "MDD"}
+_TRADE_GUARDED = {"IAD", "CWT", "LDW", "LWT", "LIC", "MDD", "ZST", "WMD", "ENU"}
+
+_DEFAULTS = {
+    "ADR": "1", "IDN": 'WE"WE2110","SIM-0001",P54i',
+    "BDR": "6,0,8,1,0", "COF": "3", "ASF": "9,0",
+    "AFT": '!- 000.000E#', "TAS": "0", "ENU": "2", "TAV": "0",
+    "WMD": "1,1", "MTD": "2", "ICR": "50", "CWT": "60000",
+    "ZST": "0,0,3,0", "PRS": "1,1,1,0,0,1",
+    "PFT": "0", "QAF": "0,23,7,10", "CLK": "12,0,0,13,12,26",
+    "DPF": "000000", "DPS": "000000", "TDD": "17", "ESR": "00C0",
+    "VAL": "1.234", "LDW": "0", "LWT": "0", "POR": "0,0,0,0,0,0,0,0",
+}
+_INDEX_DEFAULTS = {
+    "IAD": {1: "1,60000,3,5,0,0", 2: "2,6000,3,2,0,0"},
+    "LIC": {i: "0,0" for i in range(1, 6)},
+    "LIV": {i: "1,0,1,1,0,0,0,1,0,0" for i in range(1, 5)},
+    "LBT": {1: "1", 2: "1", 3: "1", 4: "0"},
+    "PST": {1: '"            WEIGHT            "', 2: '"            TICKET            "',
+            3: '""', 4: '""', 5: '""', 6: '""'},
+    "RBT": {1: "1", 2: "2", 3: "3", 4: "4"},
+    "MDD": {1: "0"},
+}
+
+
+class SimulatorSerial:
+    """Thread-safe in-memory serial endpoint speaking the WE2110 command set."""
+
+    is_simulated = True
+
+    def __init__(self, timeout=0.05, address=1):
+        self.timeout = timeout
+        self.is_open = True
+        self._rx = queue.Queue()
+        self._write_lock = threading.RLock()
+        self._state_lock = threading.RLock()
+        self._pending = bytearray()
+        self._address = int(address)
+        self._selected = None
+        self._params = dict(_DEFAULTS)
+        self._indexed = {key: dict(values) for key, values in _INDEX_DEFAULTS.items()}
+        self._trade_count = int(self._params["TDD"])
+        self._zero = 0.0
+        self._tare = 0.0
+        self._weight_origin = time.monotonic()
+        self._motion = False
+
+    def _weight(self):
+        elapsed = time.monotonic() - self._weight_origin
+        return 48.700 + math.sin(elapsed * 0.7) * 0.035 - self._zero - self._tare
+
+    def _reply(self, value):
+        self._rx.put((str(value) + "\r\n").encode("latin-1", "replace"))
+
+    @staticmethod
+    def _split_args(raw):
+        if not raw:
+            return ""
+        return raw.strip()
+
+    def _handle(self, command):
+        command = command.strip().strip("\x00")
+        if not command:
+            return
+        if re.fullmatch(r"S\d{2}", command):
+            self._selected = int(command[1:])
+            return
+        if command == "RES":
+            self._params = dict(_DEFAULTS)
+            self._indexed = {key: dict(values) for key, values in _INDEX_DEFAULTS.items()}
+            self._trade_count = int(self._params["TDD"])
+            self._reply("0")
+            return
+
+        query = re.fullmatch(r"([A-Z]{3})\?(?:(\d+))?", command)
+        if query:
+            key, idx_text = query.groups()
+            if self._selected != self._address:
+                self._reply("?")
+                return
+            if key == "MSV" and idx_text is None:
+                self._reply("%.3f" % self._weight())
+                return
+            if key == "ADR" and idx_text is None:
+                self._reply(str(self._address))
+                return
+            if key == "TDD" and idx_text is None:
+                self._reply(str(self._trade_count))
+                return
+            if key in _INDEXED and idx_text is not None:
+                idx = int(idx_text)
+                value = self._indexed.get(key, {}).get(idx)
+                if value is None:
+                    self._reply("?")
+                elif key in {"IAD", "LIV"}:
+                    self._reply("%d,%s" % (idx, value))
+                else:
+                    self._reply(value)
+                return
+            if idx_text is not None:
+                self._reply("?")
+                return
+            value = self._params.get(key)
+            self._reply(value if value is not None else "?")
+            return
+
+        # Indexed setter: LIV1,... / IAD2,...; ordinary setters: ADR2 / TAS1.
+        match = re.fullmatch(r"([A-Z]{3})(\d+)(?:,(.*))?", command)
+        if match:
+            key, number, args = match.groups()
+            number = int(number)
+            if self._selected != self._address:
+                self._reply("?")
+                return
+            if key in _INDEXED:
+                if number not in self._indexed.get(key, {}):
+                    self._reply("?")
+                    return
+                if args is not None:
+                    self._indexed[key][number] = self._split_args(args)
+                    self._bump_trade(key)
+                self._reply("0")
+                return
+            if key == "ADR":
+                if 0 <= number <= 31:
+                    self._address = number
+                    self._params["ADR"] = str(number)
+                    self._selected = number
+                    self._reply("0")
+                else:
+                    self._reply("2")
+                return
+            if args is None:
+                self._set_param(key, str(number))
+            else:
+                self._set_param(key, "%d,%s" % (number, args))
+            return
+
+        match = re.fullmatch(r"([A-Z]{3})(?:,(.*))?", command)
+        if match:
+            key, args = match.groups()
+            if self._selected != self._address:
+                self._reply("?")
+                return
+            if key == "CDL":
+                self._zero = self._weight() + self._zero + self._tare
+                self._tare = 0.0
+                self._bump_trade("LDW")
+                self._reply("0")
+                return
+            if key == "TAR":
+                self._tare = self._weight() + self._tare
+                self._reply("0")
+                return
+            if key == "STP":
+                self._reply("0")
+                return
+            if key == "PRT":
+                self._reply("4")
+                return
+            if key == "ZERO":
+                self._zero = self._weight() + self._zero + self._tare
+                self._tare = 0.0
+                self._reply("0")
+                return
+            if key == "TAS":
+                self._set_param(key, args or "0")
+                return
+            if key in {"LDW", "LWT"}:
+                self._bump_trade(key)
+                self._reply("0")
+                return
+            if args is not None:
+                self._set_param(key, args)
+                return
+            self._reply("?")
+            return
+        self._reply("?")
+
+    def _bump_trade(self, key):
+        if key in _TRADE_GUARDED:
+            self._trade_count += 1
+            self._params["TDD"] = str(self._trade_count)
+
+    def _set_param(self, key, value):
+        if key in {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV", "CLK"}:
+            self._reply("?")
+            return
+        self._params[key] = value
+        self._bump_trade(key)
+        self._reply("0")
+
+    def write(self, data):
+        if not self.is_open:
+            raise OSError("simulator port is closed")
+        if isinstance(data, str):
+            data = data.encode("latin-1", "replace")
+        with self._write_lock:
+            self._pending.extend(data)
+            while b";" in self._pending or b"\n" in self._pending:
+                semi = self._pending.find(b";")
+                lf = self._pending.find(b"\n")
+                positions = [p for p in (semi, lf) if p >= 0]
+                if not positions:
+                    break
+                end = min(positions)
+                raw = bytes(self._pending[:end])
+                del self._pending[:end + 1]
+                if raw.endswith(b"\r"):
+                    raw = raw[:-1]
+                self._handle(raw.decode("latin-1", "replace"))
+        return len(data)
+
+    def read(self, size=1):
+        if not self.is_open:
+            return b""
+        try:
+            chunk = self._rx.get(timeout=max(0.0, self.timeout))
+        except queue.Empty:
+            return b""
+        if len(chunk) <= size:
+            return chunk
+        self._rx.put(chunk[size:])
+        return chunk[:size]
+
+    def flush(self):
+        return None
+
+    def reset_input_buffer(self):
+        while True:
+            try:
+                self._rx.get_nowait()
+            except queue.Empty:
+                break
+
+    def close(self):
+        self.is_open = False
