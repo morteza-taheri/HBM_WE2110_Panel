@@ -213,3 +213,9 @@ counter semantics on the user's physical firmware. A communication failure
 during the write phase can still leave a partially restored configuration;
 the application reports individual outcomes but cannot provide transactional
 rollback. Physical-device validation remains mandatory before production use.
+
+
+The planning pass also verifies the backup's IDN against the live device IDN.
+A mismatch or unreadable destination identity cancels the entire restore before
+any setter is sent. Duplicate parameter keys are rejected from the plan to
+prevent accidental repeated writes and inflated TDD projections.
