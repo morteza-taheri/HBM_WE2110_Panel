@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 import serial
 import time
+import threading
 
 from we2110_simulator import SimulatorSerial
 import we2110_core as core
