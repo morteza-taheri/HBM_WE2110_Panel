@@ -1104,7 +1104,12 @@ class Main(QMainWindow):
 
         self.btn_conn.setText("قطع")
         if ok:
-            self.say("متصل شد — آدرس %d پاسخ داد." % addr)
+            if self.dev.is_simulated:
+                self.say("به شبیه‌ساز WE2110 متصل شد — سخت‌افزار واقعی استفاده نمی‌شود.")
+                self.lbl_active.setText("SIMULATOR · ADR %d" % addr)
+                self.lbl_scan_info.setText("حالت آزمایشی: پاسخ‌ها و وزن به‌صورت مجازی تولید می‌شوند.")
+            else:
+                self.say("متصل شد — آدرس %d پاسخ داد." % addr)
             self.read_measure_meta()
             QTimer.singleShot(1400, self._maybe_start_poller)
         else:
@@ -1124,9 +1129,10 @@ class Main(QMainWindow):
                 self.dev.close()
             except Exception:                          # noqa: BLE001
                 pass
+        was_simulated = bool(self.dev and self.dev.is_simulated)
         self.dev = None
         self.btn_conn.setText("اتصال")
-        self.say("قطع شد.")
+        self.say("اتصال شبیه‌ساز قطع شد." if was_simulated else "قطع شد.")
 
     def _on_error(self, text):
         self._pending_error = text
