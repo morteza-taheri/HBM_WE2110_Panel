@@ -249,6 +249,8 @@ class SliceRow(QFrame):
         arg = self.argument()
         if arg == "":
             return None
+        if self.key == "PRS":
+            return "PRS," + arg
         if self.index is None:
             return "%s%s" % (self.key, arg)
         return "%s%d,%s" % (self.key, self.index, arg)
