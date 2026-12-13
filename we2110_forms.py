@@ -134,16 +134,13 @@ class SliceRow(QFrame):
                 # Preserve the extra fifth reply field without allowing edits.
                 w.setReadOnly(True)
                 w.setToolTip("پارامتر اضافی IAD در رابط اصلی قابل تنظیم نیست؛ هنگام نوشتن حفظ می‌شود.")
-            if self.key == "PRS" and isinstance(w, QLineEdit):
-                if n == 2:
-                    # HBM exposes PRS1, PRS2, PRS4, PRS5 and PRS6 in its UI.
-                    # Keep undocumented PRS3 visible but read-only so it is preserved.
-                    w.setReadOnly(True)
-                    w.setToolTip("پارامتر PRS3 در پاسخ PRS? برگردانده نمی‌شود؛ مقدار خالی آن هنگام نوشتن حفظ می‌شود و مقدار موجود در PAR نیز هنگام بازیابی قابل بازگردانی است.")
-                elif n == 3:
+            if self.key == "PRS":
+                if n == 2 and isinstance(w, QComboBox):
+                    w.setToolTip("قالب خودکار A تا D یا قالب سفارشی؛ مقدار خالی در پاسخ PRS? حفظ مقدار فعلی را ممکن می‌کند.")
+                elif n == 3 and isinstance(w, QLineEdit):
                     w.setValidator(QIntValidator(0, 20, w))
                     w.setToolTip("تعداد ستون خالی: از ۰ تا ۲۰")
-                elif n == 4:
+                elif n == 4 and isinstance(w, QLineEdit):
                     w.setValidator(QIntValidator(0, 10, w))
                     w.setToolTip("تعداد ردیف خالی: از ۰ تا ۱۰")
             self.editors.append(w)
@@ -308,7 +305,10 @@ F_PRS = [("SER 2", "c", [("OFF", "0"), ("AUTO.LO", "1"), ("PRINT", "2"),
          ("نوع چاپ", "c", [("Single line", "0"), ("Double line", "1"), ("Ticket", "2"),
                                    ("Auto Single", "3"), ("Auto Double", "4"), ("Auto Ticket", "5"),
                                    ("Total", "6"), ("Auto Total", "7")], 150),
-         ("پارامتر ۳ (رزرو شده؛ فقط خواندنی)", "e", None, 110),
+         ("قالب ارسال خودکار (PRS3)", "c", [
+             ("قالب خودکار A", "1"), ("قالب خودکار B", "2"),
+             ("قالب خودکار C", "3"), ("قالب خودکار D", "4"),
+             ("قالب سفارشی", "5")], 170),
          ("تعداد ستون خالی (PRS4)", "e", None, 100),
          ("تعداد ردیف خالی (PRS5)", "e", None, 100),
          ("منبع چاپ (PRS6)", "c", [("DISPLAY", "0"), ("GROSS", "1"), ("NET", "2"),
