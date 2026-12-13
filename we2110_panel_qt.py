@@ -1463,7 +1463,8 @@ class Main(QMainWindow):
                 i18n.set_text(self.lbl_scan_info,
                     "آدرس‌های یافت‌شده: %s" % ", ".join(
                         "%d (%s)" % (addr, value)
-                        for addr, value in sorted(self.scan_result.items())))
+                        for addr, value in sorted(self.scan_result.items())),
+                    self.language)
                 if selected:
                     self.lbl_active.setText("Active WE2110: ADR %d" % first)
                     self.sp_addr.setValue(first)
