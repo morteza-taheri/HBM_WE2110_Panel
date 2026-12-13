@@ -738,18 +738,23 @@ def plan_restore(link, items, include_indexed=True):
         return plan
 
     backup_idn = by_key.get("IDN", {}).get("value")
-    if backup_idn not in (None, ""):
-        live_idn = link.query_quiet("IDN?", timeout=0.8)
-        if live_idn is None:
-            plan["fatal"] = True
-            plan["errors"].append("شناسه دستگاه مقصد خوانده نشد؛ امکان تطبیق با بکاپ وجود ندارد.")
-            return plan
-        if str(live_idn).strip() != str(backup_idn).strip():
-            plan["fatal"] = True
-            plan["errors"].append(
-                "شناسه/شماره‌سریال دستگاه مقصد با بکاپ یکسان نیست؛ هیچ پارامتری نوشته نشد."
-            )
-            return plan
+    if backup_idn in (None, ""):
+        plan["fatal"] = True
+        plan["errors"].append(
+            "فایل بکاپ فاقد شناسه دستگاه (IDN) است؛ برای جلوگیری از بازیابی روی دستگاه اشتباه، Restore لغو شد."
+        )
+        return plan
+    live_idn = link.query_quiet("IDN?", timeout=0.8)
+    if live_idn is None:
+        plan["fatal"] = True
+        plan["errors"].append("شناسه دستگاه مقصد خوانده نشد؛ امکان تطبیق با بکاپ وجود ندارد.")
+        return plan
+    if str(live_idn).strip() != str(backup_idn).strip():
+        plan["fatal"] = True
+        plan["errors"].append(
+            "شناسه/شماره‌سریال دستگاه مقصد با بکاپ یکسان نیست؛ هیچ پارامتری نوشته نشد."
+        )
+        return plan
 
     for it in by_key.values():
         cmd = build_command(it, include_indexed)
