@@ -31,6 +31,8 @@ window.cb_language.setCurrentIndex(1)
 assert window.language == "en"
 assert window.tabs.tabText(0).strip() == "Select"
 assert window.btn_save_device.text() == "Save TDD1"
+window.show_help()
+assert "Command Reference" in window.viewer.toPlainText()
 print_menu = window.menuBar().actions()[1].menu()
 assert any(action.text() == "Setup Printer" for action in print_menu.actions())
 with patch("PySide6.QtPrintSupport.QPageSetupDialog") as page_setup:
