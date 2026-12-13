@@ -1878,9 +1878,24 @@ class Main(QMainWindow):
             self.items = result
             self._fill_table(result)
             ok = sum(1 for it in result if it["value"] is not None)
-            self.lbl_backup.setText("%d پارامتر خوانده شد (%d پاسخ)." %
-                                    (len(result), ok))
-            self.say("همهٔ پارامترها خوانده شد.")
+            restorable = sum(1 for it in result
+                             if it["value"] is not None and core.build_command(it))
+            self.lbl_backup.setText(
+                "%d پارامتر بررسی شد؛ %d پاسخ واقعی، %d مورد قابل بازیابی." %
+                (len(result), ok, restorable))
+            if not ok:
+                QMessageBox.warning(
+                    self, "پشتیبان‌گیری",
+                    "هیچ پاسخی از پارامترهای دستگاه دریافت نشد. "
+                    "فایل پشتیبان نسازید؛ حالت SER1، آدرس و تنظیمات ارتباطی را بررسی کنید.")
+            elif not restorable:
+                QMessageBox.warning(
+                    self, "پشتیبان‌گیری",
+                    "پاسخ دریافت شد، اما هیچ مقدار قابل بازیابی وجود ندارد. "
+                    "گزارش ارتباط و نوع فایل پشتیبان باید بررسی شود.")
+            else:
+                self.say("خواندن پایان یافت: %d پاسخ، %d مقدار قابل بازیابی." %
+                         (ok, restorable))
 
         self.run_bg(work, done)
 
@@ -2274,7 +2289,16 @@ class Main(QMainWindow):
                     if it.get("value") is not None and str(it.get("value")) != ""
                     and core.build_command(it)]
         if not writable:
-            QMessageBox.information(self, "بازگردانی", "پارامتر قابل نوشتنی نیست.")
+            missing = sum(1 for it in items
+                          if it.get("value") is None or str(it.get("value")) == "")
+            blocked = len(items) - missing
+            QMessageBox.information(
+                self, "بازگردانی",
+                "در این فایل هیچ مقدار معتبر و قابل نوشتنی پیدا نشد.\n\n"
+                "%d مورد فاقد مقدار است و %d مورد خواندنی/ناشناخته یا ناسازگار است.\n"
+                "اگر این فایل را همین برنامه ساخته، هنگام خواندن پارامترها تعداد پاسخ‌ها "
+                "را بررسی کنید. برای پشتیبان کامل، ابتدا از دستگاه «خواندن همهٔ پارامترها» "
+                "را اجرا و سپس فایل JSON ذخیره کنید." % (missing, blocked))
             return
         trade_count = sum(
             1 for it in writable
