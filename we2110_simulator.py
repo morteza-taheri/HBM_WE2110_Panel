@@ -18,7 +18,6 @@ import time
 VIRTUAL_PORT = "VIRTUAL:WE2110"
 _INDEXED = {"IAD", "LIC", "LIV", "LBT", "PST", "RBT", "MDD"}
 _TRADE_GUARDED = {"IAD", "CWT", "LDW", "LWT", "LIC", "MDD", "ZST", "WMD", "ENU"}
-_NO_REPLY = object()
 
 _DEFAULTS = {
     "ADR": "1", "IDN": 'WE"WE2110","SIM-0001",P54i',
