@@ -1688,11 +1688,10 @@ class Main(QMainWindow):
             result = result or {}
             for n in range(1, 6):
                 raw = result.get(("LIC", n))
-                self.rows["LIC%d" % n].set_raw(raw)
                 parts = forms.split_arg(raw, n) if raw is not None else []
                 value = parts[0] if parts else ""
+                active = len(parts) > 1 and parts[1] not in ("", "0")
                 self.lic_raw[n].setText("(%s)" % (value or "0"))
-                active = (value not in ("", "0"))
                 self.lic_chk[n].setChecked(active)
                 self.lic_edit[n].setEnabled(not active)
                 if active:
@@ -1710,7 +1709,7 @@ class Main(QMainWindow):
         if not value:
             QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d را وارد کنید." % n)
             return
-        cmd = "LIC%d,%s" % (n, value)
+        cmd = "LIC%d,%s,1" % (n, value)
         code, msg = self.dev.execute(cmd, timeout=2.0)
         self.log_line(">>", cmd)
         self.say("LIC%d: %s" % (n, msg))
@@ -1731,7 +1730,7 @@ class Main(QMainWindow):
         if ok != QMessageBox.Yes:
             self.lic_chk[n].setChecked(True)
             return
-        cmd = "LIC%d,0" % n
+        cmd = "LIC%d,0,0" % n
         code, msg = self.dev.execute(cmd, timeout=2.0)
         self.log_line(">>", cmd)
         self.say("حذف LIC%d: %s" % (n, msg))
@@ -1739,6 +1738,8 @@ class Main(QMainWindow):
             self.lic_edit[n].setEnabled(True)
             self.lic_edit[n].clear()
             self.lic_raw[n].setText("(0)")
+        else:
+            self.lic_chk[n].setChecked(True)
 
     # ------------------------------------------------------------ commands
     def init_com(self):
