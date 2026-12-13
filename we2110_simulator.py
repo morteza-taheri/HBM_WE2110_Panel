@@ -63,8 +63,14 @@ class SimulatorSerial:
         self._full_password = "000000"
         self._full_password_set = False
         self._full_locked = False
+        self._safe_password = "000000"
+        self._safe_password_set = False
         self._saved_params = dict(self._params)
         self._saved_indexed = {key: dict(values) for key, values in self._indexed.items()}
+        self._saved_full_password = self._full_password
+        self._saved_full_password_set = self._full_password_set
+        self._saved_safe_password = self._safe_password
+        self._saved_safe_password_set = self._safe_password_set
         self._zero = 0.0
         self._tare = 0.0
         self._weight_origin = time.monotonic()
@@ -118,6 +124,9 @@ class SimulatorSerial:
             if key == "DPF" and idx_text is None:
                 self._reply("1" if self._full_password_set and self._full_locked else "0")
                 return
+            if key == "DPS" and idx_text is None:
+                self._reply("1" if self._safe_password_set else "0")
+                return
             if key in _INDEXED and idx_text is not None:
                 idx = int(idx_text)
                 value = self._indexed.get(key, {}).get(idx)
@@ -165,6 +174,10 @@ class SimulatorSerial:
                     self._saved_params = dict(self._params)
                     self._saved_indexed = {name: dict(values)
                                            for name, values in self._indexed.items()}
+                    self._saved_full_password = self._full_password
+                    self._saved_full_password_set = self._full_password_set
+                    self._saved_safe_password = self._safe_password
+                    self._saved_safe_password_set = self._safe_password_set
                     if self._full_password_set:
                         self._full_locked = True
                     self._reply("0")
@@ -172,6 +185,10 @@ class SimulatorSerial:
                     self._params = dict(self._saved_params)
                     self._indexed = {name: dict(values)
                                      for name, values in self._saved_indexed.items()}
+                    self._full_password = self._saved_full_password
+                    self._full_password_set = self._saved_full_password_set
+                    self._safe_password = self._saved_safe_password
+                    self._safe_password_set = self._saved_safe_password_set
                     if self._full_password_set:
                         self._full_locked = True
                     self._reply("0")
