@@ -961,6 +961,11 @@ def build_command(it, include_indexed=True):
         value = normalize_prs_query(value)
         if not valid_prs_offsets(value):
             return None
+    if base == "COF":
+        cof = parse_cof_format(value)
+        if cof is None:
+            return None
+        return "COF%d" % cof
     if indexed:
         head = value.split(",")[0].strip().strip('"')
         # Only IAD and LIV echo the index in their replies. LIC, PST, LBT,
