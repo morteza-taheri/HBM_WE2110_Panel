@@ -650,8 +650,10 @@ def build_command(it, include_indexed=True):
         return None
     if indexed:
         head = value.split(",")[0].strip().strip('"')
-        # LBT / RBT return one bare value; their index must always be explicit.
-        if base not in ("LBT", "RBT") and head == str(index):
+        # Only IAD and LIV echo the index in their replies. LIC, PST, LBT,
+        # RBT and MDD return payload-only values, even when the first value
+        # happens to equal the selected index.
+        if base in ("IAD", "LIV") and head == str(index):
             return "%s%s" % (expected_setter, value)
         return "%s%d,%s" % (expected_setter, index, value)
     return "%s%s" % (expected_setter, value)
