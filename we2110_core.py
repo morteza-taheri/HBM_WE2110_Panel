@@ -614,6 +614,13 @@ def trade_preflight(link, count, limit=60000):
                 "reason": "تعداد نوشتن تجاری معتبر نیست."}
     if count <= 0:
         return {"ok": True, "before": None, "projected": None, "reason": ""}
+    access = link.query_quiet("DPF?", timeout=0.8)
+    if access is None or str(access).strip() not in {"0", "1"}:
+        return {"ok": False, "before": None, "projected": None,
+                "reason": "وضعیت قفل Full از DPF? قابل تأیید نیست؛ هیچ فرمان تجاری ارسال نشد."}
+    if str(access).strip() == "1":
+        return {"ok": False, "before": None, "projected": None,
+                "reason": "دسترسی Full دستگاه قفل است؛ ابتدا رمز شش‌رقمی DPF را در صفحه اتصال وارد کنید."}
     raw = link.query_quiet("TDD?", timeout=0.8)
     if raw is None or not re.fullmatch(r"\s*\d+\s*", str(raw)):
         return {"ok": False, "before": None, "projected": None,
