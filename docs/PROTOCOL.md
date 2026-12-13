@@ -161,6 +161,34 @@ connecting real relays or PLC wiring.
 
 Official reference: [HBM WE2110 Operating Manual A2181-1.0, page 13](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf#page=13).
 
+### Load-cell and supply wiring (hardware reference)
+
+The application does not configure or test the load-cell bridge wiring, but
+these WE2110 connector assignments matter when inspecting the complete
+installation. The load-cell connector is a separate DB9-M connector:
+
+| DB9 pin | 6-wire load cell | 4-wire load cell |
+|---:|---|---|
+| 1 | Excitation + | Excitation + |
+| 2 | Sense + | not used |
+| 9 | Signal + | Signal + |
+| 4 | Sense − | not used |
+| 3 | Excitation − | Excitation − |
+| 8 | Signal − | Signal − |
+| Shell | Cable shield | Cable shield |
+
+Use the manufacturer's connection diagram for bridge wiring and shield
+termination; do not confuse this load-cell DB9 with the serial interface DB9.
+
+**Identify the power-supply variant from the device label before wiring:**
+the AC variant is specified for 110–240 V AC, 50–60 Hz; the DC variant is
+specified for 12–24 V DC. HBM explicitly warns that connecting 230 V AC to
+the 12–24 V DC variant will destroy the unit. Power and internal service work
+must be performed by qualified personnel with the unit isolated as specified
+in the operating manual.
+
+Official reference: [HBM WE2110 Operating Manual A2181-1.0, pages 5, 11–12](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf).
+
 ---
 
 ## 3. Reply formats of the indexed parameters
