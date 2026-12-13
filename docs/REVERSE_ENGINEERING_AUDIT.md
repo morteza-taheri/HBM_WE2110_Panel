@@ -66,6 +66,7 @@ difference, not an automatic device-address rewrite.
 8. The original help identifies PRS1, PRS2, PRS4, PRS5 and PRS6 as the user-facing serial-2/printer settings. PRS3 is present in the PAR backup but is not exposed as an editable control. The current form now preserves PRS3 in a read-only field and correctly maps columns, rows and print source to PRS4, PRS5 and PRS6. The original help's limits are enforced: PRS4 is 0–20 columns and PRS5 is 0–10 rows.
 9. The original adjustment help exposes four IAD settings (nominal load, decimal point, resolution and x10). The PAR mapping can contain a fifth “extra” value, so the current form preserves that field read-only rather than treating it as a user-editable fifth setting.
 10. The original Print menu contains both Print All Parameters and Setup Printer.
+11. The original linearisation help says an active LIC point disables both its editor and Write button. The current application now applies that state and re-enables both controls only after a successful deletion.
    Setup Printer has been restored using a persistent in-session QPrinter and
    QPageSetupDialog; the selected printer/page setup is reused by subsequent prints.
 
