@@ -1160,9 +1160,12 @@ class Main(QMainWindow):
     def _apply_frame(self, payload):
         info = core.parse_frame(payload)
         self.frames += 1
-        self.frames_seen += 1
+        # Only a successfully parsed numeric weight proves that the device is
+        # actually streaming usable weight data. Unparsed/status frames must
+        # not suppress the NET-mode MSV? poller.
         if info["weight"] is not None:
             self.weight = info["weight"]
+            self.frames_seen += 1
         self.status_text = info["status"]
 
     def _apply_msv(self, text):
