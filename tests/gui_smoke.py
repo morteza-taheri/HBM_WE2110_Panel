@@ -206,6 +206,14 @@ assert prs_row.editors[3].text() == "1"  # PRS4: offset columns
 assert prs_row.editors[4].text() == "1"  # PRS5: offset rows
 assert prs_row.editors[5].currentData() == "1"  # PRS6: source
 assert prs_row.command() == "PRS2,3,5,1,1,1"
+
+# The original HBM UI exposes IAD parameters 2..5; preserve any extra reply value.
+iad_row = window.rows["IAD1"]
+assert len(iad_row.editors) == 5
+assert iad_row.editors[4].isReadOnly()
+iad_row.set_raw("9000,0,1,0,77")
+assert iad_row.editors[4].text() == "77"
+assert iad_row.command() == "IAD1,9000,0,1,0,77"
 prs_row.set_raw("2,3,5,21,1,1")
 assert prs_row.command() is None  # PRS4 is limited to 0..20
 prs_row.set_raw("2,3,5,1,11,1")
