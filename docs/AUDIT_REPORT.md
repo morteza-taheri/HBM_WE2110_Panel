@@ -53,7 +53,7 @@ The selected serial settings are persisted and restored. The virtual endpoint in
 - LIC parsing no longer mistakes a payload value equal to the index for an echoed index. Only IAD/LIV use the index-echo reconstruction rule.
 - LIC activation/deletion now asks for confirmation because it increments TDD.
 - The calibration Write Settings action now includes CWT; the general-parameter read action includes QAF.
-- Restore confirmation reports the number of trade-guarded writes based on parameter keys.
+- Restore confirmation reports trade-guarded writes from the actual generated command, including field-sensitive ZST handling.
 
 ### 5. Third-party reference materials
 
@@ -169,11 +169,7 @@ actually be restored. If no valid writable values exist, it distinguishes
 empty records from read-only/unknown/incompatible records and advises the
 operator to check the live read response before saving a backup.
 
-The physical WE2110 trade counter remains a critical constraint: writes to
-trade-guarded settings increment TDD even when the value is unchanged. Backup
-reading/saving is read-only; restore is not. A restore must therefore be
-reviewed before execution, especially for IAD, CWT, LIC, MDD, ZST, WMD and ENU.
-The application does not reset or roll back TDD.
+The physical WE2110 trade counter remains a critical constraint. P54 trade-counter writes include IAD, ICR, LIC, MDD, MTD, WMD and ENU, plus LDW/LWT calibration actions; ZST fields 2–4 are trade-counted while field 1 is not. CWT does not increment TDD, although it remains a calibration parameter and may require TDD1 persistence. Backup reading/saving is read-only; restore is not. The application does not reset or roll back TDD.
 
 Validation for the compatibility change: simulator/unit tests and GUI smoke
 test passed in GitHub Actions run
