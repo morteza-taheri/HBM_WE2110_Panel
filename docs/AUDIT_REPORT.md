@@ -152,3 +152,31 @@ test, and standalone Windows build all passed in GitHub Actions run
 The new executable artifact was downloaded and its ZIP SHA-256 verified.
 A further physical-device test is still required to confirm live weight
 refresh on the user's particular WE2110 firmware and COF configuration.
+
+
+## Follow-up — backup/restore compatibility and diagnostics (2026-12-13)
+
+A restore-path review found that the UI trusted the serialized `writable`
+metadata and the backup's `setter` field before consulting the protocol
+parameter map. That made older or externally produced backup records
+unnecessarily fragile. Restore eligibility is now derived from the trusted
+`PARAMS` / `READ_ONLY` definitions; a missing setter field is accepted, but
+a conflicting supplied setter is still rejected. The command itself is always
+constructed from the trusted map, never from backup-provided command text.
+
+The restore UI now reports how many records have values and how many can
+actually be restored. If no valid writable values exist, it distinguishes
+empty records from read-only/unknown/incompatible records and advises the
+operator to check the live read response before saving a backup.
+
+The physical WE2110 trade counter remains a critical constraint: writes to
+trade-guarded settings increment TDD even when the value is unchanged. Backup
+reading/saving is read-only; restore is not. A restore must therefore be
+reviewed before execution, especially for IAD, CWT, LIC, MDD, ZST, WMD and ENU.
+The application does not reset or roll back TDD.
+
+Validation for the compatibility change: simulator/unit tests and GUI smoke
+test passed in GitHub Actions run
+[49125848368](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49125848368).
+A subsequent run for the improved no-restorable-values diagnostic is pending.
+Physical backup/restore validation is still required.
