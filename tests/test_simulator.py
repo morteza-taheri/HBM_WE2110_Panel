@@ -420,6 +420,16 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("1", self.exchange("TAS?"))
         self.assertEqual(trade_count, self.exchange("TDD?"))
 
+    def test_query_quiet_normalizes_protocol_not_understood_reply(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            self.assertIsNone(link.query_quiet("XYZ?"))
+            # The raw console path still exposes the literal device reply.
+            self.assertEqual("?", link.command("XYZ?"))
+        finally:
+            link.close()
+
     def test_unknown_setter_is_rejected(self):
         self.select()
         self.assertEqual("?", self.exchange("XYZ1"))
