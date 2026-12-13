@@ -80,8 +80,8 @@ assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # Indexed IAD/LIV query replies contain the range/channel index before settings.
 window.read_rows(["IAD1", "LIV1", "PRS"])
 wait_until(lambda: [
-    window.rows["IAD1"].editors[n].text() for n in range(5)
-] == ["60000", "3", "5", "0", "0"])
+    window.rows["IAD1"].editors[n].text() for n in range(4)
+] == ["60000", "3", "5", "0"])
 assert window.rows["LIV1"].editors[0].currentData() == "0"
 assert window.rows["LIV1"].editors[1].currentData() == "1"
 assert window.rows["LIV1"].editors[8].currentData() == "1"
@@ -267,13 +267,11 @@ assert prs_row.editors[4].text() == "1"  # PRS5: offset rows
 assert prs_row.editors[5].currentData() == "1"  # PRS6: source
 assert prs_row.command() == "PRS,2,3,5,1,1,1"
 
-# The original HBM UI exposes IAD parameters 2..5; preserve any extra reply value.
+# IAD?1 includes the range index on the wire; the four editors show only settings.
 iad_row = window.rows["IAD1"]
-assert len(iad_row.editors) == 5
-assert iad_row.editors[4].isReadOnly()
-iad_row.set_raw("9000,0,1,0,77")
-assert iad_row.editors[4].text() == "77"
-assert iad_row.command() == "IAD1,9000,0,1,0,77"
+assert len(iad_row.editors) == 4
+iad_row.set_raw("9000,0,1,0")
+assert iad_row.command() == "IAD1,9000,0,1,0"
 prs_row.set_raw("2,3,5,21,1,1")
 assert prs_row.command() is None  # PRS4 is limited to 0..20
 prs_row.set_raw("2,3,5,1,11,1")
