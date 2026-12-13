@@ -617,31 +617,44 @@ def read_all(link, timeout=0.8, progress=None, cancel=None):
 
 
 def build_command(it, include_indexed=True):
-    """Return the set-command for one parameter item, or None if not writable.
+    """Build a safe setter command from a known WE2110 parameter item.
 
-    Indexed parameters need care because the units answer inconsistently:
-        LIV?1 -> "1,0,1,1,0,0,0,1,0,0"   (the reply already starts with the index)
-        IAD?1 -> "1,60000,3,5,0,0"       (same)
-        LIC?1 -> "0,0"                   (no index in the reply)
-        PST?1 -> '"   WEIGHT   "'        (no index in the reply)
-    So the index is only prefixed when the stored value does not already start
-    with it - otherwise the index would be sent twice.
+    Backup files are user-controlled input. Never trust their setter, writable
+    flag, or command text: derive the only permitted setter from PARAMS and
+    reject command separators/control characters before writing to hardware.
     """
-    setter = it.get("setter")
-    value = it.get("value")
-    if not setter or value in (None, ""):
+    key = str(it.get("key", "")).upper()
+    match = re.fullmatch(r"([A-Z]{3})([1-9][0-9]*)?", key)
+    if not match:
         return None
-    if it.get("index"):
-        if not include_indexed:
+    base, index_text = match.groups()
+    spec = next((p for p in PARAMS if p[0] == base), None)
+    if spec is None:
+        return None
+    expected_setter, indexed = spec[2], spec[3]
+    if not expected_setter or base in READ_ONLY:
+        return None
+    if it.get("setter") != expected_setter:
+        return None
+    if indexed:
+        if not include_indexed or index_text is None:
             return None
-        base = "".join(ch for ch in it.get("key", setter) if not ch.isdigit())
-        head = str(value).split(",")[0].strip().strip('"')
-        # LBT / RBT reply with a bare number that happens to equal the index,
-        # so the comma form is always used to stay unambiguous.
-        if base not in ("LBT", "RBT") and head == str(it["index"]):
-            return "%s%s" % (setter, value)
-        return "%s%d,%s" % (setter, it["index"], value)
-    return "%s%s" % (setter, value)
+        index = int(index_text)
+        if index < 1 or index > INDEX_COUNT.get(base, 0):
+            return None
+    elif index_text is not None:
+        return None
+
+    value = str(it.get("value") if it.get("value") is not None else "")
+    if not value or len(value) > 4096 or any(ch in value for ch in (";", "\r", "\n", "\x00")):
+        return None
+    if indexed:
+        head = value.split(",")[0].strip().strip('"')
+        # LBT / RBT return one bare value; their index must always be explicit.
+        if base not in ("LBT", "RBT") and head == str(index):
+            return "%s%s" % (expected_setter, value)
+        return "%s%d,%s" % (expected_setter, index, value)
+    return "%s%s" % (expected_setter, value)
 
 
 def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
