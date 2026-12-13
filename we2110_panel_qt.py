@@ -937,7 +937,7 @@ class Main(QMainWindow):
         bar = QHBoxLayout()
         bar.addWidget(_btn("Open…", self.open_text_file))
         bar.addWidget(_btn("Print", self.print_viewer))
-        bar.addWidget(_btn("راهنمای دستورها", lambda: self.viewer.setPlainText(CMD_HELP)))
+        bar.addWidget(_btn("راهنمای دستورها", lambda: self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))))
         bar.addStretch(1)
         self.lbl_viewer_path = _lab("", "hint")
         bar.addWidget(self.lbl_viewer_path)
