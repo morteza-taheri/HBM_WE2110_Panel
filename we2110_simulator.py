@@ -313,6 +313,8 @@ class SimulatorSerial:
                     break
 
     def close(self):
+        # Wake a reader blocked with timeout=None before clearing its buffer.
+        self.is_open = False
+        self._rx.put(b"")
         with self._read_lock:
-            self.is_open = False
             self._read_buffer.clear()
