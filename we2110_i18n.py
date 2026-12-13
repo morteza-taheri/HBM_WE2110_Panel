@@ -106,12 +106,12 @@ def translate(text, language="fa"):
 
 def apply_to_window(window, language="fa"):
     """Translate visible widget captions without touching parameter values."""
-    from PySide6.QtWidgets import (QAbstractButton, QComboBox, QGroupBox,
-        QLabel, QLineEdit, QPlainTextEdit, QTabWidget, QTableWidget)
+    from PySide6.QtWidgets import (QAbstractButton, QComboBox, QGroupBox, QLabel,
+        QLineEdit, QPlainTextEdit, QTabWidget, QTableWidget, QWidget)
     from PySide6.QtCore import Qt
     rtl = language != "en"
     window.setLayoutDirection(Qt.RightToLeft if rtl else Qt.LeftToRight)
-    for widget in window.findChildren(object):
+    for widget in window.findChildren(QWidget):
         if isinstance(widget, (QLabel, QAbstractButton, QGroupBox)):
             if widget.property("_i18n_source") is None:
                 widget.setProperty("_i18n_source", widget.text())
@@ -154,11 +154,12 @@ def apply_to_window(window, language="fa"):
                         original = item.text()
                         widget.setProperty(key, original)
                     item.setText(translate(original, language))
-    for menu in window.menuBar().findChildren(object):
-        actions = getattr(menu, "actions", None)
-        if callable(actions):
-            for action in actions():
-                if action.property("_i18n_source") is None:
-                    action.setProperty("_i18n_source", action.text())
-                action.setText(translate(action.property("_i18n_source"), language))
+    def translate_menu(menu):
+        for action in menu.actions():
+            if action.property("_i18n_source") is None:
+                action.setProperty("_i18n_source", action.text())
+            action.setText(translate(action.property("_i18n_source"), language))
+            if action.menu():
+                translate_menu(action.menu())
+    translate_menu(window.menuBar())
     window.setLayoutDirection(Qt.LeftToRight if not rtl else Qt.RightToLeft)
