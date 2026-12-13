@@ -130,7 +130,7 @@ class SliceRow(QFrame):
                 # HBM exposes PRS1, PRS2, PRS4, PRS5 and PRS6 in its UI.
                 # Keep undocumented PRS3 visible but read-only so it is preserved.
                 w.setReadOnly(True)
-                w.setToolTip("Reserved HBM PRS3 parameter; preserved when other PRS settings are written.")
+                w.setToolTip("پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.")
             self.editors.append(w)
 
             cap = QLabel(label)
@@ -271,13 +271,13 @@ F_CWT = [("Calibration Weight", "e", None, 150)]
 F_COF = [("Output format", "e", None, 130)]
 F_PRS = [("SER 2", "c", [("OFF", "0"), ("AUTO.LO", "1"), ("PRINT", "2"),
                          ("SINGLE", "3")], 150),
-         ("Printer Function", "c", [("Single line", "0"), ("Double line", "1"), ("Ticket", "2"),
+         ("نوع چاپ", "c", [("Single line", "0"), ("Double line", "1"), ("Ticket", "2"),
                                    ("Auto Single", "3"), ("Auto Double", "4"), ("Auto Ticket", "5"),
                                    ("Total", "6"), ("Auto Total", "7")], 150),
-         ("PRS3 (reserved; read-only)", "e", None, 110),
-         ("Offset Columns (PRS4)", "e", None, 100),
-         ("Offset Rows (PRS5)", "e", None, 100),
-         ("Source (PRS6)", "c", [("DISPLAY", "0"), ("GROSS", "1"), ("NET", "2"),
+         ("پارامتر ۳ (رزرو شده؛ فقط خواندنی)", "e", None, 110),
+         ("تعداد ستون خالی (PRS4)", "e", None, 100),
+         ("تعداد ردیف خالی (PRS5)", "e", None, 100),
+         ("منبع چاپ (PRS6)", "c", [("DISPLAY", "0"), ("GROSS", "1"), ("NET", "2"),
                                  ("TOTAL", "3")], 140)]
 F_PST = [("متن", "e", None, 0)]
 F_PFT = [("Customized Printout (max 250 characters)", "e", None, 0)]
