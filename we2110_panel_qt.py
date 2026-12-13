@@ -2165,6 +2165,10 @@ class Main(QMainWindow):
             if mdd is not None:
                 parts = forms.split_arg(mdd) or [mdd]
                 par["MDD"] = ",".join(parts)
+            mdd = dev.query_quiet("MDD?1")
+            if mdd is not None:
+                parts = forms.split_arg(mdd) or [mdd]
+                par["MDD"] = ",".join(parts)
             tdd = dev.query_quiet("TDD?")
             if tdd is not None:
                 par["CAL_Count"] = tdd
