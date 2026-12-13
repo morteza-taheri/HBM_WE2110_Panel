@@ -410,11 +410,17 @@ class Main(QMainWindow):
         self.sel_bits = QComboBox()
         self.sel_bits.addItems(DATABITS)
         g.addWidget(self.sel_bits, 3, 1)
+
+        g.addWidget(_lab("Stop bits"), 4, 0)
+        self.sel_stopbits = QComboBox()
+        self.sel_stopbits.addItems(["1", "2"])
+        self.sel_stopbits.setCurrentText("1")
+        g.addWidget(self.sel_stopbits, 4, 1)
         g.setColumnStretch(1, 1)
 
         self.btn_apply_link = _btn("اتصال با این تنظیمات", self.connect_with_select)
-        g.addWidget(self.btn_apply_link, 4, 0, 1, 3)
-        g.setRowStretch(5, 1)
+        g.addWidget(self.btn_apply_link, 5, 0, 1, 3)
+        g.setRowStretch(6, 1)
         top.addWidget(box)
 
         bus = QGroupBox("Bus Overview")
@@ -1101,12 +1107,13 @@ class Main(QMainWindow):
         baud = int(self.cb_baud.currentText())
         parity_code = dict(PARITIES).get(self.sel_parity.currentText(), "N")
         data_bits = int(self.sel_bits.currentText())
+        stop_bits = int(self.sel_stopbits.currentText())
         self.say("در حال باز کردن %s ..." % port)
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.dev = core.Device(port, baud, on_frame=self._on_frame,
                                    on_error=self._on_error, parity=parity_code,
-                                   bytesize=data_bits)
+                                   bytesize=data_bits, stopbits=stop_bits)
         except Exception as exc:                      # noqa: BLE001
             QApplication.restoreOverrideCursor()
             self.dev = None
@@ -1619,6 +1626,10 @@ class Main(QMainWindow):
                 return
             parts = forms.split_arg(result)
             if parts and len(parts) >= 5:
+                device_stop = str(parts[3]).strip()
+                host_stop = self.sel_stopbits.currentText()
+                if device_stop in {"1", "2"} and device_stop != host_stop:
+                    self.say("هشدار: BDR دستگاه %s stop bits دارد، اما پورت PC با %s باز شده؛ برای تطبیق، اتصال را با تنظیم صحیح دوباره برقرار کنید." % (device_stop, host_stop))
                 term = {"-": "0", "1": "t", "t": "t", "0": "0"}.get(parts[4], parts[4])
                 for i in range(self.cb_term.count()):
                     if self.cb_term.itemData(i) == term:
@@ -2690,6 +2701,7 @@ class Main(QMainWindow):
         self.sel_baud.setCurrentText(baud)
         self.sel_parity.setCurrentText(str(self.cfg.get("parity", "none")))
         self.sel_bits.setCurrentText(str(self.cfg.get("data_bits", "8")))
+        self.sel_stopbits.setCurrentText(str(self.cfg.get("stop_bits", "1")))
         self.apply_theme(mode)
 
     def _save_settings(self):
@@ -2699,6 +2711,7 @@ class Main(QMainWindow):
             "baud": self.cb_baud.currentText(),
             "parity": self.sel_parity.currentText(),
             "data_bits": self.sel_bits.currentText(),
+            "stop_bits": self.sel_stopbits.currentText(),
             "address": self.sp_addr.value(),
         })
         try:
