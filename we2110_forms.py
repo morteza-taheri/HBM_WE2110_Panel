@@ -127,6 +127,11 @@ class SliceRow(QFrame):
             if isinstance(w, QLineEdit) and self.key in {"PFT", "AFT"}:
                 # HBM specifies AFT up to 50 characters and PFT up to 250.
                 w.setMaxLength(250 if self.key == "PFT" else 50)
+            if self.key == "IAD" and n == 4 and isinstance(w, QLineEdit):
+                # The original HBM UI exposes IAD parameters 2..5 only.
+                # Preserve the extra fifth reply field without allowing edits.
+                w.setReadOnly(True)
+                w.setToolTip("پارامتر اضافی IAD در رابط اصلی قابل تنظیم نیست؛ هنگام نوشتن حفظ می‌شود.")
             if self.key == "PRS" and isinstance(w, QLineEdit):
                 if n == 2:
                     # HBM exposes PRS1, PRS2, PRS4, PRS5 and PRS6 in its UI.
@@ -278,7 +283,7 @@ F_IAD = [("Nominal load", "e", None, 120),
          ("Decimal point", "e", None, 100),
          ("Resolution d", "e", None, 100),
          ("x10", "c", [("OFF", "0"), ("ON", "1")], 120),
-         ("پارامتر ۵", "e", None, 100)]
+         ("پارامتر اضافی (حفظ‌شونده)", "e", None, 120)]
 F_CWT = [("Calibration Weight", "e", None, 150)]
 F_COF = [("Output format", "e", None, 130)]
 F_PRS = [("SER 2", "c", [("OFF", "0"), ("AUTO.LO", "1"), ("PRINT", "2"),
