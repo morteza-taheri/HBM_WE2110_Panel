@@ -123,6 +123,16 @@ class SimulatorProtocolTests(unittest.TestCase):
             "value": "1,60000,3,5,0,0", "writable": True
         }))
 
+
+    def test_trade_counter_lock_at_60000(self):
+        self.select()
+        self.dev._trade_count = 59999
+        self.dev._params["TDD"] = "59999"
+        self.assertEqual("0", self.exchange("ENU3"))
+        self.assertEqual("60000", self.exchange("TDD?"))
+        self.assertEqual("3", self.exchange("ENU4"))
+        self.assertEqual("60000", self.exchange("TDD?"))
+
     def test_tare_zero_and_unknown_command(self):
         self.select()
         self.assertEqual("0", self.exchange("TAR"))
