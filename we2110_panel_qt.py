@@ -2346,9 +2346,10 @@ class Main(QMainWindow):
             ok = sum(1 for it in result if it["value"] is not None)
             restorable = sum(1 for it in result
                              if it["value"] is not None and core.build_command(it))
-            self.lbl_backup.setText(
+            i18n.set_text(
+                self.lbl_backup,
                 "%d پارامتر بررسی شد؛ %d پاسخ واقعی، %d مورد قابل بازیابی." %
-                (len(result), ok, restorable))
+                (len(result), ok, restorable), self.language)
             if not ok:
                 QMessageBox.warning(
                     self, "پشتیبان‌گیری",
@@ -2490,8 +2491,8 @@ class Main(QMainWindow):
             return
         self.items = items
         self._fill_table(items)
-        self.lbl_backup.setText("%s — %d پارامتر" %
-                                (os.path.basename(path), len(items)))
+        i18n.set_text(self.lbl_backup, "%s — %d پارامتر" %
+                      (os.path.basename(path), len(items)), self.language)
         self.say("باز شد: %s" % path)
 
     def _items_from_txt(self, path):
