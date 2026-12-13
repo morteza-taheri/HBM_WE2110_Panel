@@ -2205,12 +2205,19 @@ class Main(QMainWindow):
                 cmds.append(("PST%d" % n, "PST%d,%s" % (n, text)))
         for n in range(1, 6):
             if ("LIC%d" % n) in par:
-                cmds.append(("LIC%d" % n, "LIC%d,%s" % (n, par["LIC%d" % n].strip())))
+                value = par["LIC%d" % n].strip()
+                active = par.get("LIC%d_Active" % n)
+                if active is not None:
+                    value += "," + active.strip()
+                cmds.append(("LIC%d" % n, "LIC%d,%s" % (n, value)))
         for n in (1, 2):
             keys = ["IAD%d_%s" % (n, f) for f in ("Load", "Point", "Ziffs", "Res")]
             if all(k in par for k in keys):
-                cmds.append(("IAD%d" % n, "IAD%d,%s" % (
-                    n, ",".join(par[k].strip() for k in keys))))
+                values = [par[k].strip() for k in keys]
+                extra = par.get("IAD%d_Extra" % n)
+                if extra is not None:
+                    values.append(extra.strip())
+                cmds.append(("IAD%d" % n, "IAD%d,%s" % (n, ",".join(values))))
         if all(("QAF%d" % n) in par for n in range(1, 5)):
             cmds.append(("QAF", "QAF" + ",".join(
                 par["QAF%d" % n].strip() for n in range(1, 5))))
@@ -2295,12 +2302,16 @@ class Main(QMainWindow):
                 if value is not None:
                     parts = forms.split_arg(value) or []
                     par["LIC%d" % n] = parts[0] if parts else "0"
+                    if len(parts) > 1:
+                        par["LIC%d_Active" % n] = parts[1]
             for n in (1, 2):
                 value = dev.query_quiet("IAD?%d" % n)
                 if value:
                     parts = forms.split_arg(value, n) or []
                     for name, v in zip(("Load", "Point", "Ziffs", "Res"), parts):
                         par["IAD%d_%s" % (n, name)] = v
+                    if len(parts) > 4:
+                        par["IAD%d_Extra" % n] = parts[4]
             mdd = dev.query_quiet("MDD?1")
             if mdd is not None:
                 parts = forms.split_arg(mdd) or [mdd]
