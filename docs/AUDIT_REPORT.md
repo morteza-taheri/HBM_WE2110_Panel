@@ -284,3 +284,26 @@ connected. Use an external serial terminal for an actual adapter loopback test.
 
 The address-change action now reselects the device at its new address and
 checks ADR? before reporting the operation as verified.
+
+
+## Physical connector and option-card wiring cross-check
+
+The serial wiring section was cross-checked against HBM operating manual
+A2181-1.0, page 11. It now explicitly documents the RS-232 TX/RX crossover
+(PC DB9 pin 3 to WE2110 pin 2, PC pin 2 to WE2110 pin 3, ground pin 5 to pin 5),
+the RS-422/485 full-duplex four-wire pairs on pins 6–9, the solder-side pin-view
+warning, and the fact that Serial 2 is disabled in RS-422/485 mode. The raw
+command console and loopback guidance were adjusted to avoid accidental
+shorting while connected to the indicator.
+
+The optional ZS digital I/O card pinout was also checked against HBM manual
+A2181-1.0, page 13. The documentation records the DB15 signal pins, external
+12–28 V DC input/output circuits, and 0.3 A output limit. The GUI now states
+that the digital I/O test requires the ZS option card and warns about its
+external supply/current limits. The application does not support the different
+ZCC DB15 pinout as a substitute for ZS.
+
+These are document-level checks against the manufacturer diagrams. Physical
+cable continuity, connector orientation on the actual unit, option-card
+presence, load wiring, and real I/O behaviour still require on-site inspection
+and measurement.
