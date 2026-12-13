@@ -42,12 +42,14 @@ from PySide6.QtWidgets import (
 import we2110_core as core
 import we2110_forms as forms
 import we2110_theme as theme
+import we2110_i18n as i18n
 
 APP_NAME = "WE2110 Panel"
 APP_VER = "3.1.0"
 APP_AUTHOR = "مرتضی طاهری"
 
 THEME_CHOICES = [("خودکار (ویندوز)", "auto"), ("روشن", "light"), ("تاریک", "dark")]
+LANGUAGE_CHOICES = [("فارسی", "fa"), ("English", "en")]
 BAUD_RATES = ["1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"]
 PARITIES = [("none", "N"), ("even", "E"), ("odd", "O")]
 DATABITS = ["8", "7"]
@@ -229,6 +231,7 @@ class Main(QMainWindow):
         self.setWindowIcon(app_icon())
         self.resize(1060, 780)
 
+        self.language = "fa"
         self.dev = None
         self._pending_error = None
         self.poller = None
@@ -387,6 +390,14 @@ class Main(QMainWindow):
         self.cb_theme.setFixedWidth(130)
         self.cb_theme.currentIndexChanged.connect(self.on_theme_changed)
         lay.addWidget(self.cb_theme)
+
+        lay.addWidget(_lab("زبان:", "dark"))
+        self.cb_language = QComboBox()
+        for label, _code in LANGUAGE_CHOICES:
+            self.cb_language.addItem(label)
+        self.cb_language.setFixedWidth(105)
+        self.cb_language.currentIndexChanged.connect(self.on_language_changed)
+        lay.addWidget(self.cb_language)
         return head
 
     # ------------------------------------------------------------ tab: select
@@ -2864,11 +2875,17 @@ class Main(QMainWindow):
         self.sel_parity.setCurrentText(str(self.cfg.get("parity", "none")))
         self.sel_bits.setCurrentText(str(self.cfg.get("data_bits", "8")))
         self.sel_stopbits.setCurrentText(str(self.cfg.get("stop_bits", "1")))
+        self.language = str(self.cfg.get("language", "fa"))
+        if self.language not in {"fa", "en"}:
+            self.language = "fa"
+        self.cb_language.setCurrentIndex(1 if self.language == "en" else 0)
         self.apply_theme(mode)
+        self.apply_language(self.language)
 
     def _save_settings(self):
         self.cfg.update({
             "theme": THEME_CHOICES[self.cb_theme.currentIndex()][1],
+            "language": self.language,
             "port": self.cb_port.currentData(),
             "baud": self.cb_baud.currentText(),
             "parity": self.sel_parity.currentText(),
@@ -2892,6 +2909,15 @@ class Main(QMainWindow):
         for n, b in self.addr_buttons.items():
             found = n in self.scan_result
             b.setText("ADR %d   %s" % (n, "●" if found else "---"))
+
+    def apply_language(self, language):
+        self.language = language if language in {"fa", "en"} else "fa"
+        i18n.apply_to_window(self, self.language)
+        self.say("Ready" if self.language == "en" else "آماده")
+
+    def on_language_changed(self, index):
+        self.apply_language(LANGUAGE_CHOICES[index][1])
+        self._save_settings()
 
     def on_theme_changed(self, index):
         mode = THEME_CHOICES[index][1]
