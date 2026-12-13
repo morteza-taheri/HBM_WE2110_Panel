@@ -100,6 +100,19 @@ hidden_prs3 = window.dev.ser._params["PRS"].split(",")[2]
 prs_write_code, _ = window.dev.execute(prs_row_live.command())
 assert prs_write_code == "0"
 assert window.dev.ser._params["PRS"].split(",")[2] == hidden_prs3
+
+# Live polling is allowed only for ASCII COF formats; binary formats must stop it.
+wait_until(lambda: window._cof_ready and window._cof_format == 3 and window.poller is not None)
+window._stop_poller()
+cof_code, _ = window.dev.execute("COF8")
+assert cof_code == "0"
+window.read_rows(["COF"])
+wait_until(lambda: window._cof_format == 8 and window.poller is None)
+cof_code, _ = window.dev.execute("COF3")
+assert cof_code == "0"
+window.read_rows(["COF"])
+wait_until(lambda: window._cof_format == 3 and window.poller is not None)
+
 wait_until(lambda: window._zs_io_available is True)
 window.read_lin()
 wait_until(lambda: window.lic_raw[1].text() == "(0)")
