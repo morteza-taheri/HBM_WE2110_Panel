@@ -185,10 +185,14 @@ def apply_to_window(window, language="fa"):
     rtl = language != "en"
     window.setLayoutDirection(Qt.RightToLeft if rtl else Qt.LeftToRight)
     for widget in window.findChildren(QWidget):
-        if isinstance(widget, (QLabel, QAbstractButton, QGroupBox)):
+        if isinstance(widget, (QLabel, QAbstractButton)):
             if widget.property("_i18n_source") is None:
                 widget.setProperty("_i18n_source", widget.text())
             widget.setText(translate(widget.property("_i18n_source"), language))
+        if isinstance(widget, QGroupBox):
+            if widget.property("_i18n_source") is None:
+                widget.setProperty("_i18n_source", widget.title())
+            widget.setTitle(translate(widget.property("_i18n_source"), language))
         tooltip = widget.property("_i18n_tooltip")
         if tooltip is None:
             tooltip = widget.toolTip()
