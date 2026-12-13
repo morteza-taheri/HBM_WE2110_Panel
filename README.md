@@ -96,6 +96,8 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 | `HBM/Screenshots/` | ۱۳ تصویر از نرم افزار اصلی (مرجع) |
 | `HBM/commands.txt` | خلاصه دستورهای HBM |
 | `docs/PROTOCOL.md` | نتایج بررسی پروتکل روی دستگاه واقعی |
+| `docs/WIRING_AUDIT.md` | نقشه تغذیه، سریال، لودسل، کارت ZS و چک‌لیست راه‌اندازی |
+| `docs/REVERSE_ENGINEERING_AUDIT.md` | تطبیق صفحات، فایل PAR، رفتارها و محدودیت‌های نرم‌افزار اصلی HBM |
 | `docs/screenshots/` | تصاویر برنامهٔ حاضر |
 
 > فایل‌های داخل `HBM/` متعلق به HBM هستند و صرفاً به عنوان مرجع ساخت و سازگاری نگهداری می‌شوند.
@@ -240,6 +242,8 @@ remain unchanged. See `docs/REVERSE_ENGINEERING_AUDIT.md` for HBM compatibility 
 | `HBM/Screenshots/` | 13 screenshots of the original software (reference) |
 | `HBM/commands.txt` | HBM command summary |
 | `docs/PROTOCOL.md` | Protocol findings measured on a real indicator |
+| `docs/WIRING_AUDIT.md` | HBM power, serial, load-cell, ZS-card wiring and commissioning checklist |
+| `docs/REVERSE_ENGINEERING_AUDIT.md` | Original HBM page mapping, PAR compatibility and known behavior differences |
 | `docs/screenshots/` | Screenshots of this application |
 
 > The files under `HBM/` belong to HBM and are kept only as a compatibility and
