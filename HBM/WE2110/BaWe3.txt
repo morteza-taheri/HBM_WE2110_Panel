@@ -1,0 +1,47 @@
+______________________________________________________________________________
+
+5.   (Serial setup)
+______________________________________________________________________________
+
+"Serial Communication": in this group, certain parameters can be defined for 
+communication with the selected WE2110:
+
+-  Combo box "Bus Termination":	Switch terminating resistors (ON) or (OFF)
+                                (see REFERENCE MANUAL,  parameter 5 of command BDR);
+
+-  Combo box "Output Format":	Set output format for answer to command 'MSV?'
+				(see REFERENCE MANUAL, parameters of command COF);
+
+-  the window on the right of "Output Format") explains the selected output format.
+
+
+"Printer Setup (Serial 2)":	this allows you to set the parameters for printout:
+
+
+"Printer Settings":	for defining serial 2/printer parameters 1,2,4,5,6 of
+			command PRS (see REFERENCE MANUAL, 
+			chapter 'PRS PRINTER\SERIAL 2 SETTINGS');
+
+Combo boxes 1, 2 and 3 (from left to right):
+
+1: Function of serial 2:	'OFF', AUTO LOW', 'PRINT', 'SINGLE',
+2: Printer function:	'Single line', 'Double line', 'Ticket', 'Auto Single',
+			'Auto Double', 'Auto Ticket', 'Total', 'Auto Total',
+3: Source for print out:	'DISPLAY', 'GROSS', 'NET', 'TOTAL'.
+
+
+"Columns/Rows":	left combo box:	 number of empty columns in printed header (0,...,20),
+right combo box: number of empty rows in printed header (0,...,10).
+
+
+"Printer Strings 1/2":	window for editing text input for row 1 and row 2 of printed
+			header (see REFERENCE MANUAL, command PST).
+
+"Auto Output String":	window for editing text input (up to 50 characters) for
+  			customized automatic output string
+			(see REFERENCE MANUAL, command AFT).
+			Note: this format will be used when AUTO.Low or AUTO.High 
+			and CUSTOM are selected with the PRS command!
+
+"Customized Printout":	window for editing text input (up to 250 characters) for
+  			customized printout (see REFERENCE MANUAL, command PFT).

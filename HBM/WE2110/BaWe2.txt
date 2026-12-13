@@ -1,0 +1,94 @@
+
+______________________________________________________________________________
+
+4.  (Parameters)
+______________________________________________________________________________
+
+ This page shows all general parameters, the value of the WE internal clock
+ (at last read out),  and the maintenance date of the selected WE unit. 
+
+ Changes of any general parameter only take effect when being stored in the
+ permanent memory of the selected WE by activating the button "Write Gen. Settings".
+ Note: this function increments the calibration counter!
+
+ (For a detailed description of the parameters, see the Reference Manual !)
+
+ With the "Read Settings" button, parameters can be read again from the selected WE.
+ (This may be helpful when restoring parameter fields that have been edited but not
+ written to the WE!)
+
+
+All the parameters of a selected WE can be easily printed ( overview on one page )
+using the main menu item  PRINT -> Print all Parameters.
+
+All parameters relevant for setup of a selected WE can also be written to a file
+(of type *.par)  using the main menu item  " FILE -> Read all Parameters ". 
+
+Similarly, all parameters relevant for setup of a selected WE can be read
+from a file and stored into a selected WE using the main menu item  
+" FILE -> Write parameters from a file *.par into a selected WE2110 ". 
+ 
+Notes: 
+-  These two functions allow setup parameters to be copied from one WE2110 to 
+   another. Hence, a detailed parameter setup needs only be done once, if several
+   similarly configured WE2110s are required.  
+-  Writing setup parameters into a WE causes its calibration counter to increment!
+-  The weighing characteristics (linearization) are not affected by these operations!
+
+Here an overview of the parameters which are grouped as 'General parameters'
+( for more details see the WE2110 Reference Manual ):
+
+
+"Filter setting":   	This combo box allows you to set the filter characteristics,
+                    	i.e. number of consecutive measurements for sliding averaging
+                        in the WE2110. (the values which can be selected correspond to
+			the first parameter for the ASF command).
+
+"Anti Jitter Filter":	With this combo box, you can set the anti-jitter filter ( 'none',
+			'fine' and 'coarse';  second parameter of ASF command).
+
+"Output Gross/Net":	This combo box allows switching between "gross" and "net", 
+			assuming that a tare value has previously been defined.
+
+"Engineering unit":	The engineering units to be displayed can be selected here
+			( 'none', 'g', 'kg', 'lb' and 't').
+
+"Tare Value":       	This edit window allows manual input of a tare value
+			(between zero and fullscale) using the internal command TAV.
+
+"Motion Detection":	This combo box allows selection of criteria for the stability of 
+			the measurements (using the internal command MTD).
+
+"Lock Zero Button",
+"Lock Tare Button",
+"Lock Gross/Net Button",
+"Lock Print Button":	Here the behavior of the WE2110 front panel buttons
+			can be defined (using the internal command LBT).
+
+"Zero Settings (ZST)":	The four combo boxes (from left to right) allow you to set
+			options for the zero range (from left to right, the parameters
+			correspond to parameters 1 to 4 of command ZST:
+
+			1:	zero on start up,
+			2:	zero tracking,
+			3:	zero setting range,
+			4:	zero dead band.
+
+
+The group "WE2110 Internal Clock" shows the time and date of the internal clock at last
+read out (i.e. when doing a 'Select' or pressing the 'Read all Parameter settings' button
+or double-clicking on either the time or date field of this display group).
+In order to set or to correct the internal clock, double-click on either the time or the 
+date field, confirm your intention at the message window which pops up, edit the correct
+time and/or date as required and then press the button "Set internal clock".
+A permanent message label will then indicate the time of the update. 
+
+The group "Next Maintenance Date" allows you to switch the monitoring option for
+maintenance on and off (see REFERENCE MANUAL, Chapters 'Maintenance Date' and
+'QAF DATE FOR MAINTENANCE').
+
+Note: 	the last maintenance date which was set in the selected WE2110 will be displayed
+even if the maintenance option has been switched off. 
+
+Pressing the 'Read all Parameter settings' button causes all the displayed
+parameters on this page to be updated. 

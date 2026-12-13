@@ -1,0 +1,17 @@
+______________________________________________________________________________
+
+11.  	(I/O Test)
+______________________________________________________________________________
+
+There are four groups - one for each output channel - which can be activated 
+independently (enable/disable testing) . 
+
+When enabling (click on the "Enable Output x Test" button), the
+corresponding output channel can be activated or stopped by clicking (position 
+mouse cursor on the little control box and click with the left-hand mouse button).
+"Disable Output n Test" automatically stops the corresponding output channel n.  
+
+While the page "I/O-Test" is active, all input channels (input1 to input 4) are 
+interrogated by means of the POR command at regular intervals (every second) and
+their state is updated in the corresponding input check boxes
+(see REFERENCE MANUAL, chapter 'POR SET DIGITAL OUTPUTS').

@@ -1,0 +1,178 @@
+COMMAND SUMMARY
+
+Command	Description	
+
+IAD	Set max1,e1,max2,e2,decimal point,x10 mode
+WMD	Select weighing mode
+ENU	Select weight units
+ICR	Set measurement frequency
+
+  Calibration
+
+LDW	Calibrate Zero Dead Load
+CWT	Set calibration weight
+LWT	Calibrate Span
+LIC	Linearisation
+MDD	Transfer Calibration
+
+  Set Operating Parameters
+
+
+ASF	Set filtering options
+AFT	Automatic custom format
+COF	Set output format for MSV?
+CLK	Set time & date
+DPF	Set Full Passcode
+DPS	Set Safe Passcode
+LBT	Button Lock
+LIV	Set parameters for the setpoints
+MTD	Motion Setting
+PFT	Customer Ticket Format
+PRS	Printer/Serial 2 Settings
+PST	Set printer header
+QAF	Date for Maintenance
+RBT	Remote input functions
+ZST	Zero Settings
+
+  Set Communication Parameters
+
+ADR	Set unit address
+BDR	Set communications parameters
+IDN	Set unit identification
+Sxx	Select unit for communication
+
+  General Commands
+
+CDL	Set Zero Dead Load
+POR	Set digital outputs
+PRT	Force print from serial 2
+RBT	Remote input functions
+RES	Reset unit
+STP	Stop continuous weight transmission
+TAR	Tare unit
+TAS	Select Gross or Net
+TAV	Set numeric Tare
+TDD	Save or restore units settings
+ 
+ Queries
+
+ADR?	Current address
+AFT?	Automatic custom format
+ASF?	Filter settings
+BDR?	Serial Interfaces settings (Baud rate etc)
+CLK?	Time and date
+COF?	Output format for MSV?
+CWT?	Calibration weight
+DPF?	Status Full Passcode
+DPS?	Status Safe Passcode
+ENU?	Engineering unit
+ESR?	Error status
+IAD?x	Scale build settings for range x
+ICR?	Measuring rate (Sigma-Delta conversion rate)
+IDN?	Identification of the unit
+LBT?x	Status of button x
+LDW?	Status of running zero calibration
+	or Zero setting in mV/V
+LIC?x	Linearisation of point x
+LIV?x	Settings for limit switch x
+LWT?	Status of running span calibration
+	or span setting in mV/V
+MDD?1	Transfer Calibration
+MSV?	Weight readings
+MTD?	Motion settings
+PFT?	Customer Ticket Format
+POR?	Status of outputs and inputs
+PRS?	Settings of serial 2
+PRT?	ID of the last printout
+PST?x	Line x of printout header
+QAF?	Date for Maintenance
+RBT?x	Remote input functions
+TAS?	Gross/Net mode
+TAV?	Tare Value
+TDD?	Trade counter
+VAL?	Current reading in mV/V
+WMD?	Weighing mode as Multiple range etc
+ZST?	Zero settings
+
+_______________________________________________________________
+
+
+Commands and Queries
+
+A command consists of three ASCII-characters (e.g. IDN).
+A query consists of four ASCII characters and ends with a question
+mark (e.g. IDN?).
+
+Responses
+
+The WE2110 responds with 0CRLF to indicate that a command has been
+accepted or ?CRLF to indicate that the command was either not 
+understood or could not be performed. If the command causes a 
+further response like MSV? or ADR? and the command was sent 
+correctly the WE2110 will respond directly without the 0CRLF string. 
+Only the commands Sxx (Select) and RES (Reset) do never respond.
+
+Specific queries cause the WE2110 to respond with the data requested
+by the query.  (e.g. The WE2110 would respond with 4 to a ADR? Query
+if it was setup with address 4)
+
+As from software status P53x some commands response as follows:
+
+Response of the commands CDL, TAR, TAV, TAS and PRN
+
+?CRLF	Command not understood 
+0CRLF	Command correctly operated 
+1CRLF	Scale in motion
+2CRLF	Range out - e.g. zero setting out of range
+3CRLF	System error
+4CRLF	Device not ready - e.g. printer not ready
+
+Parameters
+
+A command or query can be followed by one or more parameters.
+
+Parameters are either numeric (e.g. 3000) or strings (e.g. "Otto").
+ 
+String parameters are delimited by quote characters ( '"' ASCII 34).
+They are taken literally so that "AbC d" is not the same as "abcd".
+
+Numeric parameters are variable and leading and trailing spaces are
+ignored.  As a result 003 03 and 3 are identical.
+
+Parameters are separated by the comma sign ( ',' ASCII 44).
+
+Parameters may be left out completely so that it is possible to
+change one parameter without altering the others.  For example
+IAD1,,2; will change the position of the decimal point only.
+
+Termination
+
+Termination characters are sent to define the end of a command,
+query or response. 
+
+Permissible termination characters are ';' (ASCII 59), LF (ASCII10),
+CRLF (ASCII 13 10), LFCR (ASCII 10 13).
+E.g. ADR?; is the same as ADR? CRLF
+
+The WE2110 always uses CRLF as the termination of its responses.
+
+Initial sequence to start communication
+
+Under all circumstances the first command to the WE2110 should be
+Sxx even if only one unit is used. That ensures that the WE2110
+starts in a well defined way.
+
+Trade Counter
+
+All trade relevant functions are guarded by the trade counter. There
+is no difference in changing settings via the communications
+interface or  via the front panel. If the counter reaches 60000 the
+WE2110 operation is blocked and it must be returned to the factory.
+
+Note that the WE2110 does not check to see if new data is different
+from the old data before incrementing the Trade Counter, so sending
+IAD1,6000 will increment the counter even if the WE2110 is setup
+with a fullscale of 6000 kg already.   
+
+Query of the trade counter via the interface with command TDD?
+

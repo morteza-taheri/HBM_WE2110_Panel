@@ -1,0 +1,63 @@
+______________________________________________________________________________
+
+10.   (Commander)
+______________________________________________________________________________
+
+The Commander gives you the option to issue commands directly to a connected 
+WE2110 and to see the responses (like DOS line commanding).
+
+Since this implies certain risks, it should only be used by persons familiar
+with the WE2110 instruction set (see REFERENCE MANUAL, 'COMMAND SUMMARY' chapter,
+and the detailed command descriptions referred to in this summary).
+
+Before using the commander you should select a WE2110 or press the button
+"INIT COM" on the commander control page.
+
+Before starting command editing, place the mouse cursor in the commander edit window
+and press the left-hand mouse button to position the line prompt.   
+
+Sending a command and seeing the result:
+
+- type the command key word and parameters (as far as necessary) in the required
+  format,
+- press the "Return/Enter" key on the PC keyboard,
+- see the response of the WE in the subsequent line(s).
+
+By means of the Up and Down keys on the PC keyboard, the user can move through
+previously issued commands and send them again (as they were or edited as necessary).
+
+When started, the Commander works with the output format COFxx in force.
+(When you exit the Commander, output format COF8 is re-established
+for the selected WE2110. ) 
+
+If the connected WE2110 does not respond, check the following points:
+
+-	is the WE connected to the correct COM port ?
+-	is the power for the WE switched on ?
+-	is serial interface mode set up correctly
+	(RS232 or RS485 with converter) ?
+-	has the correct COM port been selected in the WE2110 panel program ? 
+-	is the correct baud rate selected in the WE2110 Panel program ? 
+-	is the correct parity M port selected in the WE2110 panel program ? 
+-	has the WE2110 been selected (-> SELECT-command Sxx ) ? 
+
+When trying to read out measurements with the MSV? command, consider the following:
+
+- the display of measurements corresponds to the output format in force in the WE;
+  the output format should be checked before issuing the 'MSV?' command with
+  the 'COF?' command and changed with the COF command if necessary.	
+ 
+- commands of type 'MSV?i'  (i>0)  are not supported; they are translated into 'MSV?'
+  and will only provide one output value.
+
+Note: 
+When the Commander is started without a preceding BUSSCAN, a 'COF?' command
+should be sent and the desired output format established with the appropriate
+COFxx command before any 'MSV?' command is used.
+
+When a WE address has been changed, it is advisable to do a BUSSCAN  after exiting
+the Commander.
+
+The times given for command execution in the status bar are only raw values
+for orientation, as these are dependent on the PC and WINDOWS version and its
+activities.

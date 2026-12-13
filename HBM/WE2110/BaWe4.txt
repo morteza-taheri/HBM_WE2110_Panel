@@ -1,0 +1,64 @@
+______________________________________________________________________________
+
+6.   (Adjustment)
+______________________________________________________________________________
+
+This control page covers the functions for scale adjustment
+(for details see REFERENCE MANUAL, chapters on WMD, IAD, ICR, CWT, LDW, LWT):
+
+The group 'Legal for Trade' shows the actual value of the calibration counter 
+for the selected WE2110.
+
+The group '1. Weighing Mode' contains:
+
+1.	combo box for selecting the weighing mode (parameter 1 of command WMD)
+	which allows you to select between 'one range', 'dual range', 'dual interval'
+	and 'mV/V calibration';
+2.	combo box to select between 'industrial' and 'legal for trade' mode 
+	(parameter 2 of command WMD);
+
+3.	combo box to select the measuring rate [in Hz] (parameter of command ICR).
+
+Depending on the range parameter, in effect there appears to be one sub-group
+"Indication Range", or two sub-groups "Indication Range 1" and  "Indication Range2";
+each of these subgroups allows you to set up parameters for the command IAD:
+
+-	nominal load (parameter 2 of command IAD);
+-	position of decimal point (parameter 3 of command IAD);
+-	resolution of nominal load (parameter 4 of command IAD);
+-	switch on/off of 10 times the resolution (parameter 5 of command IAD);
+
+Important:	All settings in this 'Weighing Mode' group are basic scale parameters
+and should be established before the unit is calibrated.
+
+Changes to any parameter of this group only become effective when the
+button "Write settings" is activated.
+
+Note:  
+
+Every activation of the "Write settings" button will increment the calibration counter! 
+
+Group '2. Calibration'  is designed for calibration of a scale. Depending on the
+weighing mode selected, this can be done with a calibration weight or directly in mV/V.
+
+
+Calibration with a reference weight requires the following steps:
+
+1.	define Weighing mode (see above combo box 1),
+2.	define Indication Range,
+3.	define Measuring Rate,
+4.	store weighing mode parameters into WE2110 using "Write Settings" button, 
+5.	define the calibration weight,
+6.	ensure that no load is on the scale (dead load), then press button "Zero (LDW)",
+7.	put calibration weight on the scale and press button "Span (LWT)".
+
+Calibration directly in mV/V:
+
+1.	define Weighing mode 'mV/V calibration' (see above combo box 1),
+2.	store weighing mode parameter into WE2110 using  "Write Settings" button, 
+3.	ensure that no load is on the scale (dead load), then take the mV/V-value
+	from the measurement display and enter it into the field 'LDW in mV/V',
+4.	put the calibration weight on the scale, then take the mV/V-value
+	from the measurement display and enter it into the field 'LWT in mV/V',
+5.	press the button "Set LDW,LWT" in order to activate the new calibration
+	in the WE2110.

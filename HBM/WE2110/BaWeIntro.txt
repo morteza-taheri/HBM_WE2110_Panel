@@ -1,0 +1,685 @@
+--------------------------------------
+Help text for the WE2110 panel program
+--------------------------------------
+
+  
+
+Software version: P54 C, State: 05.Aug.2002     
+Copyright HBM Germany
+
+ Contents:
+  1.  		Introduction
+  2.  		SELECT WE 2110
+  3.  		Measurement
+  4.		Parameters
+  5.		Serial setup
+  6.		Adjustment
+  7. 		I/O control
+  8.  		Linearization
+  9.  		Display
+ 10.  		Commander
+ 11.  		Input/Output Tests
+ 12.		Main menu items
+
+
+______________________________________________________________________________
+
+ 1. Introduction
+______________________________________________________________________________
+
+ The WE2110 panel program is designed for the parameter setup of
+ the WE2110 electronic unit.
+
+ It is not applicable to equipment certified legal for trade.
+
+ References in this text (e.g. RM 'CLK  SET CLOCK') refer to the chapters
+ of the "HBM WE2110 REFERENCE MANUAL".
+ 
+
+ When using this program with a WE2110 unit, the following
+ steps are required:
+
+
+ 1. Connection of the load cell with the WE2110.
+ 2. Connection of the WE2110 with the serial port of the PC (e.g. COM1/2).
+    Please make sure the interface type is correct (RS232 direct connection
+    or  RS485 via a RS485/RS232 converter) !
+ 3. WE2110 power connection and power on switch.
+ 4. When operating several WE2110s within a serial bus network:
+    select the menu on the WE2110 unit:  SERIAL/SER1/NET.
+ 5. Start the WE2110_Panel program.
+
+Up to 32 WE2110s can be connected simultaneously to a PC via the RS485 bus.
+
+Note: the panel program only ever operates with one selected WE2110 at a time.
+
+
+System requirements for the PC:
+
+   PC  >= '486, Windows '95, ~'98,  ~'ME, ~2000, ~'XP, ~NT,
+   Mouse,  COM-Port(1/2),  4 MB RAM, free disk space: 2 MB,
+
+WE2110 program installation is as follows:
+
+ Run "SETUP.EXE" from the WE2210 Installation CD-ROM.
+
+______________________________________________________________________________
+General hints for using the WE2110 panel program: 
+
+
+The various user functions are grouped on 10 page control sheets, which can 
+be selected simply by clicking on the page title.
+
+Once a WE2110 unit has been selected successfully, all the related parameters 
+are shown in the parameter windows on the control sheets. 
+
+Each read out of the connected  WE2210 ("Read Settings") and the implied read after
+any write into the connected WE2110, causes all the parameters to be updated.
+
+Manual changes to parameters do not take effect until they are successfully 
+transferred to the WE2110 by a write operation ("Write Settings", etc.).
+
+How to submit data to the panel program:
+
+- Edit windows:
+
+   First select the desired edit window with the mouse cursor, press the left-hand mouse 
+   button and then edit the required numbers/characters with the keyboard.
+
+- Buttons (software switches):
+
+   Select the desired switch with the mouse cursor, then press the left-hand mouse 
+   button to activate it.
+
+- Selectable parameters in combo-boxes:
+
+   Select the desired combo-box with the mouse cursor, then open the selection
+   window by pressing the left-hand mouse button, position the mouse cursor on the 
+   value to be selected and then press the left-hand mouse button again
+   (or the RETURN/ENTER key on the keyboard).	 
+
+- Online Hints:
+
+   When the mouse cursor is moved to a WE2110 panel
+   program control element (e.g. button, edit window, combo box, etc) and stays there for about
+   1 second, a related hint is shown automatically for a couple of seconds.
+
+
+When the WE2110 panel program is started, it reads an initialization file ( *.ini)
+from the default directory (i.e. the one where the program resides). This INI-file
+contains the following parameters:
+
+Baud rate, COM-Port, parity, last active WE-address, ...
+
+This file will be updated automatically when the program is terminated normally;
+it will create this ini-file automatically at the end, if it is not found at the
+program start.
+Note: this INI-file should never be edited manually!
+
+The WE2110 panel program can be terminated either by pressing function key F10
+on the PC keyboard or via main menu item   " FILE -> EXIT PROGRAM ".
+
+Note: 
+
+Do not use Microsoft Windows control elements for program termination
+(e.g. the upper right control button [x] of the program window, or ALT+F4,
+or CTRL+ALT+DEL) as this will force the WE2110 panel program to abort in an 
+uncontrolled way; this abort will leave the WE2110 (which is actually connected)
+with unwanted settings (e.g. COF8 rather than COF3, and/or others) !
+
+______________________________________________________________________________
+
+  2.  		SELECT WE 2110
+______________________________________________________________________________
+
+
+This function page allows you to set and to check the connections between the 
+PC (COM port) and the WE2110 units using the serial interface.
+
+Steps required after program start:
+
+- select COM-Port of PC,  {Mandatory!}      (software range: COM1, ..., COM16),  
+- select baud rate                           (factory default in WE2110 = 9600 bd),
+- select parity bits                        (factory default in WE2110 = none),
+- select data bits                          (factory default in WE2110 = 8 Bit),
+- select address of  WE2110 to be connected,
+- start  BUSSCAN or SELECT with the WE2110 panel program.
+
+Note: correct selection of the COM port is mandatory! 
+
+ When it is started up, the WE2110 panel program tries to retrieve the communication
+ parameters from its last run (from the WE2110.ini file). 
+ If no ini-file is found it uses the program defaults. 
+   
+ The BUSSCAN function checks which WE2110 responds on the bus by trying all the 
+ permissible  baud rate/parity bits/data bits combinations. It keeps within the panel program
+ those parameters for which communication could be established.
+
+
+All WE2110 units responding on the bus will automatically be switched to the nominal
+baud rate in order to guarantee communication. All responding WE's are shown after the
+scan. Conflicts on the bus may be caused by problems with duplicate addresses, with
+the serial interface or with cabling.	
+ 
+If the manually selected WE does not respond, the panel program selects the WE with the
+highest address found.
+
+If the selected WE responds, then all parameters from this WE are read and shown in 
+the parameter displays.
+
+If the address and serial interface parameters (baud rate, parity and number of data bits)
+of a WE are known, it can be selected directly (without BusScan) by clicking the
+corresponding address field on the select page. 
+
+
+For the display of measurements, the panel program switches the connected WE 
+to the output format COF8. The output format previously found in the WE will 
+be saved internally in the panel program and restored into the WE when the WE2110
+panel program is terminated normally (i.e. with the F10 key or via the FILE -> EXIT
+menu.
+
+A new address can be permanently assigned to the selected WE via input NEW WE-ADR.
+Provided a BUSSCAN has already been run, the WE2110 panel program checks for potential 
+address conflicts.
+
+Note:
+
+If a non-zero full password has been set for a WE2210, then a message window pops up
+after power on of the WE to request input of this password. All the buttons of the panel
+program which affect changes relevant to WE trade remain inactive as long as this
+password has not been entered correctly. 
+
+  
+ 
+______________________________________________________________________________
+
+3.  (Measurement)
+______________________________________________________________________________
+
+ When this function is activated, measurements are read from the WE at low speed
+ (interval time: 100 ms) and shown in the measurement display on this page.
+
+ The display shows also the address of the selected WE, its identifier string, 
+ the status ("gross/net"), maximum, minimum and the maximum - minimum difference, 
+ for convenience. 
+ In the event of an overflow, this is also signaled by 'OV' in the measurements display.
+
+My clicking on the "CLR_MIN_MAX" button, minimum and maximum are reset to the value
+actually displayed.
+
+
+Moreover, there are three buttons as on the WE2110, but with restricted 
+functionality compared to the WE hardware. 
+
+
+"ZERO"      :  	This button is used to perform a zero setting on the scale display
+		if the clear scale has drifted away from a true zero reading.
+		The zero setting is stored by the WE2110 in permanent memory, 
+		and is re-used when next powered up.
+
+		Activating this "ZERO" button corresponds to the CDL command 
+         		(see REFERENCE MANUAL, 'CDL  SET ZERO' chapter).  
+
+		Note: the permissible range for the zero setting is restricted and can be
+		adapted with "Zero setting (ZST)"   (see "Parameters" page and 
+		REFERENCE MANUAL, 'ZST  ZERO SETTINGS' chapter ).
+				
+"GROSS/NET" :  With this button, the measurement display can be switched between
+		gross and net mode,  provided a tare value has previously been set. 
+
+
+"TARE"      :	This button allows you to set the display to zero by using the actual
+		measurement value as a tare value. Activating this button corresponds
+		to executing the TAR command (see REFERENCE MANUAL,
+chapter 'TAR  TARE').
+		The display shows the status "NET". All displayed measurements are
+		reduced by the TARE value.    
+		Note: when in trade mode the TARE function works only as long
+		as the gross weight is positive. When in industrial mode, negative 
+		Tare values are also possible and a tare value can be
+		entered manually (see "Tare value" on "Parameters" page).  
+
+The "ADC" selection window below the graphic in the middle of the "Measurement" page
+allows you to adjust the filter characteristics, i.e. the number of consecutive 
+measurements for sliding mean value computation. The values shown correspond to
+the choices for the first parameter of the ASF command
+(see REFERENCE MANUAL, 'ASF  SET FILTERING' chapter).
+
+The graphic also signals the activities of output 1 to output 4: the boxes on the
+right show a check sign when the corresponding output channel is activated.  
+
+See also page "I/O Tests "!
+
+
+______________________________________________________________________________
+
+4.  (Parameters)
+______________________________________________________________________________
+
+ This page shows all general parameters, the value of the WE internal clock
+ (at last read out),  and the maintenance date of the selected WE unit. 
+
+ Changes of any general parameter only take effect when being stored in the
+ permanent memory of the selected WE by activating the button "Write Gen. Settings".
+ Note: this function increments the calibration counter!
+
+ (For a detailed description of the parameters, see the Reference Manual !)
+
+ With the "Read Settings" button, parameters can be read again from the selected WE.
+ (This may be helpful when restoring parameter fields that have been edited but not
+ written to the WE!)
+
+
+All the parameters of a selected WE can be easily printed ( overview on one page )
+using the main menu item  PRINT -> Print all Parameters.
+
+All parameters relevant for setup of a selected WE can also be written to a file
+(of type *.par)  using the main menu item  " FILE -> Read all Parameters ". 
+
+Similarly, all parameters relevant for setup of a selected WE can be read
+from a file and stored into a selected WE using the main menu item  
+" FILE -> Write parameters from a file *.par into a selected WE2110 ". 
+ 
+Notes: 
+-  These two functions allow setup parameters to be copied from one WE2110 to 
+   another. Hence, a detailed parameter setup needs only be done once, if several
+   similarly configured WE2110s are required.  
+-  Writing setup parameters into a WE causes its calibration counter to increment!
+-  The weighing characteristics (linearization) are not affected by these operations!
+
+Here an overview of the parameters which are grouped as 'General parameters'
+( for more details see the WE2110 Reference Manual ):
+
+
+"Filter setting":   	This combo box allows you to set the filter characteristics,
+                    	i.e. number of consecutive measurements for sliding averaging
+                        in the WE2110. (the values which can be selected correspond to
+			the first parameter for the ASF command).
+
+"Anti Jitter Filter":	With this combo box, you can set the anti-jitter filter ( 'none',
+			'fine' and 'coarse';  second parameter of ASF command).
+
+"Output Gross/Net":	This combo box allows switching between "gross" and "net", 
+			assuming that a tare value has previously been defined.
+
+"Engineering unit":	The engineering units to be displayed can be selected here
+			( 'none', 'g', 'kg', 'lb' and 't').
+
+"Tare Value":       	This edit window allows manual input of a tare value
+			(between zero and fullscale) using the internal command TAV.
+
+"Motion Detection":	This combo box allows selection of criteria for the stability of 
+			the measurements (using the internal command MTD).
+
+"Lock Zero Button",
+"Lock Tare Button",
+"Lock Gross/Net Button",
+"Lock Print Button":	Here the behavior of the WE2110 front panel buttons
+			can be defined (using the internal command LBT).
+
+"Zero Settings (ZST)":	The four combo boxes (from left to right) allow you to set
+			options for the zero range (from left to right, the parameters
+			correspond to parameters 1 to 4 of command ZST:
+
+			1:	zero on start up,
+			2:	zero tracking,
+			3:	zero setting range,
+			4:	zero dead band.
+
+
+The group "WE2110 Internal Clock" shows the time and date of the internal clock at last
+read out (i.e. when doing a 'Select' or pressing the 'Read all Parameter settings' button
+or double-clicking on either the time or date field of this display group).
+In order to set or to correct the internal clock, double-click on either the time or the 
+date field, confirm your intention at the message window which pops up, edit the correct
+time and/or date as required and then press the button "Set internal clock".
+A permanent message label will then indicate the time of the update. 
+
+The group "Next Maintenance Date" allows you to switch the monitoring option for
+maintenance on and off (see REFERENCE MANUAL, Chapters 'Maintenance Date' and
+'QAF DATE FOR MAINTENANCE').
+
+Note: 	the last maintenance date which was set in the selected WE2110 will be displayed
+even if the maintenance option has been switched off. 
+
+Pressing the 'Read all Parameter settings' button causes all the displayed
+parameters on this page to be updated. 
+
+
+______________________________________________________________________________
+
+5.   (Serial setup)
+______________________________________________________________________________
+
+"Serial Communication": in this group, certain parameters can be defined for 
+communication with the selected WE2110:
+
+-  Combo box "Bus Termination":	Switch terminating resistors (ON) or (OFF)
+                                (see REFERENCE MANUAL,  parameter 5 of command BDR);
+
+-  Combo box "Output Format":	Set output format for answer to command 'MSV?'
+				(see REFERENCE MANUAL, parameters of command COF);
+
+-  the window on the right of "Output Format") explains the selected output format.
+
+
+"Printer Setup (Serial 2)":	this allows you to set the parameters for printout:
+
+
+"Printer Settings":	for defining serial 2/printer parameters 1,2,4,5,6 of
+			command PRS (see REFERENCE MANUAL, 
+			chapter 'PRS PRINTER\SERIAL 2 SETTINGS');
+
+Combo boxes 1, 2 and 3 (from left to right):
+
+1: Function of serial 2:	'OFF', AUTO LOW', 'PRINT', 'SINGLE',
+2: Printer function:	'Single line', 'Double line', 'Ticket', 'Auto Single',
+			'Auto Double', 'Auto Ticket', 'Total', 'Auto Total',
+3: Source for print out:	'DISPLAY', 'GROSS', 'NET', 'TOTAL'.
+
+
+"Columns/Rows":	left combo box:	 number of empty columns in printed header (0,...,20),
+right combo box: number of empty rows in printed header (0,...,10).
+
+
+"Printer Strings 1/2":	window for editing text input for row 1 and row 2 of printed
+			header (see REFERENCE MANUAL, command PST).
+
+"Auto Output String":	window for editing text input (up to 50 characters) for
+  			customized automatic output string
+			(see REFERENCE MANUAL, command AFT).
+			Note: this format will be used when AUTO.Low or AUTO.High 
+			and CUSTOM are selected with the PRS command!
+
+"Customized Printout":	window for editing text input (up to 250 characters) for
+  			customized printout (see REFERENCE MANUAL, command PFT).
+
+
+______________________________________________________________________________
+
+6.   (Adjustment)
+______________________________________________________________________________
+
+This control page covers the functions for scale adjustment
+(for details see REFERENCE MANUAL, chapters on WMD, IAD, ICR, CWT, LDW, LWT):
+
+The group 'Legal for Trade' shows the actual value of the calibration counter 
+for the selected WE2110.
+
+The group '1. Weighing Mode' contains:
+
+1.	combo box for selecting the weighing mode (parameter 1 of command WMD)
+	which allows you to select between 'one range', 'dual range', 'dual interval'
+	and 'mV/V calibration';
+2.	combo box to select between 'industrial' and 'legal for trade' mode 
+	(parameter 2 of command WMD);
+
+3.	combo box to select the measuring rate [in Hz] (parameter of command ICR).
+
+Depending on the range parameter, in effect there appears to be one sub-group
+"Indication Range", or two sub-groups "Indication Range 1" and  "Indication Range2";
+each of these subgroups allows you to set up parameters for the command IAD:
+
+-	nominal load (parameter 2 of command IAD);
+-	position of decimal point (parameter 3 of command IAD);
+-	resolution of nominal load (parameter 4 of command IAD);
+-	switch on/off of 10 times the resolution (parameter 5 of command IAD);
+
+Important:	All settings in this 'Weighing Mode' group are basic scale parameters
+and should be established before the unit is calibrated.
+
+Changes to any parameter of this group only become effective when the
+button "Write settings" is activated.
+
+Note:  
+
+Every activation of the "Write settings" button will increment the calibration counter! 
+
+Group '2. Calibration'  is designed for calibration of a scale. Depending on the
+weighing mode selected, this can be done with a calibration weight or directly in mV/V.
+
+
+Calibration with a reference weight requires the following steps:
+
+1.	define Weighing mode (see above combo box 1),
+2.	define Indication Range,
+3.	define Measuring Rate,
+4.	store weighing mode parameters into WE2110 using "Write Settings" button, 
+5.	define the calibration weight,
+6.	ensure that no load is on the scale (dead load), then press button "Zero (LDW)",
+7.	put calibration weight on the scale and press button "Span (LWT)".
+
+Calibration directly in mV/V:
+
+1.	define Weighing mode 'mV/V calibration' (see above combo box 1),
+2.	store weighing mode parameter into WE2110 using  "Write Settings" button, 
+3.	ensure that no load is on the scale (dead load), then take the mV/V-value
+	from the measurement display and enter it into the field 'LDW in mV/V',
+4.	put the calibration weight on the scale, then take the mV/V-value
+	from the measurement display and enter it into the field 'LWT in mV/V',
+5.	press the button "Set LDW,LWT" in order to activate the new calibration
+	in the WE2110.
+
+______________________________________________________________________________
+
+7.   (I/O control)
+______________________________________________________________________________
+
+Here the Setpoints-Limit Switches can be defined (for details see REFERENCE MANUAL, 
+chapters 'Setpoints-Limit Switches'  and 'LIV'  ).
+
+For each of the four limit switches (Output 1 to Output 4), there is a group for
+setting the 10 related parameters
+(for details see REFERENCE MANUAL, chapter 'LIV?x  Settings for limit switch x'). 
+
+Moreover, functions can be assigned independently to each of the four input channels
+(Input 1 to Input 4).
+
+With the "Write Settings" button, the parameters selected with the panel program
+can be written into the selected WE2110;
+The "Read Settings" button reads out the actual parameters from the selected WE2110
+and displays them in the program panel.
+
+
+______________________________________________________________________________
+
+8.  (Linearization)
+______________________________________________________________________________
+
+With this function, the linearity characteristics of the selected WE2110 can be
+adjusted (for details see REFERENCE MANUAL, chapter 'Using Linearization').
+The scale can be modified on up to five different points. 
+
+Important: Linearization changes the entire scale sensitivity except the zero point and 
+the calibration point. Therefore please double-check the scale in critical load ranges. 
+
+Note:	Linearization is not possible with direct mV/V calibration!
+
+When this control page is selected, the actual measurements are displayed for convenience.
+
+There is a group box for each of the linearization points containing an edit window 
+for input of a new reference weight for this point, a write button for implementing
+this value and a check box indicating whether or not linearization is active for this
+point. 
+
+To set a linearization point, perform the following steps:
+
+-	put an appropriate known reference weight on the scale,
+-	check the displayed weight and enter the value of the known true weight manually,
+ 	in the edit input window (same format as in display),
+-	press the associated write button to implement this linearization point,
+-	check whether the displayed measurement changes accordingly.
+
+If a linearization point is active, the corresponding LIC check box is activated and 
+has 'checked' status, the write button and edit input are deactivated. 
+
+To delete a linearization point:
+
+-	click the associated check box,
+-	confirm 'JA' (yes)  in the message window which pops up.
+
+(The message is to prevent unintentional deletion of a linearization point!) 
+
+
+______________________________________________________________________________
+
+9.     (Display)
+______________________________________________________________________________
+
+Here the contents of text files can be displayed and printed.
+This control page will also be used for display of help files for this WE2110
+panel program. Switching to another control page automatically closes the
+presented help text display.
+
+______________________________________________________________________________
+
+10.   (Commander)
+______________________________________________________________________________
+
+The Commander gives you the option to issue commands directly to a connected 
+WE2110 and to see the responses (like DOS line commanding).
+
+Since this implies certain risks, it should only be used by persons familiar
+with the WE2110 instruction set (see REFERENCE MANUAL, 'COMMAND SUMMARY' chapter,
+and the detailed command descriptions referred to in this summary).
+
+Before using the commander you should select a WE2110 or press the button
+"INIT COM" on the commander control page.
+
+Before starting command editing, place the mouse cursor in the commander edit window
+and press the left-hand mouse button to position the line prompt.   
+
+Sending a command and seeing the result:
+
+- type the command key word and parameters (as far as necessary) in the required
+  format,
+- press the "Return/Enter" key on the PC keyboard,
+- see the response of the WE in the subsequent line(s).
+
+By means of the Up and Down keys on the PC keyboard, the user can move through
+previously issued commands and send them again (as they were or edited as necessary).
+
+When started, the Commander works with the output format COFxx in force.
+(When you exit the Commander, output format COF8 is re-established
+for the selected WE2110. ) 
+
+If the connected WE2110 does not respond, check the following points:
+
+-	is the WE connected to the correct COM port ?
+-	is the power for the WE switched on ?
+-	is serial interface mode set up correctly
+	(RS232 or RS485 with converter) ?
+-	has the correct COM port been selected in the WE2110 panel program ? 
+-	is the correct baud rate selected in the WE2110 Panel program ? 
+-	is the correct parity M port selected in the WE2110 panel program ? 
+-	has the WE2110 been selected (-> SELECT-command Sxx ) ? 
+
+When trying to read out measurements with the MSV? command, consider the following:
+
+- the display of measurements corresponds to the output format in force in the WE;
+  the output format should be checked before issuing the 'MSV?' command with
+  the 'COF?' command and changed with the COF command if necessary.	
+ 
+- commands of type 'MSV?i'  (i>0)  are not supported; they are translated into 'MSV?'
+  and will only provide one output value.
+
+Note: 
+When the Commander is started without a preceding BUSSCAN, a 'COF?' command
+should be sent and the desired output format established with the appropriate
+COFxx command before any 'MSV?' command is used.
+
+When a WE address has been changed, it is advisable to do a BUSSCAN  after exiting
+the Commander.
+
+The times given for command execution in the status bar are only raw values
+for orientation, as these are dependent on the PC and WINDOWS version and its
+activities.
+ 
+
+
+______________________________________________________________________________
+
+11.  	(I/O Test)
+______________________________________________________________________________
+
+There are four groups - one for each output channel - which can be activated 
+independently (enable/disable testing) . 
+
+When enabling (click on the "Enable Output x Test" button), the
+corresponding output channel can be activated or stopped by clicking (position 
+mouse cursor on the little control box and click with the left-hand mouse button).
+"Disable Output n Test" automatically stops the corresponding output channel n.  
+
+While the page "I/O-Test" is active, all input channels (input1 to input 4) are 
+interrogated by means of the POR command at regular intervals (every second) and
+their state is updated in the corresponding input check boxes
+(see REFERENCE MANUAL, chapter 'POR SET DIGITAL OUTPUTS').
+
+______________________________________________________________________________
+
+ 12.   (Main menu items)
+______________________________________________________________________________
+
+The main menu (left side top border of the  W2110 panel program) offers the 
+following functions:
+
+main menu item 'File':
+______________________
+
+-     " Read WE2110 parameters and store into a file  *.par " :
+
+      reads all parameters from  the selected WE2110 which are relevant for its 
+      setup and stores them into  a file of type  '*.par'.
+
+-     " Write parameters from a file *.par into a selected WE2110 " :
+
+      reads from a file of type '*.par' all the relevant setup parameters and
+      stores them in the selected WE2110.
+
+
+Note:	these two functions allow setup parameters to be copied from one WE2110
+to another. Hence, a detailed parameter setup needs only be done once, if several
+similarly configured WE2110s are required.  Writing setup parameters into a WE 
+causes its calibration counter to increment!
+
+-     "Exit     F10" :   proper termination of the WE2110 panel program.
+
+
+main menu item 'Print':
+_______________________
+
+
+-     " Print all parameters ":
+
+      All parameters of the selected W2110 will be printed (normally on one A4 page
+      if the printer is configured accordingly).
+
+-     " Setup Printer " :
+
+      Dialog window for printer configuration of the PC where the WE2110 panel
+      program is running.
+
+
+
+main menu item 'Help':
+______________________
+
+-     " Introduction " :
+
+      When activated, the entire help text will be shown on the "Display" page 
+      of the WE2110 panel program.
+
+-     " Function        F1 " :
+
+      Press the F1 key on the PC keyboard or activate the sub-menu  item
+      "Function" to show the help text related to the control page presently active 
+      on the "Display" page of the WE2110 panel program.
+
+ 
+main menu item 'About':
+
+      shows the version number of the running WE2110 panel program in the
+      status bar at the bottom of the program window.
+_____________________________________________________________________________
+
+{ End of Help text. Version:  P54C, 05.08.2002 }

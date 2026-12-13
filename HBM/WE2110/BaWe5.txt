@@ -1,0 +1,19 @@
+______________________________________________________________________________
+
+7.   (I/O control)
+______________________________________________________________________________
+
+Here the Setpoints-Limit Switches can be defined (for details see REFERENCE MANUAL, 
+chapters 'Setpoints-Limit Switches'  and 'LIV'  ).
+
+For each of the four limit switches (Output 1 to Output 4), there is a group for
+setting the 10 related parameters
+(for details see REFERENCE MANUAL, chapter 'LIV?x  Settings for limit switch x'). 
+
+Moreover, functions can be assigned independently to each of the four input channels
+(Input 1 to Input 4).
+
+With the "Write Settings" button, the parameters selected with the panel program
+can be written into the selected WE2110;
+The "Read Settings" button reads out the actual parameters from the selected WE2110
+and displays them in the program panel.

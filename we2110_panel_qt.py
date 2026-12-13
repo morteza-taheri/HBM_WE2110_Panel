@@ -10,7 +10,7 @@ ground as the original 2002 "WE2110_Panel" software:
   * Adjustment    - weighing mode, indication ranges, calibration (LDW / LWT)
   * I/O Control   - four limit switches (LIV) and four remote inputs (RBT)
   * Linearisation - five linearisation points (LIC)
-  * Commander     - file viewer, command console, I/O test
+  * Commands      - file viewer, command console, I/O test
   * Backup        - read all parameters, save / restore *.json, *.txt, *.par
   * Diagnostics   - raw monitor, port list, loopback
 
@@ -30,7 +30,7 @@ import sys
 import threading
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QFont, QKeySequence, QTextDocument
+from PySide6.QtGui import QAction, QFont, QIcon, QKeySequence, QTextDocument
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog, QFrame,
     QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
@@ -114,6 +114,37 @@ def data_dir():
     return d
 
 
+def icon_path():
+    """The original WE2110 application icon.
+
+    Taken from HBM/WE2110/We2110.ico and re-packed as assets/we2110.ico with
+    the additional sizes Windows asks for. When frozen, PyInstaller unpacks the
+    icon into the temporary bundle directory (_MEIPASS).
+    """
+    names = ("we2110.ico",)
+    roots = []
+    if getattr(sys, "frozen", False):
+        roots.append(getattr(sys, "_MEIPASS", ""))
+        roots.append(os.path.dirname(sys.executable))
+    else:
+        here = os.path.dirname(os.path.abspath(__file__))
+        roots.append(os.path.join(here, "assets"))
+        roots.append(here)
+    for root in roots:
+        if not root:
+            continue
+        for name in names:
+            path = os.path.join(root, name)
+            if os.path.exists(path):
+                return path
+    return None
+
+
+def app_icon():
+    path = icon_path()
+    return QIcon(path) if path else QIcon()
+
+
 # ------------------------------------------------------------------ plumbing
 class _Job(threading.Thread):
     """Runs one blocking function off the GUI thread."""
@@ -132,7 +163,7 @@ class _Job(threading.Thread):
 
 
 class _HistoryEdit(QLineEdit):
-    """Command line with Up/Down history, like the original commander."""
+    """Command line with Up/Down history, like the original software."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -195,6 +226,7 @@ class Main(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("%s  %s" % (APP_NAME, APP_VER))
+        self.setWindowIcon(app_icon())
         self.resize(1060, 780)
 
         self.dev = None
@@ -213,7 +245,7 @@ class Main(QMainWindow):
         self.cancel_flag = False
         self.frame_q = queue.Queue()
         self.items = None
-        self.IDX_COMMANDER = 7
+        self.IDX_COMMANDS = 7
 
         self._build_menu()
         self._build_ui()
@@ -280,7 +312,7 @@ class Main(QMainWindow):
         self.tabs.addTab(self.tab_adjust(), "  کالیبراسیون  ")
         self.tabs.addTab(self.tab_io(), "  کنترل I/O  ")
         self.tabs.addTab(self.tab_lin(), "  لینریزاسیون  ")
-        self.tabs.addTab(self.tab_commander(), "  کامندر  ")
+        self.tabs.addTab(self.tab_commands(), "  دستورات  ")
         self.tabs.addTab(self.tab_backup(), "  پشتیبان‌گیری  ")
         self.tabs.addTab(self.tab_diag(), "  عیب‌یابی  ")
         outer.addWidget(self.tabs, 1)
@@ -786,8 +818,8 @@ class Main(QMainWindow):
         lay.addStretch(1)
         return page
 
-    # ------------------------------------------------------- tab: commander
-    def tab_commander(self):
+    # -------------------------------------------------------- tab: commands
+    def tab_commands(self):
         page, lay = _page()
         inner = QTabWidget()
 
@@ -809,7 +841,7 @@ class Main(QMainWindow):
         vl.addWidget(self.viewer, 1)
         inner.addTab(view, "  نمایشگر / فایل  ")
 
-        # ---- commander
+        # ---- command console
         cons = QWidget()
         cl = QVBoxLayout(cons)
         cl.setContentsMargins(8, 8, 8, 8)
@@ -1668,7 +1700,7 @@ class Main(QMainWindow):
             self.lic_edit[n].clear()
             self.lic_raw[n].setText("(0)")
 
-    # ----------------------------------------------------------- commander
+    # ------------------------------------------------------------ commands
     def init_com(self):
         if not self.dev:
             self.toggle_connect()
@@ -1711,7 +1743,7 @@ class Main(QMainWindow):
     def on_help_toggle(self, checked):
         if checked:
             self.viewer.setPlainText(CMD_HELP)
-            self.tabs.setCurrentIndex(self.IDX_COMMANDER)
+            self.tabs.setCurrentIndex(self.IDX_COMMANDS)
 
     def open_text_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -2180,7 +2212,7 @@ class Main(QMainWindow):
     # ------------------------------------------------------------ dialogs
     def show_help(self):
         self.viewer.setPlainText(CMD_HELP)
-        self.tabs.setCurrentIndex(self.IDX_COMMANDER)
+        self.tabs.setCurrentIndex(self.IDX_COMMANDS)
         self.say("راهنمای دستورها در تب «نمایشگر / فایل» نمایش داده شد.")
 
     def show_about(self):
@@ -2277,6 +2309,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VER)
+    app.setWindowIcon(app_icon())
     win = Main()
     win.show()
     sys.exit(app.exec())

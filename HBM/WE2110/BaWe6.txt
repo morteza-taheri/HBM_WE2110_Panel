@@ -1,0 +1,38 @@
+______________________________________________________________________________
+
+8.  (Linearization)
+______________________________________________________________________________
+
+With this function, the linearity characteristics of the selected WE2110 can be
+adjusted (for details see REFERENCE MANUAL, chapter 'Using Linearization').
+The scale can be modified on up to five different points. 
+
+Important: Linearization changes the entire scale sensitivity except the zero point and 
+the calibration point. Therefore please double-check the scale in critical load ranges. 
+
+Note:	Linearization is not possible with direct mV/V calibration!
+
+When this control page is selected, the actual measurements are displayed for convenience.
+
+There is a group box for each of the linearization points containing an edit window 
+for input of a new reference weight for this point, a write button for implementing
+this value and a check box indicating whether or not linearization is active for this
+point. 
+
+To set a linearization point, perform the following steps:
+
+-	put an appropriate known reference weight on the scale,
+-	check the displayed weight and enter the value of the known true weight manually,
+ 	in the edit input window (same format as in display),
+-	press the associated write button to implement this linearization point,
+-	check whether the displayed measurement changes accordingly.
+
+If a linearization point is active, the corresponding LIC check box is activated and 
+has 'checked' status, the write button and edit input are deactivated. 
+
+To delete a linearization point:
+
+-	click the associated check box,
+-	confirm 'JA' (yes)  in the message window which pops up.
+
+(The message is to prevent unintentional deletion of a linearization point!) 

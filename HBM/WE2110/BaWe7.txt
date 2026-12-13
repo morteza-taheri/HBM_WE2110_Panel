@@ -1,0 +1,9 @@
+______________________________________________________________________________
+
+9.     (Display)
+______________________________________________________________________________
+
+Here the contents of text files can be displayed and printed.
+This control page will also be used for display of help files for this WE2110
+panel program. Switching to another control page automatically closes the
+presented help text display.

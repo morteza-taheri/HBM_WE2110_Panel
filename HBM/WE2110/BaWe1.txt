@@ -1,0 +1,58 @@
+______________________________________________________________________________
+
+3.  (Measurement)
+______________________________________________________________________________
+
+ When this function is activated, measurements are read from the WE at low speed
+ (interval time: 100 ms) and shown in the measurement display on this page.
+
+ The display shows also the address of the selected WE, its identifier string, 
+ the status ("gross/net"), maximum, minimum and the maximum - minimum difference, 
+ for convenience. 
+ In the event of an overflow, this is also signaled by 'OV' in the measurements display.
+
+My clicking on the "CLR_MIN_MAX" button, minimum and maximum are reset to the value
+actually displayed.
+
+
+Moreover, there are three buttons as on the WE2110, but with restricted 
+functionality compared to the WE hardware. 
+
+
+"ZERO"      :  	This button is used to perform a zero setting on the scale display
+		if the clear scale has drifted away from a true zero reading.
+		The zero setting is stored by the WE2110 in permanent memory, 
+		and is re-used when next powered up.
+
+		Activating this "ZERO" button corresponds to the CDL command 
+         		(see REFERENCE MANUAL, 'CDL  SET ZERO' chapter).  
+
+		Note: the permissible range for the zero setting is restricted and can be
+		adapted with "Zero setting (ZST)"   (see "Parameters" page and 
+		REFERENCE MANUAL, 'ZST  ZERO SETTINGS' chapter ).
+				
+"GROSS/NET" :  With this button, the measurement display can be switched between
+		gross and net mode,  provided a tare value has previously been set. 
+
+
+"TARE"      :	This button allows you to set the display to zero by using the actual
+		measurement value as a tare value. Activating this button corresponds
+		to executing the TAR command (see REFERENCE MANUAL,
+chapter 'TAR  TARE').
+		The display shows the status "NET". All displayed measurements are
+		reduced by the TARE value.    
+		Note: when in trade mode the TARE function works only as long
+		as the gross weight is positive. When in industrial mode, negative 
+		Tare values are also possible and a tare value can be
+		entered manually (see "Tare value" on "Parameters" page).  
+
+The "ADC" selection window below the graphic in the middle of the "Measurement" page
+allows you to adjust the filter characteristics, i.e. the number of consecutive 
+measurements for sliding mean value computation. The values shown correspond to
+the choices for the first parameter of the ASF command
+(see REFERENCE MANUAL, 'ASF  SET FILTERING' chapter).
+
+The graphic also signals the activities of output 1 to output 4: the boxes on the
+right show a check sign when the corresponding output channel is activated.  
+
+See also page "I/O Tests "!

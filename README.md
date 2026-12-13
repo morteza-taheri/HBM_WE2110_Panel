@@ -54,9 +54,9 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 |---|---|
 | ![I/O](docs/screenshots/06-io-control.png) | ![Linearisation](docs/screenshots/07-linearisation.png) |
 
-| کامندر | پشتیبان‌گیری |
+| دستورات | پشتیبان‌گیری |
 |---|---|
-| ![Commander](docs/screenshots/08-commander.png) | ![Backup](docs/screenshots/09-backup.png) |
+| ![Commands](docs/screenshots/08-commands.png) | ![Backup](docs/screenshots/09-backup.png) |
 
 ### امکانات
 
@@ -69,7 +69,7 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 | **کالیبراسیون** | شمارندهٔ تجاری (`TDD`)، حالت توزین و حالت قانونی (`WMD`)، نرخ اندازه‌گیری (`ICR`)، رنج ۱ و ۲ (`IAD`)، وزنهٔ کالیبراسیون (`CWT`)، `Zero (LDW)`، `Span (LWT)`، نمایش `LDW`/`LWT` بر حسب mV/V |
 | **کنترل I/O** | چهار ست‌پوینت با ۹ پارامتر (`LIV 1…4`): Active, Source, Direction, Target, Preflight, Hysteresis, Logic, Lock, Alarm — و چهار ورودی ریموت (`RBT 1…4`) |
 | **لینریزاسیون** | پنج نقطهٔ `LIC 1…5` با دکمهٔ نوشتن و تیک فعال/غیرفعال کردن نقطه |
-| **کامندر** | نمایشگر فایل، کنسول دستور با تاریخچه (کلیدهای بالا/پایین)، `Init COM`، راهنمای دستورها، تست I/O |
+| **دستورات** | نمایشگر فایل، کنسول دستور با تاریخچه (کلیدهای بالا/پایین)، `Init COM`، راهنمای دستورها، تست I/O |
 | **پشتیبان‌گیری** | خواندن همهٔ پارامترها، ذخیره/بازکردن `JSON` و `TXT`، ذخیره و بازگردانی `PAR`، نوشتن روی دستگاه |
 | **عیب‌یابی** | فهرست پورت‌ها، نمایش داده خام، تست حلقه |
 
@@ -78,6 +78,22 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 - **تشخیص خودکار تم تاریک/روشن ویندوز** به‌همراه انتخاب دستی (خودکار / روشن / تاریک)
 - منوی **فایل** با خواندن/نوشتن فایل `*.par` و منوی **چاپ** برای چاپ همهٔ پارامترها
 - بدون نیاز به .NET — یک فایل EXE مستقل
+- **آیکون اصلی HBM** (`assets/we2110.ico`) که از `HBM/WE2110/We2110.ico` گرفته شده و برای اندازه‌های مختلف ویندوز بازبسته شده است
+
+### فایل‌های موجود در مخزن
+
+| مسیر | توضیح |
+|---|---|
+| `we2110_*.py` | سورس کامل برنامه (پروتکل، فرمها، تم، رابط کاربری) |
+| `WE2110-Panel.spec` | تنظیمات ساخت فایل اجرایی (شامل آیکون) |
+| `assets/we2110.ico` | آیکون اصلی نرم افزار HBM |
+| `HBM/WE2110/` | نرم افزار اصلی ۲۰۰۲، فایلهای راهنما و فایل `WE2110.par` (مرجع) |
+| `HBM/Screenshots/` | ۱۳ تصویر از نرم افزار اصلی (مرجع) |
+| `HBM/commands.txt` | خلاصه دستورهای HBM |
+| `docs/PROTOCOL.md` | نتایج بررسی پروتکل روی دستگاه واقعی |
+| `docs/screenshots/` | تصاویر برنامهٔ حاضر |
+
+> فایل‌های داخل `HBM/` متعلق به HBM هستند و صرفاً به عنوان مرجع ساخت و سازگاری نگهداری می‌شوند.
 
 ### نصب و اجرا
 
@@ -181,12 +197,30 @@ Ten pages mirroring the original software:
 | **Adjustment** | Trade counter (`TDD`), weighing mode (`WMD`), measuring rate (`ICR`), ranges 1 and 2 (`IAD`), calibration weight (`CWT`), `Zero (LDW)`, `Span (LWT)` |
 | **I/O Control** | Four setpoints with nine parameters each (`LIV 1…4`) and four remote inputs (`RBT 1…4`) |
 | **Linearisation** | Five `LIC 1…5` points with write and enable/disable |
-| **Commander** | File viewer, command console with history, `Init COM`, command reference, I/O test |
+| **Commands** | File viewer, command console with history, `Init COM`, command reference, I/O test |
 | **Backup** | Read all parameters, save/load `JSON` and `TXT`, save and restore `PAR`, write back to the unit |
 | **Diagnostics** | Port list, raw monitor, loopback |
 
 Plus automatic Windows dark/light theme detection with a manual override, a
 `File` menu that reads and writes the original `*.par` format, and a `Print` menu.
+The executable uses the original HBM icon (`assets/we2110.ico`, derived from
+`HBM/WE2110/We2110.ico`).
+
+### What is in this repository
+
+| Path | Contents |
+|---|---|
+| `we2110_*.py` | Complete source (protocol layer, form widgets, theme, UI) |
+| `WE2110-Panel.spec` | PyInstaller build configuration, including the icon |
+| `assets/we2110.ico` | Original HBM application icon |
+| `HBM/WE2110/` | Original 2002 software, help texts and `WE2110.par` (reference) |
+| `HBM/Screenshots/` | 13 screenshots of the original software (reference) |
+| `HBM/commands.txt` | HBM command summary |
+| `docs/PROTOCOL.md` | Protocol findings measured on a real indicator |
+| `docs/screenshots/` | Screenshots of this application |
+
+> The files under `HBM/` belong to HBM and are kept only as a compatibility and
+> interoperability reference.
 
 ### Quick start
 

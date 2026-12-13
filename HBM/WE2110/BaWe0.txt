@@ -1,0 +1,62 @@
+______________________________________________________________________________
+
+  2.  		SELECT WE 2110
+______________________________________________________________________________
+
+
+This function page allows you to set and to check the connections between the 
+PC (COM port) and the WE2110 units using the serial interface.
+
+Steps required after program start:
+
+- select COM-Port of PC,  {Mandatory!}      (software range: COM1, ..., COM16),  
+- select baud rate                           (factory default in WE2110 = 9600 bd),
+- select parity bits                        (factory default in WE2110 = none),
+- select data bits                          (factory default in WE2110 = 8 Bit),
+- select address of  WE2110 to be connected,
+- start  BUSSCAN or SELECT with the WE2110 panel program.
+
+Note: correct selection of the COM port is mandatory! 
+
+ When it is started up, the WE2110 panel program tries to retrieve the communication
+ parameters from its last run (from the WE2110.ini file). 
+ If no ini-file is found it uses the program defaults. 
+   
+ The BUSSCAN function checks which WE2110 responds on the bus by trying all the 
+ permissible  baud rate/parity bits/data bits combinations. It keeps within the panel program
+ those parameters for which communication could be established.
+
+
+All WE2110 units responding on the bus will automatically be switched to the nominal
+baud rate in order to guarantee communication. All responding WE's are shown after the
+scan. Conflicts on the bus may be caused by problems with duplicate addresses, with
+the serial interface or with cabling.	
+ 
+If the manually selected WE does not respond, the panel program selects the WE with the
+highest address found.
+
+If the selected WE responds, then all parameters from this WE are read and shown in 
+the parameter displays.
+
+If the address and serial interface parameters (baud rate, parity and number of data bits)
+of a WE are known, it can be selected directly (without BusScan) by clicking the
+corresponding address field on the select page. 
+
+
+For the display of measurements, the panel program switches the connected WE 
+to the output format COF8. The output format previously found in the WE will 
+be saved internally in the panel program and restored into the WE when the WE2110
+panel program is terminated normally (i.e. with the F10 key or via the FILE -> EXIT
+menu.
+
+A new address can be permanently assigned to the selected WE via input NEW WE-ADR.
+Provided a BUSSCAN has already been run, the WE2110 panel program checks for potential 
+address conflicts.
+
+Note:
+
+If a non-zero full password has been set for a WE2210, then a message window pops up
+after power on of the WE to request input of this password. All the buttons of the panel
+program which affect changes relevant to WE trade remain inactive as long as this
+password has not been entered correctly. 
+
