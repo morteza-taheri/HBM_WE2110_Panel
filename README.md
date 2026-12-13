@@ -279,3 +279,9 @@ asks for confirmation before any trade-relevant write.
 ### License
 
 MIT — see [LICENSE](LICENSE).
+
+
+**Persistence:** after changing parameters, use the dedicated **Save TDD1**
+button to commit settings to non-volatile memory. TDD1 does not reset the trade
+counter. The application never sends TDD0. If Full access is password-locked,
+use the masked six-digit DPF field to unlock; the password is not saved.
