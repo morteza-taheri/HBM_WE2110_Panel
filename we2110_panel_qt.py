@@ -44,7 +44,7 @@ import we2110_forms as forms
 import we2110_theme as theme
 
 APP_NAME = "WE2110 Panel"
-APP_VER = "3.0"
+APP_VER = "3.1.0"
 APP_AUTHOR = "مرتضی طاهری"
 
 THEME_CHOICES = [("خودکار (ویندوز)", "auto"), ("روشن", "light"), ("تاریک", "dark")]
@@ -230,6 +230,7 @@ class Main(QMainWindow):
         self.resize(1060, 780)
 
         self.dev = None
+        self._pending_error = None
         self.poller = None
         self.weight = None
         self.wmin = None
@@ -1042,6 +1043,14 @@ class Main(QMainWindow):
         if got:
             self._refresh_weight_labels()
 
+        if self._pending_error:
+            error = self._pending_error
+            self._pending_error = None
+            self.log_line("!!", "serial reader: %s" % error)
+            if self.dev and not self.dev.is_open:
+                self.disconnect_device()
+            self.say("خطای ارتباط سریال: %s" % error)
+
     # ---------------------------------------------------------------- ports
     def refresh_ports(self):
         ports = core.available_ports()
@@ -1498,7 +1507,7 @@ class Main(QMainWindow):
                 return
             parts = forms.split_arg(result)
             if parts and len(parts) >= 5:
-                term = parts[4]
+                term = {"-": "0", "1": "t", "t": "t", "0": "0"}.get(parts[4], parts[4])
                 for i in range(self.cb_term.count()):
                     if self.cb_term.itemData(i) == term:
                         self.cb_term.setCurrentText(self.cb_term.itemText(i))
