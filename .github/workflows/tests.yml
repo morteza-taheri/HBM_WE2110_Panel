@@ -38,3 +38,23 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -c "import runpy; runpy.run_path('tests/gui_smoke.py', run_name='__main__')"
+
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install runtime and packaging dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Build standalone Windows executable
+        run: python -m PyInstaller --noconfirm --clean WE2110-Panel.spec
+      - name: Verify executable output
+        shell: pwsh
+        run: |
+          $exe = "dist/WE2110-Panel.exe"
+          if (!(Test-Path $exe)) { throw "PyInstaller did not produce $exe" }
+          $item = Get-Item $exe
+          if ($item.Length -lt 1000000) { throw "Executable unexpectedly small: $($item.Length) bytes" }
+          Write-Host "Built $exe ($($item.Length) bytes)"
