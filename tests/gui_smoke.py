@@ -218,19 +218,19 @@ finally:
     os.unlink(txt_path)
 
 
-# PAR export/import mapping must preserve all current IAD and LIC reply fields.
+# PAR export/import mapping must preserve four IAD settings and LIC active state.
 with tempfile.NamedTemporaryFile("w", encoding="latin-1", delete=False) as fh:
     fh.write(
         "[IDN]\nWE\"WE2110\",\"SIM-0001\",P54i\n"
         "[IAD1_Load]\n60000\n[IAD1_Point]\n3\n[IAD1_Ziffs]\n5\n"
-        "[IAD1_Res]\n0\n[IAD1_Extra]\n0\n"
+        "[IAD1_Res]\n0\n"
         "[LIC1]\n123.4\n[LIC1_Active]\n1\n[end]\n"
     )
     par_path = fh.name
 try:
     par_items = window._items_from_par(par_path)
     par_map = {item["key"]: item["value"] for item in par_items}
-    assert par_map["IAD1"] == "60000,3,5,0,0"
+    assert par_map["IAD1"] == "60000,3,5,0"
     assert par_map["LIC1"] == "123.4,1"
 finally:
     os.unlink(par_path)
@@ -246,7 +246,7 @@ assert reference_map["IDN"] == 'WE"WE2110","1370218",P54E1'
 assert reference_map["IAD1"] == "9000,0,1,0"
 assert reference_map["LIV1"] == "0,1,1,0,0,0,1,0,1"
 
-# PRS3 is retained but read-only; PRS4/5/6 keep their HBM-defined positions.
+# PRS3 is the original Auto Transmit Format selector; PRS4/5/6 keep their HBM-defined positions.
 reference_par_data = window.parse_par(reference_par)
 for key in ("PRS1", "PRS2", "PRS3", "PRS4", "PRS5", "PRS6"):
     assert key in reference_par_data, key
