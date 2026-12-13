@@ -252,6 +252,17 @@ class SimulatorProtocolTests(unittest.TestCase):
             link.close()
 
 
+    def test_manual_command_validation_blocks_batch_and_sensitive_bypasses(self):
+        self.assertFalse(core.validate_manual_command("TAS1;ENU3")["ok"])
+        self.assertFalse(core.validate_manual_command("ADR2")["ok"])
+        self.assertFalse(core.validate_manual_command("BDR6,0,8,1,0")["ok"])
+        self.assertFalse(core.validate_manual_command("MDD1,blob")["ok"])
+        self.assertFalse(core.validate_manual_command("LDW")["ok"])
+        self.assertTrue(core.validate_manual_command("IDN?")["ok"])
+        self.assertTrue(core.validate_manual_command("IAD1,60000,3,5,0,0")["trade"])
+        self.assertTrue(core.validate_manual_command("IAD?1")["ok"])
+        self.assertEqual("TAS1", core.validate_manual_command("TAS1;")["command"])
+
     def test_backup_writer_rejects_untrusted_setters_and_injection(self):
         self.assertIsNone(core.build_command({
             "key": "IDN", "setter": "IDN", "value": "BAD", "writable": True
