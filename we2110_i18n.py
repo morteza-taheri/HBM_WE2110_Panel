@@ -378,6 +378,8 @@ _TRANSLATIONS = {
     "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.": "COF? did not return a valid format; live weight polling was not started.",
     "قالب COF%d باینری است؛ نمایش زنده وزن در این نسخه غیرفعال است. یک قالب ASCII انتخاب کنید.": "COF%d is binary; live weight display is disabled in this version. Select an ASCII format.",
     "COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.": "COF9 is not recommended in bus mode; COF10 or COF11 is preferable.",
+    "قالب COF پشتیبانی‌نشده": "Unsupported COF format",
+    "پاسخ MSV? در قالب فعلی باینری یا نامشخص است؛ برای جلوگیری از تجزیه اشتباه، پرس‌وجوی وزن متوقف شد. ابتدا یک قالب ASCII انتخاب کنید.": "The current COF response is binary or unknown. The MSV? weight query was blocked to prevent incorrect parsing; select an ASCII format first.",
 }
 def translate(text, language="fa"):
     value = str(text)
