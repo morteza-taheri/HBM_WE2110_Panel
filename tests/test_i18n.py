@@ -34,10 +34,10 @@ class LocalizationTests(unittest.TestCase):
 
     def test_english_translates_loopback_and_physical_io_safety_guidance(self):
         source = (
-            "این گزینه فقط راهنماست و تست خودکار انجام نمی‌دهد.\\n\\n"
-            "۱) کابل را حتماً از WE2110 جدا کنید.\\n"
-            "۲) فقط در سمت آداپتور/کامپیوتر، پایه‌های TXD و RXD را مطابق نقشه همان آداپتور به هم وصل کنید.\\n"
-            "۳) هرگز پایه‌های ۲ و ۳ را در حالی که کابل به WE2110 متصل است اتصال کوتاه نکنید.\\n"
+            "این گزینه فقط راهنماست و تست خودکار انجام نمی‌دهد.\n\n"
+            "۱) کابل را حتماً از WE2110 جدا کنید.\n"
+            "۲) فقط در سمت آداپتور/کامپیوتر، پایه‌های TXD و RXD را مطابق نقشه همان آداپتور به هم وصل کنید.\n"
+            "۳) هرگز پایه‌های ۲ و ۳ را در حالی که کابل به WE2110 متصل است اتصال کوتاه نکنید.\n"
             "۴) این برنامه پاسخ Loopback را به‌صورت خودکار تشخیص نمی‌دهد؛ برای تست واقعی از ابزار ترمینال سریال استفاده کنید."
         )
         translated = we2110_i18n.translate(source, "en")
@@ -49,7 +49,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual("BDR mismatch", we2110_i18n.translate("عدم تطابق BDR", "en"))
         self.assertEqual("Save backup", we2110_i18n.translate("ذخیرهٔ پشتیبان", "en"))
         self.assertIn("projected value after restore", we2110_i18n.translate(
-            "\\nTDD فعلی: %d  →  برآورد پس از Restore: %d", "en"))
+            "\nTDD فعلی: %d  →  برآورد پس از Restore: %d", "en"))
 
 
 if __name__ == "__main__":
