@@ -695,16 +695,63 @@ def build_command(it, include_indexed=True):
 def plan_restore(link, items, include_indexed=True):
     """Build a read-before-write restore plan without changing the indicator.
 
-    Values are queried from the live device first. Unchanged values are skipped.
-    ADR/BDR are deferred to a dedicated reconnect workflow, and MDD calibration
-    payloads are never written by the generic restore path.
+    The plan verifies the backup identity, deduplicates keys, skips values that
+    already match, and protects communication/calibration-critical settings.
     """
     plan = {
         "writes": [], "unchanged": [], "blocked": [], "errors": [],
         "tdd_before": None, "trade_writes": 0, "estimated_tdd": None,
         "fatal": False,
     }
+    if not isinstance(items, (list, tuple)):
+        plan["fatal"] = True
+        plan["errors"].append("ساختار فهرست پارامترهای بکاپ معتبر نیست؛ Restore لغو شد.")
+        return plan
+
+    by_key = {}
+    duplicates = set()
     for it in items:
+        if not isinstance(it, dict):
+            plan["blocked"].append({
+                "key": "<invalid>", "reason": "رکورد پارامتر ساختار معتبری ندارد"
+            })
+            continue
+        key = str(it.get("key", "")).upper()
+        if not key:
+            plan["blocked"].append({
+                "key": "<empty>", "reason": "رکورد فاقد شناسه پارامتر است"
+            })
+            continue
+        if key in by_key:
+            duplicates.add(key)
+        else:
+            by_key[key] = it
+
+    for key in duplicates:
+        by_key.pop(key, None)
+        plan["blocked"].append({
+            "key": key, "reason": "کلید تکراری در فایل بکاپ؛ برای جلوگیری از نوشتن دوگانه حذف شد"
+        })
+    if "IDN" in duplicates:
+        plan["fatal"] = True
+        plan["errors"].append("شناسه دستگاه در بکاپ تکراری است؛ Restore لغو شد.")
+        return plan
+
+    backup_idn = by_key.get("IDN", {}).get("value")
+    if backup_idn not in (None, ""):
+        live_idn = link.query_quiet("IDN?", timeout=0.8)
+        if live_idn is None:
+            plan["fatal"] = True
+            plan["errors"].append("شناسه دستگاه مقصد خوانده نشد؛ امکان تطبیق با بکاپ وجود ندارد.")
+            return plan
+        if str(live_idn).strip() != str(backup_idn).strip():
+            plan["fatal"] = True
+            plan["errors"].append(
+                "شناسه/شماره‌سریال دستگاه مقصد با بکاپ یکسان نیست؛ هیچ پارامتری نوشته نشد."
+            )
+            return plan
+
+    for it in by_key.values():
         cmd = build_command(it, include_indexed)
         if not cmd:
             continue
@@ -739,12 +786,13 @@ def plan_restore(link, items, include_indexed=True):
             continue
         plan["writes"].append(it)
 
-    plan["trade_writes"] = sum(
-        1 for it in plan["writes"]
-        if re.fullmatch(r"([A-Z]{3})(?:[1-9][0-9]*)?", str(it.get("key", "")).upper())
-        and re.fullmatch(r"([A-Z]{3})(?:[1-9][0-9]*)?", str(it.get("key", "")).upper()).group(1)
-        in TRADE_GUARDED
-    )
+    for it in plan["writes"]:
+        match = re.fullmatch(
+            r"([A-Z]{3})(?:[1-9][0-9]*)?", str(it.get("key", "")).upper()
+        )
+        if match and match.group(1) in TRADE_GUARDED:
+            plan["trade_writes"] += 1
+
     if plan["trade_writes"]:
         raw_tdd = link.query_quiet("TDD?", timeout=0.8)
         if raw_tdd is None or not re.fullmatch(r"\s*\d+\s*", str(raw_tdd)):
