@@ -246,3 +246,86 @@ def apply_to_window(window, language="fa"):
                 translate_menu(action.menu())
     translate_menu(window.menuBar())
     window.setLayoutDirection(Qt.LeftToRight if not rtl else Qt.RightToLeft)
+
+
+def command_help(language="fa", persian_text=""):
+    """Return the command reference in the selected UI language."""
+    if language != "en":
+        return persian_text
+    return """HBM WE2110 — Command Reference
+
+Protocol
+--------
+Commands use three uppercase ASCII letters followed by optional parameters.
+Queries use a question mark, for example IDN? or IAD?1.
+Separate parameters with commas; quote string values with double quotes.
+Terminate commands with ';'. Replies are terminated by CRLF.
+The first command after opening a connection must always be Sxx (unit select).
+
+Serial interface
+----------------
+SER 1 must be set to NET for the command interface.
+In AUTO.LO / AUTO.HI the indicator streams weight but ignores commands.
+In NET mode the application reads weight by polling MSV?.
+
+Reply codes
+-----------
+0  Command accepted / completed
+?  Command not understood or rejected
+1  Scale is in motion
+2  Value is outside the permitted range
+3  System error
+4  Device not ready (for example, printer not ready)
+Other replies contain the requested data.
+
+Common commands
+---------------
+CDL       Zero the scale (ZERO)
+TAR       Apply the current weight as tare
+TAS0/1    Select Gross / Net
+TAVvalue  Set numeric tare
+STP       Stop continuous weight transmission
+RES       Reset the indicator
+PORabcd   Set digital outputs 1..4 (0=OFF, 1=ON)
+
+Parameter queries and setters
+-----------------------------
+ADR? / ADRn       Device address (0..31)
+BDR?              Serial interface settings
+IDN?              Device identity and firmware
+ASF? / ASFx,y     Filter and anti-jitter settings
+ENU? / ENUn       Engineering unit
+TAS? / TASn       Gross / Net mode
+TAV? / TAVvalue   Tare value
+MTD? / MTDn       Motion detection
+ZST?              Zero settings
+CLK?              Internal clock
+QAF?              Maintenance date
+PRS?              Serial 2 / printer settings
+PST?n             Printer header line n (1..6)
+PFT? / PFT...     Custom print format (up to 250 characters)
+AFT? / AFT...     Automatic output format (up to 50 characters)
+LIV?n             Setpoint / limit-switch settings (1..4)
+RBT?n             Remote input function (1..4)
+LBT?n             Front-panel button lock status
+IAD?n             Indication range settings (1..2)
+LIC?n             Linearisation point (1..5)
+WMD? / WMDx,y     Weighing mode and legal-for-trade mode
+ICR? / ICRn       Measurement rate
+CWT? / CWTvalue   Calibration weight
+LDW / LWT         Zero / span calibration
+TDD?              Trade counter
+TDD1              Save current settings to non-volatile memory
+TDD0              Factory-reset command — blocked by this application
+
+Safety notes
+------------
+Trade-relevant writes increment TDD. The indicator locks when the counter
+reaches 60000. The application performs a preflight check before guarded writes.
+Use the dedicated Save TDD1 control to save settings permanently. The app
+refuses to issue TDD1 unless POR? confirms that all four physical outputs are OFF.
+Never test physical outputs while connected loads are unsafe.
+
+This software is not intended for equipment certified for legal-for-trade use.
+Always verify wiring, configuration and calibration on the actual installation.
+"""
