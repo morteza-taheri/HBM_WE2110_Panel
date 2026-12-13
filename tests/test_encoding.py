@@ -42,6 +42,18 @@ class DeviceEncodingTests(unittest.TestCase):
         self.assertIn("Latin-1", result["reason"])
         self.assertTrue(core.validate_manual_command('PST1,"Cafe"')["ok"])
 
+    def test_prs4_and_prs5_bounds_are_enforced_for_restore_and_console(self):
+        self.assertEqual("PRS2,3,5,1,1,1", core.build_command({
+            "key": "PRS", "value": "2,3,5,1,1,1", "setter": "PRS"
+        }))
+        self.assertIsNone(core.build_command({
+            "key": "PRS", "value": "2,3,5,21,1,1", "setter": "PRS"
+        }))
+        self.assertFalse(core.validate_manual_command(
+            "PRS2,3,5,1,11,1")["ok"])
+        self.assertTrue(core.validate_manual_command(
+            "PRS2,3,5,1,10,1")["ok"])
+
     def test_restore_plan_blocks_non_latin1_backup_values(self):
         class Link:
             def query_quiet(self, command, timeout=0.8):
