@@ -343,6 +343,7 @@ _TRANSLATIONS = {
     "پاسخ POR? باید دقیقاً شامل چهار خروجی و چهار ورودی معتبر باشد؛ TDD1 اجرا نشد.": "POR? must contain exactly four valid output and four valid input flags; TDD1 was blocked.",
     "دستور: %s\n\nادامه بدهم؟": "Command: %s\n\nContinue?",
     "دربارهٔ نرم‌افزار": "About the software",
+    "شناسه دستگاه (مدل، شماره سریال، نرم‌افزار)": "Device identity (model, serial number, firmware)",
 }
 def translate(text, language="fa"):
     value = str(text)
