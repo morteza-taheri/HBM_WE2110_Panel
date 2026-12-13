@@ -208,7 +208,7 @@ class SimulatorSerial:
                 else:
                     self._reply("?")
                 return
-            if self._full_password_set and self._full_locked and key not in {"DPS"}:
+            if self._full_password_set and self._full_locked and key in _TRADE_GUARDED:
                 self._reply("?")
                 return
             if key in _INDEXED:
