@@ -187,6 +187,9 @@ class Demux:
                     self._cur.clear()
                 else:
                     self._cur.append(b)
+                    if len(self._cur) > 8192:
+                        self._cur.clear()
+                        self.in_frame = False
                 continue
             if self.start is not None and b == self.start:
                 self.in_frame = True
@@ -204,6 +207,8 @@ class Demux:
                     self._cur.clear()
                     continue
             self.protocol.append(b)
+            if len(self.protocol) > 65536:
+                del self.protocol[:-8192]
         return done
 
     def take_line(self):
@@ -299,8 +304,12 @@ class Device:
             try:
                 chunk = self.ser.read(256)
             except Exception as exc:
-                if self._running and self.on_error:
-                    self.on_error(str(exc))
+                self._running = False
+                if self.on_error:
+                    try:
+                        self.on_error(str(exc))
+                    except Exception:
+                        pass
                 return
             if not chunk:
                 continue
@@ -312,7 +321,10 @@ class Device:
                     pass
             for payload in self.demux.feed(chunk):
                 if self.on_frame:
-                    self.on_frame(payload)
+                    try:
+                        self.on_frame(payload)
+                    except Exception as exc:
+                        self._note("!!", "frame callback: %s" % exc)
             while True:
                 line = self.demux.take_line()
                 if line is None:
@@ -330,6 +342,7 @@ class Device:
     # -- lifecycle ---------------------------------------------------------
     def close(self):
         self._running = False
+        self._resp_event.set()
         try:
             self._thread.join(timeout=0.8)
         except Exception:
@@ -342,7 +355,7 @@ class Device:
 
     @property
     def is_open(self):
-        return bool(self.ser and self.ser.is_open)
+        return bool(self._running and self.ser and self.ser.is_open)
 
     # -- low level ---------------------------------------------------------
     def _write(self, text):
