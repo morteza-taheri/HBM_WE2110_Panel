@@ -581,11 +581,12 @@ LIV editors against the actual reply shape.
 
 The HBM P54 command reference's PRS example returns five values, corresponding
 to the user-facing PRS1, PRS2, PRS4, PRS5 and PRS6 settings. PRS3 is omitted from
-the query reply, although the legacy PAR file can contain it. The GUI now
-inserts an empty, read-only PRS3 slot for five-value replies and writes the
-documented `PRS,` setter syntax, leaving PRS3 unchanged. Six-value PAR restores
-can still restore the stored PRS3 value. The simulator now mirrors this behavior
-and regression tests verify the hidden value survives a write.
+the query reply, although the legacy PAR file can contain it. The GUI maps five-value replies to PRS1, PRS2, PRS4, PRS5 and PRS6, inserting an
+empty PRS3 position when it is omitted. The original executable identifies PRS3
+as Auto Transmit Format with choices A–D and Customer Format; that field is now
+editable. A six-field PAR restore can restore PRS3, while a five-field export
+does not invent it. The setter uses the documented `PRS,` syntax. The simulator
+mirrors the query omission and preserves PRS3 when its setter position is blank.
 
 
 ## Follow-up — COF format detection
@@ -597,3 +598,9 @@ connect and whenever COF is changed; it starts the MSV? weight poller only for
 a recognized ASCII format. Binary or unknown modes stop polling and display a
 clear warning. COF9 also produces a bus-mode caution. Binary weight decoding
 is not claimed yet because the exact signedness/scaling needs confirmation.
+
+
+The bundled HBM executable's string resources also confirmed the PRS3 label
+and its five choices (Automatic Formats A–D and Customer Format). This corrected
+the earlier read-only treatment: PRS3 is now editable when its value is known
+or restored from a PAR file.
