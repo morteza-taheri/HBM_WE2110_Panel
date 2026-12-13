@@ -90,7 +90,7 @@ prs_row_live = window.rows["PRS"]
 wait_until(lambda: [
     prs_row_live.editors[0].currentData(),
     prs_row_live.editors[1].currentData(),
-    prs_row_live.editors[2].text(),
+    prs_row_live.editors[2].currentData(),
     prs_row_live.editors[3].text(),
     prs_row_live.editors[4].text(),
     prs_row_live.editors[5].currentData(),
@@ -261,7 +261,7 @@ prs_row = window.rows["PRS"]
 assert len(prs_row.editors) == 6
 assert prs_row.editors[2].isReadOnly()
 prs_row.set_raw(",".join(reference_par_data["PRS%d" % n] for n in range(1, 7)))
-assert prs_row.editors[2].text() == "5"
+assert prs_row.editors[2].currentData() == "5"
 assert prs_row.editors[3].text() == "1"  # PRS4: offset columns
 assert prs_row.editors[4].text() == "1"  # PRS5: offset rows
 assert prs_row.editors[5].currentData() == "1"  # PRS6: source
