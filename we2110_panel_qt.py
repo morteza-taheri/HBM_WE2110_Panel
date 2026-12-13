@@ -1628,7 +1628,9 @@ class Main(QMainWindow):
                 elif r.key == "COF":
                     self._cof_format = core.parse_cof_format(raw)
                     self._cof_ready = self._cof_format is not None
-                    if not self._cof_ready:
+                    if self._cof_ready:
+                        raw = str(self._cof_format)
+                    else:
                         self._stop_poller()
                         self.lbl_w_status.setText(i18n.translate(
                             "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
