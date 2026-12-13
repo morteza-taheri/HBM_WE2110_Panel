@@ -142,6 +142,52 @@ class SimulatorProtocolTests(unittest.TestCase):
             link.close()
 
 
+    def test_restore_plan_skips_unchanged_and_protects_sensitive_settings(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            by_key = {item["key"]: item for item in items}
+            by_key["ASF"]["value"] = "8,1"
+            by_key["ENU"]["value"] = "3"
+            by_key["ADR"]["value"] = "2"
+            by_key["BDR"]["value"] = "5,0,8,1,0"
+            by_key["MDD1"]["value"] = '"DIFFERENT-CALIBRATION"'
+
+            plan = core.plan_restore(link, items)
+            write_keys = [item["key"] for item in plan["writes"]]
+            blocked_keys = [item["key"] for item in plan["blocked"]]
+            self.assertFalse(plan["fatal"])
+            self.assertEqual(["ASF", "ENU"], write_keys)
+            self.assertIn("ADR", blocked_keys)
+            self.assertIn("BDR", blocked_keys)
+            self.assertIn("MDD1", blocked_keys)
+            self.assertGreater(len(plan["unchanged"]), 0)
+            self.assertEqual(19, plan["tdd_before"])
+            self.assertEqual(1, plan["trade_writes"])
+            self.assertEqual(20, plan["estimated_tdd"])
+        finally:
+            link.close()
+
+    def test_restore_plan_blocks_trade_writes_at_tdd_limit(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            by_key = {item["key"]: item for item in items}
+            by_key["ENU"]["value"] = "3"
+            link.ser._trade_count = 60000
+            link.ser._params["TDD"] = "60000"
+
+            plan = core.plan_restore(link, items)
+            self.assertTrue(plan["fatal"])
+            self.assertEqual([], plan["writes"])
+            self.assertEqual(60000, plan["tdd_before"])
+            self.assertEqual(1, plan["trade_writes"])
+        finally:
+            link.close()
+
+
     def test_backup_writer_rejects_untrusted_setters_and_injection(self):
         self.assertIsNone(core.build_command({
             "key": "IDN", "setter": "IDN", "value": "BAD", "writable": True
