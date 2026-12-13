@@ -344,6 +344,7 @@ _TRANSLATIONS = {
     "دستور: %s\n\nادامه بدهم؟": "Command: %s\n\nContinue?",
     "دربارهٔ نرم‌افزار": "About the software",
     "شناسه دستگاه (مدل، شماره سریال، نرم‌افزار)": "Device identity (model, serial number, firmware)",
+    "مرتضی طاهری": "Morteza Taheri",
 }
 def translate(text, language="fa"):
     value = str(text)
