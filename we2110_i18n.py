@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 _TRANSLATIONS = {
-    "خودکار (ویندوز)": "Auto (Windows)", "روشن": "Light", "تاریک": "Dark",
+    "خودکار (ویندوز)": "Auto (Windows)", "فارسی": "Persian", "روشن": "Light", "تاریک": "Dark",
     "فایل": "File", "خروج": "Exit", "چاپ": "Print", "راهنما": "Help",
     "مقدمه و دستورها": "Introduction and commands", "درباره": "About",
     "  انتخاب  ": "  Select  ", "  اندازه‌گیری  ": "  Measurement  ",
