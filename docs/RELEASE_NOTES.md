@@ -14,6 +14,8 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 
 ## What is included / امکانات
 
+- **Virtual device / شبیه‌ساز** — built-in WE2110 protocol simulator selectable from the serial-port list; no physical indicator required for software tests.
+
 - **انتخاب** — COM port, baud, parity, data bits, 32 address fields, BusScan, change address
 - **اندازه گیری** — live weight, ADR/IDN/status, MAX/MIN/MAX-MIN, block diagram, ZERO / NET / TARE
 - **پارامترها** — TAS, ENU, TAV, MTD, ASF, ZST, button locks (LBT), clock (CLK), maintenance date (QAF)
