@@ -471,6 +471,9 @@ class SimulatorProtocolTests(unittest.TestCase):
             {"baud": 9600, "baud_code": 6, "parity": "N", "parity_code": 0,
              "bytesize": 8, "stopbits": 1, "termination": "0"},
             cfg)
+        self.assertEqual("0", cfg["termination"])
+        cfg_on = core.parse_bdr("6,0,8,1,1")
+        self.assertEqual("1", cfg_on["termination"])
         self.assertEqual([], core.bdr_mismatches(cfg, 9600, "N", 8, 1))
         self.assertTrue(core.bdr_mismatches(cfg, 19200, "N", 8, 1))
         self.assertIsNone(core.parse_bdr("6,0,8,1"))
