@@ -1495,6 +1495,18 @@ class Main(QMainWindow):
             if ok != QMessageBox.Yes:
                 return
 
+        tare_cmds = [cmd for _label, cmd in cmds
+                     if "".join(ch for ch in cmd[:3] if ch.isalpha()) == "TAV"]
+        if tare_cmds:
+            answer = QMessageBox.question(
+                self, "تغییر مقدار تار",
+                "TAV مقدار تار جاری دستگاه را تغییر می‌دهد و مستقیماً بر وزن خالص اثر دارد. "
+                "این مقدار را فقط با اطلاع از وضعیت واقعی باسکول تنظیم کنید.\n\n"
+                "فرمان: %s\n\nادامه بدهم؟" % ", ".join(tare_cmds),
+                QMessageBox.Yes | QMessageBox.No)
+            if answer != QMessageBox.Yes:
+                return
+
         self._busy(True)
 
         def work():
