@@ -589,6 +589,27 @@ def device_identity_compatible(backup_idn, live_idn):
     )
 
 
+def trade_preflight(link, count, limit=60000):
+    """Read TDD and refuse a batch that would reach the irreversible lock limit."""
+    try:
+        count = int(count)
+    except (TypeError, ValueError):
+        return {"ok": False, "before": None, "projected": None,
+                "reason": "تعداد نوشتن تجاری معتبر نیست."}
+    if count <= 0:
+        return {"ok": True, "before": None, "projected": None, "reason": ""}
+    raw = link.query_quiet("TDD?", timeout=0.8)
+    if raw is None or not re.fullmatch(r"\s*\d+\s*", str(raw)):
+        return {"ok": False, "before": None, "projected": None,
+                "reason": "خواندن TDD ناموفق بود؛ برای جلوگیری از قفل دستگاه، نوشتن لغو شد."}
+    before = int(str(raw).strip())
+    projected = before + count
+    if projected >= int(limit):
+        return {"ok": False, "before": before, "projected": projected,
+                "reason": "این عملیات شمارنده TDD را به %d می‌رساند یا از آن عبور می‌دهد؛ دستگاه ممکن است قفل شود." % projected}
+    return {"ok": True, "before": before, "projected": projected, "reason": ""}
+
+
 def restore_values_equal(base, index, current, target):
     """Compare readback with backup while accounting for echoed IAD/LIV index."""
     current_text = str(current).strip()
@@ -834,12 +855,15 @@ def plan_restore(link, items, include_indexed=True):
             plan["trade_writes"] += 1
 
     if plan["trade_writes"]:
-        raw_tdd = link.query_quiet("TDD?", timeout=0.8)
-        if raw_tdd is None or not re.fullmatch(r"\s*\d+\s*", str(raw_tdd)):
+        budget = trade_preflight(link, plan["trade_writes"])
+        if not budget["ok"]:
             plan["fatal"] = True
-            plan["errors"].append("شمارنده TDD از دستگاه خوانده نشد؛ عملیات Restore لغو شد.")
+            plan["errors"].append(budget["reason"])
             plan["writes"] = []
             return plan
+        plan["tdd_before"] = budget["before"]
+        plan["estimated_tdd"] = budget["projected"]
+    return plan
         plan["tdd_before"] = int(str(raw_tdd).strip())
         plan["estimated_tdd"] = plan["tdd_before"] + plan["trade_writes"]
         if plan["estimated_tdd"] > 60000:
