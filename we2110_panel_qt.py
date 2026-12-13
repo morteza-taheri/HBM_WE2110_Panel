@@ -1262,78 +1262,32 @@ class Main(QMainWindow):
         self.sp_addr.setValue(addr)
         if not self.need_dev():
             return
+        self._stop_poller()
         ok = False
         try:
             ok = self.dev.select(addr)
         except core.LinkError:
             ok = False
         if ok:
+            self.dev.address = addr
             self.lbl_active.setText("Active WE2110: ADR %d" % addr)
             self.say("آدرس %d انتخاب شد." % addr)
             self.read_measure_meta()
             self.read_parameters()
+            self._maybe_start_poller()
         else:
             self.say("آدرس %d پاسخ نداد." % addr)
-
-    def bus_scan(self):
-        if not self.need_dev():
-            return
-        # Stop the existing NET poller so it cannot keep querying the old
-        # address while the bus scan changes the selected unit.
-        self._stop_poller()
-        self.btn_busscan.setEnabled(False)
-        self.say("در حال جست‌وجوی آدرس‌ها ...")
-
-        def work():
-            found = self.dev.scan(range(32), timeout=0.25)
-            if not found:
-                return found, None, False
-            first = sorted(found)[0]
-            # scan() ends on the last address probed; explicitly reselect the
-            # chosen first device before any subsequent query or polling.
-            selected = self.dev.select(first, timeout=0.6)
-            return found, first, selected
-
-        def done(result, error):
-            self.btn_busscan.setEnabled(True)
-            if error:
-                self.say("BusScan: %s" % error)
-                return
-            found, first, selected = result
-            self.scan_result = found or {}
-            for n, b in self.addr_buttons.items():
-                present = n in self.scan_result
-                b.setText("ADR %d   %s" % (n, "●" if present else "---"))
-            if self.scan_result:
-                self.lbl_scan_info.setText(
-                    "آدرس‌های یافت‌شده: %s" % ", ".join(
-                        "%d (%s)" % (a, v) for a, v in sorted(self.scan_result.items())))
-                if selected:
-                    self.lbl_active.setText("Active WE2110: ADR %d" % first)
-                    self.sp_addr.setValue(first)
-                    self.dev.address = first
-                    self.read_measure_meta()
-                    self._maybe_start_poller()
-                else:
-                    self.lbl_active.setText("WE2110 found; reselect failed")
-                    QMessageBox.warning(
-                        self, "BusScan",
-                        "دستگاه پیدا شد، اما انتخاب مجدد آدرس %d ناموفق بود. "
-                        "قبل از ارسال فرمان، ارتباط را بررسی کنید." % first)
-            else:
-                self.lbl_scan_info.setText("هیچ دستگاهی پاسخ نداد.")
-            self.say("BusScan تمام شد.")
-
-        self.run_bg(work, done)
 
     def change_address(self):
         if not self.need_dev():
             return
         new = self.sp_new_addr.value()
-        if new in self.scan_result and new != self.dev.address:
+        old = self.dev.address
+        if new in self.scan_result and new != old:
             QMessageBox.warning(self, "تضاد آدرس",
                                 "آدرس %d قبلاً روی گذرگاه دیده شده است." % new)
             return
+        self._stop_poller()
         code, msg = self.dev.execute("ADR%d" % new)
         self.log_line(">>", "ADR%d" % new)
         self.say("تغییر آدرس به %d: %s" % (new, msg))
@@ -1345,14 +1299,18 @@ class Main(QMainWindow):
                 if str(actual).strip() == str(new):
                     self.lbl_active.setText("Active WE2110: ADR %d" % new)
                     self.say("آدرس تغییر کرد و انتخاب مجدد دستگاه در آدرس جدید تأیید شد.")
+                    self._maybe_start_poller()
                 else:
                     self.say("فرمان تغییر آدرس پذیرفته شد، اما تأیید ADR? در آدرس جدید ناموفق بود؛ اتصال را بررسی کنید.")
                     QMessageBox.warning(self, "تأیید آدرس", "دستگاه فرمان را پذیرفت اما پاسخ آدرس جدید تأیید نشد. قبل از ارسال فرمان‌های دیگر اتصال را بررسی کنید.")
             else:
                 self.say("فرمان تغییر آدرس پذیرفته شد، اما انتخاب مجدد دستگاه در آدرس جدید ناموفق بود.")
                 QMessageBox.warning(self, "تأیید آدرس", "دستگاه در آدرس جدید پاسخ نداد. آدرس و اتصال را بررسی کنید.")
+        else:
+            if self.dev.select(old):
+                self.dev.address = old
+                self._maybe_start_poller()
 
-    # --------------------------------------------------------- measurement
     def read_measure_meta(self):
         if not self.dev:
             return
@@ -1928,12 +1886,20 @@ class Main(QMainWindow):
             self.toggle_connect()
             return
         addr = self.sp_addr.value()
+        self._stop_poller()
 
         def work():
             return self.dev.select(addr)
 
         def done(result, error):
+            if error:
+                self.say("Init COM: %s" % error)
+                return
             self.say("Init COM: %s" % ("آماده" if result else "بدون پاسخ"))
+            if result:
+                self.dev.address = addr
+                self.read_measure_meta()
+                self._maybe_start_poller()
 
         self.run_bg(work, done)
 
