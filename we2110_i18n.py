@@ -366,7 +366,7 @@ _TRANSLATIONS = {
     "۵ - ASCII، وزن و آدرس": "5 – ASCII, weight and address",
     "۶ - باینری ۲ بایت، LSB اول": "6 – Binary, 2 bytes, LSB first",
     "۷ - ASCII، وزن و آدرس": "7 – ASCII, weight and address",
-    "۸ - باینری ۴ بایت همراه وضعیت": "8 – Binary, 4 bytes with status",
+    "۸ - باینری ۴ بایت همراه وضعیت (P54x+)": "8 – Binary, 4 bytes with status (P54x+)",
     "۹ - ASCII، وزن، آدرس و وضعیت (نامناسب گذرگاه)": "9 – ASCII, weight, address and status (not for bus mode)",
     "۱۰ - ASCII، وزن، آدرس و وضعیت": "10 – ASCII, weight, address and status",
     "۱۱ - ASCII، وضعیت توسعه‌یافته": "11 – ASCII, extended status",
