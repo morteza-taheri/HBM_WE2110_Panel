@@ -2726,9 +2726,6 @@ class Main(QMainWindow):
             keys = ["IAD%d_%s" % (n, f) for f in ("Load", "Point", "Ziffs", "Res")]
             if all(k in par for k in keys):
                 values = [par[k].strip() for k in keys]
-                extra = par.get("IAD%d_Extra" % n)
-                if extra is not None:
-                    values.append(extra.strip())
                 cmds.append(("IAD%d" % n, "IAD%d,%s" % (n, ",".join(values))))
         if all(("QAF%d" % n) in par for n in range(1, 5)):
             cmds.append(("QAF", "QAF" + ",".join(
@@ -2823,10 +2820,8 @@ class Main(QMainWindow):
                 value = dev.query_quiet("IAD?%d" % n)
                 if value:
                     parts = forms.split_arg(value, n) or []
-                    for name, v in zip(("Load", "Point", "Ziffs", "Res"), parts):
+                    for name, v in zip(("Load", "Point", "Ziffs", "Res"), parts[:4]):
                         par["IAD%d_%s" % (n, name)] = v
-                    if len(parts) > 4:
-                        par["IAD%d_Extra" % n] = parts[4]
             mdd = dev.query_quiet("MDD?1")
             if mdd is not None:
                 parts = forms.split_arg(mdd) or [mdd]
