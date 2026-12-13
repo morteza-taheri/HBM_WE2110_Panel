@@ -94,6 +94,17 @@ window.read_lin()
 wait_until(lambda: window.lic_raw[1].text() == "(123.4)")
 assert window.lic_chk[1].isChecked()
 assert window.lic_raw[1].text() == "(123.4)", window.lic_raw[1].text()
+assert not window.lic_edit[1].isEnabled()
+assert not window.lic_write_btn[1].isEnabled()
+
+# Deleting an active point re-enables its editor and Write button.
+window.lic_chk[1].setChecked(False)
+with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes):
+    window.toggle_lic(1, False)
+window.read_lin()
+wait_until(lambda: window.lic_raw[1].text() == "(0)")
+assert window.lic_edit[1].isEnabled()
+assert window.lic_write_btn[1].isEnabled()
 
 # Exercise the I/O test page against the simulator's POR output state.
 with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes):
