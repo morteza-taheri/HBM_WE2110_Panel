@@ -347,6 +347,7 @@ _TRANSLATIONS = {
     "دربارهٔ نرم‌افزار": "About the software",
     "شناسه دستگاه (مدل، شماره سریال، نرم‌افزار)": "Device identity (model, serial number, firmware)",
     "مرتضی طاهری": "Morteza Taheri",
+    "متن فرمان شامل نویسه‌ای خارج از Latin-1 است؛ ارسال برای جلوگیری از جایگزینی داده لغو شد.": "Command text contains characters outside Latin-1; sending was cancelled to prevent data substitution.",
 }
 def translate(text, language="fa"):
     value = str(text)
