@@ -191,7 +191,7 @@ assert reference_map["LIV1"] == "0,1,1,0,0,0,1,0,1"
 
 # UTF-8 PAR files are decoded correctly, then non-Latin-1 device text is blocked.
 with tempfile.NamedTemporaryFile("wb", suffix=".par", delete=False) as fh:
-    fh.write('[PST1]\\n"عنوان فارسی"\\n[end]\\n'.encode("utf-8"))
+    fh.write('[PST1]\n"عنوان فارسی"\n[end]\n'.encode("utf-8"))
     utf8_par_path = fh.name
 try:
     utf8_par = window.parse_par(utf8_par_path)
