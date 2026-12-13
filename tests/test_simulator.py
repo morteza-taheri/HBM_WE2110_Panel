@@ -510,6 +510,13 @@ class SimulatorProtocolTests(unittest.TestCase):
         finally:
             link.close()
 
+    def test_parse_por_requires_eight_binary_flags(self):
+        parsed = core.parse_por("0,1,0,1,1,0,1,0")
+        self.assertEqual(("0", "1", "0", "1"), parsed["outputs"])
+        self.assertEqual(("1", "0", "1", "0"), parsed["inputs"])
+        self.assertIsNone(core.parse_por("0,1,0,1"))
+        self.assertIsNone(core.parse_por("0,1,0,1,1,0,1,x"))
+
     def test_parse_bdr_and_match_pc_serial_settings(self):
         cfg = core.parse_bdr("6,0,8,1,0")
         self.assertEqual(
