@@ -329,3 +329,13 @@ same `Device` reader thread and `Demux` used for a physical port.
 This is a protocol-level test double, not a complete firmware emulator.
 Electrical signalling, physical serial timing, noise, disconnections caused by
 hardware, and undocumented firmware behaviour remain outside its scope.
+
+
+### Device-side persistence and access control
+
+WE2110 P54 settings that specify TDD1 must be committed to non-volatile
+memory with the dedicated Save TDD1 action after parameter writes. TDD1 saves
+current settings; TDD2 reloads the previously saved settings; TDD0 loads
+factory defaults and is intentionally blocked. Full interface access can be
+password-protected with DPF; use the masked Full password field to unlock.
+The password is not stored by the application.
