@@ -738,6 +738,9 @@ def validate_manual_command(text):
                 "reason": "ساختار دستور معتبر نیست."}
     base = match.group(1)
     query = bool(re.match(r"^[A-Z]{3}\?\d*$", upper))
+    if base == "PRS" and not query and not valid_prs_offsets(command[3:]):
+        return {"ok": False, "command": "", "trade": False,
+                "reason": "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد."}
     if not query and base in {"ADR", "BDR", "TDD", "MDD", "LDW", "LWT", "IDN", "POR", "CDL", "TAR", "RES", "STP", "DPF", "DPS", "CLK", "TAV"}:
         return {"ok": False, "command": "", "trade": False,
                 "reason": "این فرمان نوشتن از کنسول عمومی مجاز نیست؛ از روند اختصاصی و محافظت‌شده استفاده کنید."}
@@ -848,6 +851,21 @@ def read_all(link, timeout=0.8, progress=None, cancel=None):
     return out
 
 
+def valid_prs_offsets(value):
+    """Validate HBM PRS4 (columns 0..20) and PRS5 (rows 0..10)."""
+    parts = str(value or "").split(",")
+    for position, maximum in ((3, 20), (4, 10)):
+        if position >= len(parts) or not parts[position].strip():
+            continue
+        try:
+            number = int(parts[position].strip())
+        except ValueError:
+            return False
+        if not 0 <= number <= maximum:
+            return False
+    return True
+
+
 def build_command(it, include_indexed=True):
     """Build a safe setter command from a known WE2110 parameter item.
 
@@ -887,6 +905,8 @@ def build_command(it, include_indexed=True):
     try:
         value.encode("latin-1")
     except UnicodeEncodeError:
+        return None
+    if base == "PRS" and not valid_prs_offsets(value):
         return None
     if indexed:
         head = value.split(",")[0].strip().strip('"')
