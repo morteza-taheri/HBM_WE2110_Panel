@@ -124,3 +124,31 @@ marking these changes validated.
    `POR?`, while keeping the four simulated remote inputs low by default.
    This makes the software I/O test page useful without claiming to emulate
    physical relay or input circuitry.
+
+
+## Follow-up — physical weight display robustness (2026-12-13)
+
+A physical-device test confirmed that the serial connection can open and the
+indicator can answer, but the live green weight display did not refresh.
+Reviewing the stream/poller selection logic found that the application treated
+any completed serial frame as proof that valid continuous weight data was
+arriving. This could suppress the NET-mode `MSV?` poller even when a frame
+contained no parseable weight.
+
+The UI now increments its valid-stream counter only when `parse_frame()`
+extracts a numeric weight. Non-weight or unrecognized frames no longer prevent
+the `MSV?` poller from starting. The formatted `MSV?` parser also accepts
+numeric values accompanied by common unit/status suffixes and reports
+unparseable replies in the diagnostic log.
+
+The About dialog now documents the application purpose, capabilities,
+technology stack, protocol mode caveat, trade-counter/calibration warning,
+source repository, and audit report. The repository URL is also recorded in
+the README.
+
+Validation after these changes: protocol/simulator tests, offscreen GUI smoke
+test, and standalone Windows build all passed in GitHub Actions run
+[49124212382](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49124212382).
+The new executable artifact was downloaded and its ZIP SHA-256 verified.
+A further physical-device test is still required to confirm live weight
+refresh on the user's particular WE2110 firmware and COF configuration.
