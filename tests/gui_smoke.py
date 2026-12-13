@@ -48,14 +48,17 @@ assert window.layoutDirection() == Qt.RightToLeft
 
 # Table headers and dynamic parameter descriptions must follow the language;
 # raw protocol values remain byte-for-byte text.
-window._fill_table([{
-    "key": "ASF", "query": "ASF?", "value": "8,1",
-    "writable": True, "trade": False, "desc": "قفل کلیدها"
-}])
+window._fill_table([
+    {"key": "ASF", "query": "ASF?", "value": "8,1",
+     "writable": True, "trade": False, "desc": "قفل کلیدها"},
+    {"key": "PST1", "query": "PST?1", "value": "عنوان فارسی",
+     "writable": True, "trade": False, "desc": "قفل کلیدها"}
+])
 window.cb_language.setCurrentIndex(1)
 assert window.tbl.horizontalHeaderItem(0).text() == "Key"
 assert window.tbl.item(0, 4).text() == "Button locks"
 assert window.tbl.item(0, 2).text() == "8,1"
+assert window.tbl.item(1, 2).text() == "عنوان فارسی"
 window.cb_language.setCurrentIndex(0)
 assert window.tbl.item(0, 4).text() == "قفل کلیدها"
 assert window.cb_port.findData(core.VIRTUAL_PORT) >= 0
