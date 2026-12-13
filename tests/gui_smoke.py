@@ -188,3 +188,16 @@ for required_key in ("IDN", "IAD1", "IAD2", "LIV1", "LIV4", "LIC5", "PST1", "MDD
 assert reference_map["IDN"] == 'WE"WE2110","1370218",P54E1'
 assert reference_map["IAD1"] == "9000,0,1,0"
 assert reference_map["LIV1"] == "0,1,1,0,0,0,1,0,1"
+
+# UTF-8 PAR files are decoded correctly, then non-Latin-1 device text is blocked.
+with tempfile.NamedTemporaryFile("wb", suffix=".par", delete=False) as fh:
+    fh.write('[PST1]\\n"عنوان فارسی"\\n[end]\\n'.encode("utf-8"))
+    utf8_par_path = fh.name
+try:
+    utf8_par = window.parse_par(utf8_par_path)
+    assert utf8_par["PST1"] == '"عنوان فارسی"'
+    utf8_items = window._items_from_par(utf8_par_path)
+    pst_item = next(item for item in utf8_items if item["key"] == "PST1")
+    assert core.build_command(pst_item) is None
+finally:
+    os.unlink(utf8_par_path)
