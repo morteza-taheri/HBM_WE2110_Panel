@@ -353,3 +353,13 @@ explicit acknowledgement and warns that external loads must be checked. The
 simulator GUI smoke test verifies the safe-off command is issued on disconnect.
 This is a software safeguard, not a substitute for external interlocks or
 physical verification after a communication failure.
+
+
+## TDD recheck at the actual write boundary
+
+The restore planner's preflight happens before the user reviews the complete
+write list. The audit added a second safeguard in the low-level write helper:
+it recalculates the complete trade-write budget immediately before any batch
+write and rechecks the remaining budget before each individual trade setter.
+This prevents a stale confirmation plan or an unexpected TDD change during
+the confirmation pause from bypassing the 60000 lock threshold.
