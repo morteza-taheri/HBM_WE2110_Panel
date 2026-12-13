@@ -360,6 +360,7 @@ _TRANSLATIONS = {
     "تعداد ردیف خالی: از ۰ تا ۱۰": "Blank rows: 0 to 10",
     "پارامتر اضافی (حفظ‌شونده)": "Extra IAD field (preserved)",
     "پارامتر اضافی IAD در رابط اصلی قابل تنظیم نیست؛ هنگام نوشتن حفظ می‌شود.": "The original HBM UI does not expose this extra IAD field; its value is preserved when writing.",
+    "دستور PRS باید با ویرگول پس از نام فرمان نوشته شود؛ نمونه: PRS,2,3,,2,3": "The PRS setter requires a comma after the command name; for example: PRS,2,3,,2,3",
 }
 def translate(text, language="fa"):
     value = str(text)
