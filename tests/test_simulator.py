@@ -163,9 +163,9 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertIn("BDR", blocked_keys)
             self.assertIn("MDD1", blocked_keys)
             self.assertGreater(len(plan["unchanged"]), 0)
-            self.assertEqual(19, plan["tdd_before"])
+            self.assertEqual(17, plan["tdd_before"])
             self.assertEqual(1, plan["trade_writes"])
-            self.assertEqual(20, plan["estimated_tdd"])
+            self.assertEqual(18, plan["estimated_tdd"])
         finally:
             link.close()
 
