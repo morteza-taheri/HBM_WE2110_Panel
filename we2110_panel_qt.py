@@ -1280,7 +1280,17 @@ class Main(QMainWindow):
         if code == "0":
             self.sp_addr.setValue(new)
             self.dev.address = new
-            self.lbl_active.setText("Active WE2110: ADR %d" % new)
+            if self.dev.select(new):
+                actual = self.dev.query_quiet("ADR?")
+                if str(actual).strip() == str(new):
+                    self.lbl_active.setText("Active WE2110: ADR %d" % new)
+                    self.say("آدرس تغییر کرد و انتخاب مجدد دستگاه در آدرس جدید تأیید شد.")
+                else:
+                    self.say("فرمان تغییر آدرس پذیرفته شد، اما تأیید ADR? در آدرس جدید ناموفق بود؛ اتصال را بررسی کنید.")
+                    QMessageBox.warning(self, "تأیید آدرس", "دستگاه فرمان را پذیرفت اما پاسخ آدرس جدید تأیید نشد. قبل از ارسال فرمان‌های دیگر اتصال را بررسی کنید.")
+            else:
+                self.say("فرمان تغییر آدرس پذیرفته شد، اما انتخاب مجدد دستگاه در آدرس جدید ناموفق بود.")
+                QMessageBox.warning(self, "تأیید آدرس", "دستگاه در آدرس جدید پاسخ نداد. آدرس و اتصال را بررسی کنید.")
 
     # --------------------------------------------------------- measurement
     def read_measure_meta(self):
@@ -1860,13 +1870,36 @@ class Main(QMainWindow):
             return
         if not self.need_dev():
             return
-        self.cmd_in.remember(text)
+        parsed = core.validate_manual_command(text)
+        if not parsed["ok"]:
+            QMessageBox.warning(self, "دستور نامعتبر/محافظت‌شده", parsed["reason"])
+            return
+        command = parsed["command"]
+        trade = parsed["trade"]
+        budget = self._trade_budget(1) if trade else None
+        if trade and budget is None:
+            return
+        if trade:
+            ok = QMessageBox.question(
+                self, "تأیید دستور تجاری",
+                "این دستور شمارنده TDD را افزایش می‌دهد.\\n"
+                "TDD فعلی: %d  →  برآورد پس از دستور: %d\\n\\n"
+                "دستور: %s\\n\\nادامه بدهم؟" %
+                (budget["before"], budget["projected"], command),
+                QMessageBox.Yes | QMessageBox.No)
+            if ok != QMessageBox.Yes:
+                return
+        self.cmd_in.remember(command)
         self.cmd_in.clear()
-        self.console.appendPlainText(">> " + text)
+        self.console.appendPlainText(">> " + command)
 
         def work():
-            cmd = text if text.endswith(";") else text + ";"
-            return self.dev.command(cmd, timeout=2.0)
+            if trade:
+                budget_now = core.trade_preflight(self.dev, 1)
+                if not budget_now["ok"]:
+                    raise core.LinkError(budget_now["reason"])
+            # Device.command appends the single protocol terminator itself.
+            return self.dev.command(command, timeout=2.0)
 
         def done(result, error):
             if error:
@@ -2478,10 +2511,17 @@ class Main(QMainWindow):
             (APP_NAME, APP_VER, APP_AUTHOR, APP_VER))
 
     def loopback(self):
-        if not self.need_dev():
+        if not self.dev:
+            QMessageBox.information(self, "راهنمای Loopback",
+                                    "ابتدا پورت آداپتور سریال را باز کنید.")
             return
-        self.raw_view.appendPlainText(
-            "تست حلقه: پین ۲ و ۳ کابل را به هم وصل کنید و دستور بفرستید.")
+        QMessageBox.information(
+            self, "راهنمای تست دستی Loopback",
+            "این گزینه فقط راهنماست و تست خودکار انجام نمی‌دهد.\\n\\n"
+            "۱) کابل را حتماً از WE2110 جدا کنید.\\n"
+            "۲) فقط در سمت آداپتور/کامپیوتر، پایه‌های TXD و RXD را مطابق نقشه همان آداپتور به هم وصل کنید.\\n"
+            "۳) هرگز پایه‌های ۲ و ۳ را در حالی که کابل به WE2110 متصل است اتصال کوتاه نکنید.\\n"
+            "۴) این برنامه پاسخ Loopback را به‌صورت خودکار تشخیص نمی‌دهد؛ برای تست واقعی از ابزار ترمینال سریال استفاده کنید.")
 
     # -------------------------------------------------------------- theme
     def _load_settings(self):
