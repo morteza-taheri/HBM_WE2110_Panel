@@ -51,6 +51,13 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("projected value after restore", we2110_i18n.translate(
             "\nTDD فعلی: %d  →  برآورد پس از Restore: %d", "en"))
 
+    def test_tdd1_unknown_output_state_is_explained_in_english(self):
+        text = we2110_i18n.translate(
+            "POR? پاسخ معتبر نداد؛ وضعیت خروجی‌ها نامشخص است و برای جلوگیری از ذخیره ناخواسته TDD1 اجرا نشد.",
+            "en")
+        self.assertIn("output state is unknown", text)
+        self.assertIn("TDD1 was blocked", text)
+
 
 if __name__ == "__main__":
     unittest.main()
