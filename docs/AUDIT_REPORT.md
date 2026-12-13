@@ -469,3 +469,12 @@ checks the first four POR status bits when available. This avoids committing
 an active test-output state. The confirmation also warns that the current tare
 value may be stored, so operators must verify both tare and physical outputs
 before saving.
+
+
+## BDR-to-PC serial framing verification
+
+The P54 command reference defines BDR as five fields: baud-rate code, parity,
+data bits, stop bits and termination. The application now decodes all five,
+compares the first four with the actual open COM-port settings, warns on any
+mismatch, and refuses to write Serial-page settings when framing does not
+match. Bus termination remains the only BDR field changed by this GUI.
