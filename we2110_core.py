@@ -662,7 +662,11 @@ def build_command(it, include_indexed=True):
     expected_setter, indexed = spec[2], spec[3]
     if not expected_setter or base in READ_ONLY:
         return None
-    if it.get("setter") != expected_setter:
+    # Older JSON/TXT backups may omit the setter metadata. The setter is
+    # always derived from the trusted PARAMS table above; a supplied setter is
+    # accepted only when it agrees, and is never used to construct the command.
+    supplied_setter = it.get("setter")
+    if supplied_setter not in (None, "", expected_setter):
         return None
     if indexed:
         if not include_indexed or index_text is None:
@@ -697,8 +701,9 @@ def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
     results = []
     todo = []
     for it in items:
-        if not it.get("writable"):
-            continue
+        # Do not trust a serialized "writable" flag: backups created by older
+        # releases may not contain it (or may contain stale metadata). The
+        # trusted PARAMS/READ_ONLY map in build_command is authoritative.
         cmd = build_command(it, include_indexed)
         if cmd:
             todo.append((it, cmd))
