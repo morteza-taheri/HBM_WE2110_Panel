@@ -1383,6 +1383,11 @@ class Main(QMainWindow):
         for r in rows:
             cmd = r.command()
             if cmd:
+                if len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd):
+                    QMessageBox.warning(
+                        self, "مقدار نامعتبر",
+                        "یکی از مقادیر شامل جداکننده یا نویسهٔ کنترلی است؛ نوشتن لغو شد.")
+                    return
                 cmds.append((r.query, cmd))
         if not cmds:
             self.say("هیچ مقداری برای نوشتن وجود ندارد.")
@@ -1708,8 +1713,8 @@ class Main(QMainWindow):
         if not self.need_dev():
             return
         value = self.lic_edit[n].text().strip()
-        if not value:
-            QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d را وارد کنید." % n)
+        if not re.fullmatch(r"[+-]?\\d+(?:[.,]\\d+)?", value):
+            QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d باید عددی باشد." % n)
             return
         ok = QMessageBox.question(
             self, "نوشتن نقطهٔ لینریزاسیون",
@@ -1729,9 +1734,30 @@ class Main(QMainWindow):
 
     def toggle_lic(self, n, checked):
         if not self.dev:
+            self.lic_chk[n].setChecked(not checked)
             return
         if checked:
-            self.lic_edit[n].setEnabled(False)
+            value = self.lic_edit[n].text().strip()
+            if not re.fullmatch(r"[+-]?\\d+(?:[.,]\\d+)?", value):
+                QMessageBox.information(self, "LIC", "ابتدا مقدار عددی نقطهٔ %d را وارد کنید." % n)
+                self.lic_chk[n].setChecked(False)
+                return
+            ok = QMessageBox.question(
+                self, "فعال‌سازی نقطهٔ لینریزاسیون",
+                "فعال‌سازی LIC%d شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد. ادامه می‌دهید؟" % n,
+                QMessageBox.Yes | QMessageBox.No)
+            if ok != QMessageBox.Yes:
+                self.lic_chk[n].setChecked(False)
+                return
+            cmd = "LIC%d,%s,1" % (n, value)
+            code, msg = self.dev.execute(cmd, timeout=2.0)
+            self.log_line(">>", cmd)
+            self.say("فعال‌سازی LIC%d: %s" % (n, msg))
+            if code == "0":
+                self.lic_edit[n].setEnabled(False)
+                self.lic_raw[n].setText("(%s)" % value)
+            else:
+                self.lic_chk[n].setChecked(False)
             return
         ok = QMessageBox.question(
             self, "حذف نقطهٔ لینریزاسیون",
@@ -2177,7 +2203,7 @@ class Main(QMainWindow):
             QMessageBox.information(self, "پارامتر", "هیچ پارامتری در فایل نبود.")
             return
         unsafe = [cmd for _label, cmd in cmds
-                  if len(cmd) > 4096 or any(ch in cmd for ch in (";", "\\r", "\\n", "\\x00"))]
+                  if len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd)]
         if unsafe:
             QMessageBox.warning(
                 self, "فایل نامعتبر",
