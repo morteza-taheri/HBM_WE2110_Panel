@@ -43,6 +43,12 @@ window.cb_port.setCurrentIndex(window.cb_port.findData(core.VIRTUAL_PORT))
 window.toggle_connect()
 assert window.dev is not None and window.dev.is_simulated
 assert window.btn_save_device.isEnabled()
+window.cb_language.setCurrentIndex(1)
+assert window.btn_conn.text() == "Disconnect"
+assert window.lbl_scan_info.text().startswith("Simulation mode:")
+window.cb_language.setCurrentIndex(0)
+assert window.btn_conn.text() == "قطع"
+assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 wait_until(lambda: window._zs_io_available is True)
 window.read_lin()
 wait_until(lambda: window.lic_raw[1].text() == "(0)")
