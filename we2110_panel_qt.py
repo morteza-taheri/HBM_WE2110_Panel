@@ -359,6 +359,11 @@ class Main(QMainWindow):
         self.btn_conn.setFixedWidth(96)
         lay.addWidget(self.btn_conn)
 
+        self.btn_save_device = _btn("ذخیره TDD1", self.save_device_settings)
+        self.btn_save_device.setFixedWidth(112)
+        self.btn_save_device.setEnabled(False)
+        lay.addWidget(self.btn_save_device)
+
         lay.addStretch(1)
 
         self.lbl_head_weight = _lab("---", "blockval")
@@ -420,7 +425,17 @@ class Main(QMainWindow):
 
         self.btn_apply_link = _btn("اتصال با این تنظیمات", self.connect_with_select)
         g.addWidget(self.btn_apply_link, 5, 0, 1, 3)
-        g.setRowStretch(6, 1)
+
+        g.addWidget(_lab("Full password (6 digits)"), 6, 0)
+        self.in_full_password = QLineEdit()
+        self.in_full_password.setEchoMode(QLineEdit.Password)
+        self.in_full_password.setMaxLength(6)
+        self.in_full_password.setPlaceholderText("••••••")
+        g.addWidget(self.in_full_password, 6, 1)
+        self.btn_unlock_full = _btn("بازکردن دسترسی کامل", self.unlock_full_access)
+        g.addWidget(self.btn_unlock_full, 6, 2)
+        g.addWidget(_lab("رمز فقط برای بازکردن دسترسی به دستگاه ارسال می‌شود و ذخیره یا در گزارش ثبت نمی‌شود.", "hint"), 7, 0, 1, 3)
+        g.setRowStretch(8, 1)
         top.addWidget(box)
 
         bus = QGroupBox("Bus Overview")
@@ -1129,6 +1144,7 @@ class Main(QMainWindow):
         QApplication.restoreOverrideCursor()
 
         self.btn_conn.setText("قطع")
+        self.btn_save_device.setEnabled(bool(ok))
         if ok:
             if self.dev.is_simulated:
                 self.say("به شبیه‌ساز WE2110 متصل شد — سخت‌افزار واقعی استفاده نمی‌شود.")
@@ -1194,6 +1210,7 @@ class Main(QMainWindow):
         was_simulated = bool(self.dev and self.dev.is_simulated)
         self.dev = None
         self.btn_conn.setText("اتصال")
+        self.btn_save_device.setEnabled(False)
         self.say("اتصال شبیه‌ساز قطع شد." if was_simulated else "قطع شد.")
 
     def _on_error(self, text):
@@ -1281,6 +1298,7 @@ class Main(QMainWindow):
             self.say("آدرس %d انتخاب شد." % addr)
             self.read_measure_meta()
             self.read_parameters()
+            self.btn_save_device.setEnabled(True)
             self._maybe_start_poller()
         else:
             self.say("آدرس %d پاسخ نداد." % addr)
@@ -1306,6 +1324,7 @@ class Main(QMainWindow):
                 if str(actual).strip() == str(new):
                     self.lbl_active.setText("Active WE2110: ADR %d" % new)
                     self.say("آدرس تغییر کرد و انتخاب مجدد دستگاه در آدرس جدید تأیید شد.")
+                    self.btn_save_device.setEnabled(True)
                     self._maybe_start_poller()
                 else:
                     self.say("فرمان تغییر آدرس پذیرفته شد، اما تأیید ADR? در آدرس جدید ناموفق بود؛ اتصال را بررسی کنید.")
@@ -1354,6 +1373,7 @@ class Main(QMainWindow):
                     self.lbl_active.setText("Active WE2110: ADR %d" % first)
                     self.sp_addr.setValue(first)
                     self.dev.address = first
+                    self.btn_save_device.setEnabled(True)
                     self.read_measure_meta()
                     self._maybe_start_poller()
                 else:
@@ -1543,7 +1563,7 @@ class Main(QMainWindow):
                     "این دستورها پذیرفته نشدند:\n\n" +
                     "\n".join("%s  →  %s" % (c, m) for _l, c, _code, m in bad[:12]))
             else:
-                self.say("%s: هر %d دستور با موفقیت انجام شد." % (label, len(result)))
+                self.say("%s: هر %d دستور در RAM دستگاه پذیرفته شد؛ برای ماندگاری، دکمه «ذخیره TDD1» را بزنید." % (label, len(result)))
 
         self.run_bg(work, done)
 
@@ -1685,7 +1705,7 @@ class Main(QMainWindow):
             if failures:
                 self.say("تنظیمات سریال: %d دستور ناموفق." % len(failures))
             else:
-                self.say("تنظیمات سریال و Bus Termination با موفقیت نوشته شد.")
+                self.say("تنظیمات سریال در RAM پذیرفته شد؛ برای ماندگاری، دکمه «ذخیره TDD1» را بزنید.")
 
         self.run_bg(work, done)
 
@@ -1954,6 +1974,68 @@ class Main(QMainWindow):
             self.lic_chk[n].setChecked(True)
 
     # ------------------------------------------------------------ commands
+    def unlock_full_access(self):
+        if not self.need_dev():
+            return
+        password = self.in_full_password.text().strip()
+        if not re.fullmatch(r"\d{6}", password):
+            QMessageBox.warning(self, "رمز دسترسی", "رمز Full باید دقیقاً ۶ رقم باشد.")
+            return
+
+        def work():
+            status = self.dev.query_quiet("DPF?")
+            if status is None:
+                raise core.LinkError("خواندن وضعیت DPF? ناموفق بود")
+            if str(status).strip() == "0":
+                return "already-open"
+            code, message = self.dev.execute("DPF" + password, timeout=1.5)
+            if code != "0":
+                raise core.LinkError("رمز پذیرفته نشد: %s" % message)
+            return "unlocked"
+
+        def done(result, error):
+            self.in_full_password.clear()
+            if error:
+                QMessageBox.warning(self, "دسترسی کامل", str(error))
+                self.say("بازکردن دسترسی کامل ناموفق بود.")
+            elif result == "already-open":
+                self.say("دستگاه قفل Full ندارد یا دسترسی آن از قبل باز است.")
+            else:
+                self.say("دسترسی کامل دستگاه باز شد؛ رمز در برنامه ذخیره نشده است.")
+
+        self.run_bg(work, done)
+
+    def save_device_settings(self):
+        if not self.need_dev():
+            return
+        answer = QMessageBox.question(
+            self, "ذخیره دائمی تنظیمات",
+            "فرمان TDD1 تمام تنظیمات جاری RAM دستگاه را در حافظه غیرفرار ذخیره می‌کند. "
+            "طبق راهنمای فرمان P54، TDD1 شمارنده تجاری را افزایش نمی‌دهد؛ "
+            "فرمان خطرناک TDD0 برای بازنشانی کارخانه‌ای ارسال نخواهد شد.\n\n"
+            "آیا تنظیمات فعلی دستگاه ذخیره شوند؟",
+            QMessageBox.Yes | QMessageBox.No)
+        if answer != QMessageBox.Yes:
+            return
+
+        def work():
+            code, message = self.dev.execute("TDD1", timeout=1.5)
+            if code != "0":
+                raise core.LinkError("TDD1 ناموفق بود: %s" % message)
+            return message
+
+        def done(result, error):
+            if error:
+                QMessageBox.warning(
+                    self, "ذخیره دستگاه",
+                    "%s\n\nتنظیمات ممکن است فقط در RAM باقی مانده باشند. "
+                    "وضعیت دستگاه را بررسی کنید." % error)
+                self.say("ذخیره دائمی تنظیمات تأیید نشد.")
+            else:
+                self.say("تنظیمات جاری با TDD1 در حافظه غیرفرار ذخیره شد.")
+
+        self.run_bg(work, done)
+
     def init_com(self):
         if not self.dev:
             self.toggle_connect()
@@ -1971,6 +2053,7 @@ class Main(QMainWindow):
             self.say("Init COM: %s" % ("آماده" if result else "بدون پاسخ"))
             if result:
                 self.dev.address = addr
+                self.btn_save_device.setEnabled(True)
                 self.read_measure_meta()
                 self._maybe_start_poller()
 
