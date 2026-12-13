@@ -358,6 +358,9 @@ class Main(QMainWindow):
         a = QAction("چاپ همهٔ پارامترها", self)
         a.triggered.connect(self.print_all)
         m_print.addAction(a)
+        a = QAction("تنظیم چاپگر", self)
+        a.triggered.connect(self.setup_printer)
+        m_print.addAction(a)
 
         m_help = bar.addMenu("راهنما")
         a = QAction("مقدمه و دستورها", self)
@@ -2292,16 +2295,33 @@ class Main(QMainWindow):
     def print_viewer(self):
         self.print_document(self.viewer.toPlainText(), "WE2110 Panel")
 
+    def _get_printer(self):
+        if getattr(self, "printer", None) is None:
+            from PySide6.QtPrintSupport import QPrinter
+            self.printer = QPrinter()
+        return self.printer
+
+    def setup_printer(self):
+        try:
+            from PySide6.QtPrintSupport import QPageSetupDialog
+            printer = self._get_printer()
+        except Exception:                              # noqa: BLE001
+            QMessageBox.information(self, "چاپ", "پشتیبانی چاپ در این نسخه نیست.")
+            return
+        dlg = QPageSetupDialog(printer, self)
+        dlg.setWindowTitle(i18n.translate("تنظیم چاپگر", self.language))
+        dlg.exec()
+
     def print_document(self, text, title):
         try:
-            from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+            from PySide6.QtPrintSupport import QPrintDialog
+            printer = self._get_printer()
         except Exception:                              # noqa: BLE001
             QMessageBox.information(self, "چاپ", "پشتیبانی چاپ در این نسخه نیست.")
             return
         doc = QTextDocument()
         doc.setDefaultFont(QFont("Consolas", 10))
         doc.setPlainText(text)
-        printer = QPrinter()
         dlg = QPrintDialog(printer, self)
         dlg.setWindowTitle(title)
         if dlg.exec():
