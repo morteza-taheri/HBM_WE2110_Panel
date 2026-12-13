@@ -127,6 +127,8 @@ class SliceRow(QFrame):
             if isinstance(w, QLineEdit) and self.key in {"PFT", "AFT"}:
                 # HBM specifies AFT up to 50 characters and PFT up to 250.
                 w.setMaxLength(250 if self.key == "PFT" else 50)
+            if self.key == "COF" and n == 0 and isinstance(w, QComboBox):
+                w.setToolTip("قالب‌های باینری ۰، ۲، ۴، ۶ و ۸ برای نمایش زنده وزن در این نسخه پشتیبانی نمی‌شوند؛ برای نمایش وزن از یکی از قالب‌های ASCII استفاده کنید.")
             if self.key == "IAD" and n == 4 and isinstance(w, QLineEdit):
                 # The original HBM UI exposes IAD parameters 2..5 only.
                 # Preserve the extra fifth reply field without allowing edits.
@@ -287,7 +289,20 @@ F_IAD = [("Nominal load", "e", None, 120),
          ("x10", "c", [("OFF", "0"), ("ON", "1")], 120),
          ("پارامتر اضافی (حفظ‌شونده)", "e", None, 120)]
 F_CWT = [("Calibration Weight", "e", None, 150)]
-F_COF = [("Output format", "e", None, 130)]
+F_COF = [("قالب خروجی COF", "c", [
+    ("۰ - باینری ۴ بایت، MSB اول", "0"),
+    ("۱ - ASCII، فقط وزن", "1"),
+    ("۲ - باینری ۲ بایت، MSB اول", "2"),
+    ("۳ - ASCII، فقط وزن (پیش‌فرض)", "3"),
+    ("۴ - باینری ۴ بایت، LSB اول", "4"),
+    ("۵ - ASCII، وزن و آدرس", "5"),
+    ("۶ - باینری ۲ بایت، LSB اول", "6"),
+    ("۷ - ASCII، وزن و آدرس", "7"),
+    ("۸ - باینری ۴ بایت همراه وضعیت", "8"),
+    ("۹ - ASCII، وزن، آدرس و وضعیت (نامناسب گذرگاه)", "9"),
+    ("۱۰ - ASCII، وزن، آدرس و وضعیت", "10"),
+    ("۱۱ - ASCII، وضعیت توسعه‌یافته", "11"),
+], 270)]
 F_PRS = [("SER 2", "c", [("OFF", "0"), ("AUTO.LO", "1"), ("PRINT", "2"),
                          ("SINGLE", "3")], 150),
          ("نوع چاپ", "c", [("Single line", "0"), ("Double line", "1"), ("Ticket", "2"),
