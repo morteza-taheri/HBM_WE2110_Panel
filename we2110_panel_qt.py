@@ -2545,26 +2545,35 @@ class Main(QMainWindow):
     ]
 
     def parse_par(self, path):
-        """Read the 2002 *.par layout into {key: value}."""
+        """Read the legacy HBM *.par layout, accepting UTF-8 or ANSI/Latin-1."""
         out = {}
         key = None
-        with open(path, "r", encoding="latin-1", errors="replace") as fh:
-            for line in fh:
-                s = line.rstrip("\r\n")
-                if s.startswith("[") and s.endswith("]"):
-                    key = s[1:-1]
-                    if key.lower() == "end":
-                        break
-                    out.setdefault(key, "")
-                    continue
-                if key is None or not s.strip():
-                    continue
-                # Printer/custom format strings are positional: preserve their
-                # leading/trailing spaces and line breaks exactly.
-                if key.startswith("PST") or key in ("PFT", "AFT", "MDD"):
-                    out[key] = out[key] + "\n" + s if out[key] else s
-                else:
-                    out[key] = (out[key] + " " + s.strip()).strip() if out[key] else s.strip()
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            text = raw.decode("utf-8-sig")
+        else:
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                # Legacy HBM PAR files are ANSI/Latin-1; retain every byte.
+                text = raw.decode("latin-1")
+        for line in text.splitlines():
+            s = line
+            if s.startswith("[") and s.endswith("]"):
+                key = s[1:-1]
+                if key.lower() == "end":
+                    break
+                out.setdefault(key, "")
+                continue
+            if key is None or not s.strip():
+                continue
+            # Printer/custom format strings are positional: preserve their
+            # leading/trailing spaces and line breaks exactly.
+            if key.startswith("PST") or key in ("PFT", "AFT", "MDD"):
+                out[key] = out[key] + "\n" + s if out[key] else s
+            else:
+                out[key] = (out[key] + " " + s.strip()).strip() if out[key] else s.strip()
         return out
 
     def par_to_commands(self, par):
@@ -2746,7 +2755,7 @@ class Main(QMainWindow):
                 lines.append(str(value))
             lines.append("[end]")
             try:
-                with open(path, "w", encoding="latin-1", errors="replace") as fh:
+                with open(path, "w", encoding="latin-1") as fh:
                     fh.write("\n".join(lines) + "\n")
             except OSError as exc:
                 QMessageBox.critical(self, "خطا", str(exc))
