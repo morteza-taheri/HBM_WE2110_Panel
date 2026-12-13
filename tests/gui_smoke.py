@@ -56,6 +56,13 @@ assert simulator._params["POR"].split(",")[:4] == ["0", "0", "0", "0"]
 window.close()
 
 
+# BusScan must reselect the chosen first address after scanning.
+window.dev.address = 31
+window.dev.scan = lambda addresses, timeout=0.25: {1: "1", 4: "4"}
+window.bus_scan()
+wait_until(lambda: window.dev.address == 1 and window.sp_addr.value() == 1)
+assert window.dev.query_quiet("ADR?") == "1"
+
 # TXT backups must preserve multi-line values instead of truncating after line 1.
 import os
 import tempfile
