@@ -522,3 +522,20 @@ switches the main window between RTL and LTR. Protocol command tokens,
 parameter keys, raw device replies and numeric values remain unchanged.
 English localization tests cover the command help, compliance warning,
 loopback guidance, backup/restore dialogs and parameter-table values.
+
+
+## Follow-up — text encoding and PAR compatibility
+
+The serial transport previously used Latin-1 with replacement, which could
+silently turn Persian or other unsupported text into question marks. It now
+uses strict Latin-1 encoding and refuses to write unrepresentable text.
+Parameter writes, manual console commands, and backup restore planning all
+reject such values before transmission. The UI error is localized in English.
+
+Legacy PAR import detects UTF-8 (including BOM) and otherwise falls back to
+byte-preserving Latin-1. PAR export uses strict Latin-1 rather than lossy
+replacement. Regression tests cover the original HBM sample PAR, UTF-8 PAR
+containing Persian text, and the no-write behavior for unsupported characters.
+The indicator's actual extended-character code page is not documented in the
+bundled HBM reference, so support beyond Latin-1 remains disabled until tested
+on a real device.
