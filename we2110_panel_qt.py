@@ -907,6 +907,8 @@ class Main(QMainWindow):
                           "این قابلیت به کارت اختیاری WE2110/ZS نیاز دارد. "
                           "ورودی‌ها و خروجی‌ها به مدار خارجی ۱۲ تا ۲۸ ولت DC نیاز دارند؛ "
                           "حداکثر جریان هر خروجی ۰٫۳ آمپر است. "
+                          "تیک‌زدن خروجی می‌تواند رله یا عملگر واقعی را فعال کند؛ "
+                          "قبل از تست بار را ایمن کنید. "
                           "پایه‌های DB15 را با کانکتور سریال DB9 اشتباه نگیرید.", "hint"))
         il.addStretch(1)
         inner.addTab(iot, "  تست I/O  ")
@@ -1139,7 +1141,43 @@ class Main(QMainWindow):
                 "۲) BusScan را بزنید تا آدرس درست پیدا شود.\n"
                 "۳) Baud و Parity را بررسی کنید." % addr)
 
+    def _output_test_active(self):
+        return any(box.isEnabled() for box in self.io_chk_out.values())
+
+    def _disable_output_test_controls(self):
+        for n in range(1, 5):
+            self.io_chk_out[n].setChecked(False)
+            self.io_chk_out[n].setEnabled(False)
+            self.io_btn[n].setText("Enable Output %d Test" % n)
+
+    def _clear_test_outputs(self):
+        if not self._output_test_active():
+            return True
+        if not self.dev or not self.dev.is_open:
+            return False
+        try:
+            code, msg = self.dev.execute("POR0,0,0,0", timeout=1.2)
+        except Exception as exc:                       # noqa: BLE001
+            self.log_line("!!", "POR safe-off: %s" % exc)
+            return False
+        if code != "0":
+            self.log_line("!!", "POR safe-off rejected: %s" % msg)
+            return False
+        self._disable_output_test_controls()
+        self.say("خروجی‌های تست قبل از قطع ارتباط به حالت OFF بازگردانده شدند.")
+        return True
+
     def disconnect_device(self):
+        if self.dev and self._output_test_active():
+            if not self._clear_test_outputs():
+                QMessageBox.warning(
+                    self, "وضعیت خروجی‌ها نامشخص",
+                    "ارسال فرمان خاموش‌کردن خروجی‌های تست تأیید نشد. "
+                    "تا زمانی که ارتباط برقرار است، اتصال قطع نشد. "
+                    "وضعیت فیزیکی بارها را نیز بررسی کنید.")
+                if self.dev.is_open:
+                    return
+                self._disable_output_test_controls()
         self._stop_poller()
         if self.dev:
             try:
@@ -1701,6 +1739,15 @@ class Main(QMainWindow):
 
     def toggle_out_test(self, n):
         on = not self.io_chk_out[n].isEnabled()
+        if on:
+            answer = QMessageBox.question(
+                self, "تست خروجی فیزیکی",
+                "با فعال‌کردن این حالت، تیک‌زدن خروجی فرمان واقعی به کارت ZS می‌فرستد "
+                "و ممکن است رله یا تجهیز متصل را فعال کند. "
+                "آیا بار خارجی را ایمن کرده‌اید؟",
+                QMessageBox.Yes | QMessageBox.No)
+            if answer != QMessageBox.Yes:
+                return
         self.io_chk_out[n].setEnabled(on)
         self.io_btn[n].setText(("Disable" if on else "Enable") +
                                " Output %d Test" % n)
@@ -1725,6 +1772,10 @@ class Main(QMainWindow):
             code, msg = result
             self.log_line(">>", "%s   →  %s" % (cmd, code))
             self.say("POR: %s" % msg)
+            if code != "0":
+                QMessageBox.warning(
+                    self, "خطای خروجی",
+                    "فرمان خروجی پذیرفته نشد؛ وضعیت واقعی خروجی‌ها را از روی سخت‌افزار بررسی کنید.")
 
         self.run_bg(work, done)
 
@@ -2608,6 +2659,24 @@ class Main(QMainWindow):
 
     # ------------------------------------------------------------- closing
     def closeEvent(self, event):
+        if self.dev and self._output_test_active():
+            if not self._clear_test_outputs():
+                if self.dev.is_open:
+                    answer = QMessageBox.question(
+                        self, "خروج با وضعیت خروجی نامشخص",
+                        "خاموش‌شدن خروجی‌های تست از طریق دستگاه تأیید نشد. "
+                        "ممکن است بار خارجی همچنان فعال باشد. "
+                        "آیا با وجود این خطر برنامه بسته شود؟",
+                        QMessageBox.Yes | QMessageBox.No)
+                    if answer != QMessageBox.Yes:
+                        event.ignore()
+                        return
+                else:
+                    QMessageBox.warning(
+                        self, "هشدار خروجی",
+                        "ارتباط قطع است و خاموش‌بودن خروجی‌های تست قابل تأیید نیست. "
+                        "پیش از نزدیک‌شدن به بار، وضعیت فیزیکی آن را بررسی کنید.")
+                    self._disable_output_test_controls()
         self._save_settings()
         self._stop_poller()
         if self.dev:
