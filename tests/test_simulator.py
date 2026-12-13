@@ -420,6 +420,14 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("1", self.exchange("TAS?"))
         self.assertEqual(trade_count, self.exchange("TDD?"))
 
+    def test_manual_console_rejects_unimplemented_setters(self):
+        self.assertFalse(core.validate_manual_command("ACL1")["ok"])
+        self.assertFalse(core.validate_manual_command("PRT1")["ok"])
+        self.assertTrue(core.validate_manual_command("ACL?")["ok"])
+        self.assertTrue(core.validate_manual_command("CWT60000")["ok"])
+        self.assertFalse(core.validate_manual_command("CWT60000")["trade"])
+        self.assertTrue(core.validate_manual_command("ICR60")["trade"])
+
     def test_trade_preflight_blocks_when_dpf_full_access_is_locked(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
