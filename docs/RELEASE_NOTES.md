@@ -1,4 +1,4 @@
-# WE2110 Panel v3.0.0
+# WE2110 Panel v3.1.0
 
 نرم افزار پیکربندی، پشتیبان گیری و بازگردانی برای **HBM WE2110**
 
@@ -11,6 +11,14 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 ## Download / دانلود
 
 `WE2110-Panel.exe` — standalone Windows executable (39 MB, single file, no .NET or Python required).
+
+## Changes in v3.1.0 / تغییرات نسخه ۳.۱.۰
+
+- Built-in virtual WE2110 device selectable as a serial port.
+- Simulator protocol tests and GitHub Actions CI.
+- Serial parity/data-bit settings are now applied to physical ports.
+- Safer backup restoration: setters are checked against the supported parameter map.
+- Fixed Poller thread shutdown naming collision and serial reader error handling.
 
 ## What is included / امکانات
 
