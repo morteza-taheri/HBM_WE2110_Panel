@@ -995,6 +995,13 @@ def plan_restore(link, items, include_indexed=True):
                 "reason": "مقدار شامل نویسه‌ای خارج از Latin-1 است و برای جلوگیری از تغییر داده ارسال نمی‌شود",
             })
             continue
+        if key == "PRS" and not valid_prs_offsets(
+                it.get("value") if it.get("value") is not None else ""):
+            plan["blocked"].append({
+                "key": key,
+                "reason": "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.",
+            })
+            continue
         cmd = build_command(it, include_indexed)
         if not cmd:
             plan["blocked"].append({
