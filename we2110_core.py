@@ -605,6 +605,51 @@ def device_identity_compatible(backup_idn, live_idn):
     )
 
 
+def parse_bdr(value):
+    """Decode WE2110 BDR? as baud code, parity, data bits, stop bits and termination."""
+    try:
+        parts = [part.strip() for part in str(value).split(",")]
+        if len(parts) < 5:
+            return None
+        baud_map = {1: 300, 2: 600, 3: 1200, 4: 2400,
+                    5: 4800, 6: 9600, 7: 19200}
+        parity_map = {0: "N", 1: "O", 2: "E"}
+        baud_code = int(parts[0])
+        parity_code = int(parts[1])
+        bytesize = int(parts[2])
+        stopbits = int(parts[3])
+        if baud_code not in baud_map or parity_code not in parity_map:
+            return None
+        if bytesize not in (7, 8) or stopbits not in (1, 2):
+            return None
+        termination = {"0": "0", "1": "t", "-": "0", "t": "t"}.get(parts[4])
+        if termination is None:
+            return None
+        return {
+            "baud": baud_map[baud_code], "baud_code": baud_code,
+            "parity": parity_map[parity_code], "parity_code": parity_code,
+            "bytesize": bytesize, "stopbits": stopbits,
+            "termination": termination,
+        }
+    except (TypeError, ValueError):
+        return None
+
+
+def bdr_mismatches(config, baud, parity, bytesize, stopbits):
+    if not config:
+        return ["BDR? نامعتبر یا ناقص است"]
+    mismatches = []
+    if int(baud) != config["baud"]:
+        mismatches.append("baud دستگاه %s / PC %s" % (config["baud"], baud))
+    if str(parity).upper() != config["parity"]:
+        mismatches.append("parity دستگاه %s / PC %s" % (config["parity"], parity))
+    if int(bytesize) != config["bytesize"]:
+        mismatches.append("data bits دستگاه %s / PC %s" % (config["bytesize"], bytesize))
+    if int(stopbits) != config["stopbits"]:
+        mismatches.append("stop bits دستگاه %s / PC %s" % (config["stopbits"], stopbits))
+    return mismatches
+
+
 def trade_preflight(link, count, limit=60000):
     """Read TDD and refuse a batch that would reach the irreversible lock limit."""
     try:
