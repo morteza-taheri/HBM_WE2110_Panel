@@ -407,3 +407,12 @@ subsequent ADR? query.
 BusScan also stops the previous NET polling thread before probing and starts
 a new poller for the selected address afterward. This avoids the old poller
 continuing to query a stale address on a multidrop connection.
+
+
+## Address selection and poller synchronization
+
+Selecting a different address from the scan buttons, pressing Init COM, or
+changing the device address now stops the previous weight poller and starts
+a new one only after the selected address has been confirmed. This keeps the
+poller, active-address display, and serial selection synchronized when more
+than one WE2110 is present on a multidrop bus.
