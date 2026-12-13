@@ -1,0 +1,101 @@
+# WE2110 Panel — Reverse-engineering and compatibility audit
+
+Status: engineering review in progress. This document records evidence from the
+original HBM software bundle and the current application. It is not a claim of
+complete physical-device acceptance.
+
+## HBM reference material examined
+
+The repository's `HBM/` directory contains the original 2002 Windows panel
+software and reference data:
+
+- `HBM/WE2110/WE2110.exe` — original executable (P54-era application).
+- `HBM/WE2110/BaWeIntro.txt` and `BaWe0.txt` … `BaWe9.txt` — original
+  English help covering connection, measurement, parameters, serial setup,
+  adjustment, I/O, linearisation, display, command console and I/O tests.
+- `HBM/WE2110/WE2110.par` — original-format sample parameter file.
+- `HBM/WE2110/we2110p.ini` — original serial setup defaults.
+- `HBM/Screenshots/1.png` … `13.png` — original application screenshots.
+- `HBM/commands.txt` — command summary.
+
+The source bundle is used as a compatibility reference; the original binary is
+not executed by the test pipeline.
+
+## Page-to-feature correspondence
+
+| Original HBM page | Current application area | Audit focus |
+|---|---|---|
+| Select WE2110 | Connection / address selection | COM, baud, parity, data bits, stop bits, address, Sxx |
+| Measurement | Measurement | MSV parsing, Gross/Net, ZERO, TARE, MIN/MAX, ASF |
+| Parameters | Parameters | General settings, LBT, CLK, QAF, persistent storage |
+| Serial setup | Serial setup | BDR, COF, PRS, PST, AFT, PFT |
+| Adjustment | Calibration | WMD, IAD, ICR, CWT, LDW, LWT, TDD |
+| I/O control | I/O Control | LIV1..4 and RBT1..4 |
+| Linearisation | Linearisation | LIC1..5 |
+| Display | Viewer / file | Text and help display |
+| Commander | Commands | Manual command validation, query/write separation |
+| I/O Tests | Commands / I/O test | POR? polling and guarded physical outputs |
+
+## Confirmed compatibility details
+
+1. The original help specifies a maximum of 50 characters for AFT and 250
+   characters for PFT. The current form limit has been corrected accordingly.
+2. The sample PAR file contains the real-world legacy keys for IDN, ADR, BDR,
+   COF, ASF, TAS, ENU, TAV, MTD, LBT, ZST, PRS, WMD, IAD, CWT, ICR, LIC, LIV,
+   LDW, LWT, MDD, PFT, AFT, RBT, QAF and DPF. GUI smoke tests now parse the
+   repository's actual sample file and assert representative indexed values.
+3. The original help identifies the first command after connection as Sxx.
+   The application keeps this requirement in the device connection path.
+4. The original help states that the command interface requires SER 1 = NET;
+   AUTO.LO/AUTO.HI continuously transmit weight and ignore commands.
+5. The original help warns that the legacy HBM panel is not applicable to
+   equipment certified for legal-for-trade use. The English About/help content
+   carries the same limitation.
+
+## Safety corrections and controls
+
+- TDD0 is not exposed by the general command console and is never issued by the
+  dedicated save workflow.
+- TDD1 is treated as a separate persistent-save action, not as an ordinary
+  parameter write.
+- Before TDD1, POR? must return exactly four valid output bits and four valid
+  input bits, and all four outputs must be OFF. Missing, malformed or timed-out
+  POR? now blocks TDD1 (fail-closed).
+- Physical output testing remains gated by a valid POR? response and explicit
+  user acknowledgement. Disconnect attempts to turn test outputs OFF and
+  refuses to disconnect while the link is still open if safe-off is unconfirmed.
+- Trade-relevant writes are preflighted against DPF? and TDD? to avoid reaching
+  the 60000 lock threshold.
+
+## Deliberate differences requiring review
+
+1. **BusScan scope:** the current BusScan searches addresses 0..31 using the
+   currently selected serial settings. The original HBM help describes trying
+   multiple baud/parity/data-bit combinations and changing responding devices
+   to a nominal baud rate. The current implementation does not silently rewrite
+   BDR on every discovered unit. This is an intentional safety difference;
+   any expanded serial-configuration scan must be an explicit, separately
+   confirmed workflow and tested on a controlled bus.
+2. **COF handling:** the original program temporarily selected COF8 for its
+   measurement display and restored the prior format on normal exit. The
+   current application parses the active MSV? format and avoids silently
+   changing COF. This avoids an implicit device configuration write, but
+   requires physical testing across all supported COF formats.
+3. **Power-loss persistence:** TDD1 acceptance in the simulator does not prove
+   EEPROM persistence on a real indicator. A controlled real-device power-cycle
+   test is still required.
+4. **I/O safety:** simulator tests cannot establish that a physical relay,
+   actuator, external supply or field wiring is safe. Commissioning must verify
+   the option card, DB15 pinout, external load isolation and actual output state.
+
+## English localization
+
+The application now has a persistent Persian / English selector. The UI
+translation layer covers navigation, controls, tooltips, status messages,
+standard dialogs, the About dialog and a separate English command reference.
+Protocol commands, parameter keys, numeric values and raw device replies are
+not translated. English GUI smoke tests verify switching to LTR and restoring
+Persian RTL without changing protocol values.
+
+Localization remains under test; every page and every dynamic state must be
+visually reviewed before describing the translation as complete.
