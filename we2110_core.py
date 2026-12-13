@@ -54,10 +54,17 @@ def available_ports():
     for p in _list_ports.comports():
         desc = p.description or ""
         out.append((p.device, "" if desc == p.device else desc))
-    return sorted(out, key=lambda x: x[0])
+    out.append((VIRTUAL_PORT, "شبیه‌ساز داخلی HBM WE2110"))
+    return sorted(out, key=lambda x: (x[0] != VIRTUAL_PORT, x[0]))
+
+
+VIRTUAL_PORT = "VIRTUAL:WE2110"
 
 
 def open_port(port, baud=9600, timeout=0.05):
+    if port == VIRTUAL_PORT:
+        from we2110_simulator import SimulatorSerial
+        return SimulatorSerial(timeout=timeout)
     return serial.Serial(
         port=port, baudrate=baud, bytesize=serial.EIGHTBITS,
         parity=serial.PARITY_NONE, stopbits=serial.STOPBITS_ONE, timeout=timeout,
@@ -236,6 +243,7 @@ class Device:
         self.port = port
         self.baud = baud
         self.ser = open_port(port, baud)
+        self.is_simulated = bool(getattr(self.ser, "is_simulated", False))
         self.demux = Demux()
         self.address = None
         self.log = []                 # [(dir, text)]
