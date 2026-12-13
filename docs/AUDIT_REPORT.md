@@ -1,0 +1,90 @@
+# WE2110 Panel — Technical Audit Report
+
+**Audit branch:** \`feature/we2110-virtual-device-audit\`  
+**Target baseline:** \`main\`  
+**Application version on this branch:** 3.1.0  
+**Status:** Repository-level audit and implementation completed; physical-indicator validation remains pending.
+
+## Scope reviewed
+
+- Serial transport, reader thread, command queue, demultiplexer, weight poller, and parameter helpers in \`we2110_core.py\`.
+- Main window, serial selection, parameter pages, calibration, I/O, linearisation, diagnostics, and backup/restore paths in \`we2110_panel_qt.py\`.
+- Form parsing and field construction in \`we2110_forms.py\`.
+- Theme handling, application packaging, requirements, build script, PyInstaller spec, README, protocol notes, and the original HBM \`.par\` reference file.
+- New simulator implementation, unit tests, GUI smoke test, and GitHub Actions workflow.
+
+## Findings and changes
+
+### 1. Virtual WE2110 endpoint
+
+Added \`VIRTUAL:WE2110\` to the serial-port enumeration. Selecting it creates an in-process serial-compatible endpoint; it does not open or require a physical COM port.
+
+The simulator uses the same \`Device\`, reader thread, command queue, and weight poller as a physical serial connection. It implements:
+
+- Unit selection (\`Sxx\`) and address discovery; default address is 1.
+- Identity, address, status, value, parameter and indexed-parameter queries.
+- Indexed setters and the observed reply differences between IAD/LIV and payload-only parameter families.
+- NET-mode \`MSV?\` polling with a smoothly varying weight around 48.7 kg.
+- Tare and zero behaviour, clock, serial configuration, printer strings, I/O flags, and backup/restore parameter paths.
+- Trade-counter increments and the lock threshold at 60000. The simulator uses synthetic rejection code \`3\`; this numeric code is not asserted to be identical to every physical firmware revision.
+
+### 2. Serial configuration
+
+The UI exposed parity and data-bit selectors, but the physical serial constructor previously hard-coded 8 data bits and no parity. The selected values are now passed through to pyserial. Supported parity values are none/even/odd and data bits are 7/8. Stop bits remain fixed at one because the UI has no stop-bit selector.
+
+The selected serial settings are persisted and restored. The virtual endpoint intentionally ignores physical UART framing settings.
+
+### 3. Threading and input robustness
+
+- Renamed the Poller stop event to avoid shadowing \`threading.Thread._stop\`.
+- Reader failures now stop the reader state and are surfaced by the GUI timer.
+- Frame callbacks are isolated so a UI callback exception does not kill the serial reader.
+- Added upper bounds for incomplete frame and protocol buffers to prevent unbounded growth from malformed input.
+- The virtual serial endpoint implements the byte-stream methods used by the real transport.
+
+### 4. Backup and calibration paths
+
+- Backup restore commands are now checked against the known parameter map. The setter is derived from the supported parameter definition rather than trusted from JSON/TXT input.
+- Invalid indices, unknown/read-only parameters, command separators, control characters, and oversized values are rejected before restore.
+- Original \`.par\` import validates command text before sending it.
+- MDD calibration data is now included in original \`.par\` export/import.
+- PST printer headers preserve positional leading/trailing spaces.
+- LIC parsing no longer mistakes a payload value equal to the index for an echoed index. Only IAD/LIV use the index-echo reconstruction rule.
+- LIC activation/deletion now asks for confirmation because it increments TDD.
+- The calibration Write Settings action now includes CWT; the general-parameter read action includes QAF.
+- Restore confirmation reports the number of trade-guarded writes based on parameter keys.
+
+### 5. Third-party reference materials
+
+Added \`THIRD_PARTY_NOTICES.md\` to clarify that the root MIT license covers project-authored source and documentation, not the original HBM reference software, documentation, or screenshots.
+
+## Automated validation
+
+The branch includes:
+
+- Python syntax compilation for the application modules.
+- Unit tests for simulator address selection, identity, weight polling, indexed reply rules, setters, trade counter, lock threshold, clock, backup/restore, serial framing configuration, and virtual-port discovery.
+- Offscreen Qt smoke test that creates the main window, verifies the virtual port is present, connects to the simulator, reads LIC data, and exercises LIC activation/readback.
+- GitHub Actions workflow with separate protocol/unit-test and Qt GUI smoke-test jobs.
+
+The most recent test result should be read from the branch's GitHub Actions run, not inferred from this report. Earlier runs exposed a missing Linux Qt system library and an indexed LIC reconstruction edge case; the workflow and implementation were updated in response. A clean run after the final commit is required before merge.
+
+## Known limitations / pending physical tests
+
+The simulator is a protocol-level test double, not a full firmware or electrical emulator. It does not reproduce:
+
+- RS-232/RS-485 electrical levels, wiring, termination physics, baud/parity errors, noise, cable faults, or hardware timing.
+- Every undocumented HBM firmware response or device-specific option.
+- Real calibration accuracy, load-cell behaviour, printer hardware, or actual relay/input states.
+
+Before merging or distributing a release, test against a physical WE2110:
+
+1. Connect with the actual COM adapter and verify baud/parity/data-bit settings.
+2. Confirm address scan and identity at the configured address.
+3. Read all parameters and save JSON, TXT, and \`.par\` backups.
+4. Restore a test configuration to a non-production indicator and compare readback.
+5. Test I/O and printer strings with safe, disconnected loads.
+6. Verify LIC, IAD, CWT, MDD, LDW and LWT only after reviewing the TDD counter and with the appropriate calibration procedure.
+7. Confirm behaviour at the actual firmware's TDD limit.
+
+No physical hardware test was possible during this repository-only audit. No changes were made to \`main\`, and no merge was performed.
