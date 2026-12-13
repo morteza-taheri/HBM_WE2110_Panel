@@ -285,3 +285,10 @@ MIT — see [LICENSE](LICENSE).
 button to commit settings to non-volatile memory. TDD1 does not reset the trade
 counter. The application never sends TDD0. If Full access is password-locked,
 use the masked six-digit DPF field to unlock; the password is not saved.
+
+
+### Hardware and wiring reference
+
+See [docs/WIRING_AUDIT.md](docs/WIRING_AUDIT.md) for the HBM-verified DB9/DB15
+pin maps, supply variants, option-card precautions and physical commissioning
+checklist.
