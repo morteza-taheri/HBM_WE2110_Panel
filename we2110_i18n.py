@@ -189,6 +189,12 @@ def apply_to_window(window, language="fa"):
             if widget.property("_i18n_source") is None:
                 widget.setProperty("_i18n_source", widget.text())
             widget.setText(translate(widget.property("_i18n_source"), language))
+        tooltip = widget.property("_i18n_tooltip")
+        if tooltip is None:
+            tooltip = widget.toolTip()
+            widget.setProperty("_i18n_tooltip", tooltip)
+        if tooltip:
+            widget.setToolTip(translate(tooltip, language))
         if isinstance(widget, QComboBox):
             for i in range(widget.count()):
                 source = widget.itemData(i, Qt.UserRole + 20)
