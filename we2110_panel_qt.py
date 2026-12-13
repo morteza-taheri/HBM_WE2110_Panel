@@ -1513,23 +1513,43 @@ class Main(QMainWindow):
         if not self.need_dev():
             return
         term = forms.code_of(self.cb_term)
-        self.write_rows(self.SERIAL_ROWS, "تنظیمات سریال")
-        if term in ("0", "t", ""):
-            def work():
-                bdr = self.dev.query_quiet("BDR?")
-                parts = forms.split_arg(bdr) or []
-                while len(parts) < 5:
-                    parts.append("0")
-                parts[4] = term
-                return self.dev.execute("BDR" + ",".join(parts))
+        if term not in ("0", "t"):
+            QMessageBox.warning(self, "Bus Termination",
+                                "مقدار پایان‌دهی گذرگاه باید OFF یا ON باشد.")
+            return
+        rows = [self.rows[n] for n in self.SERIAL_ROWS if n in self.rows]
+        commands = [(row.query, row.command()) for row in rows if row.command()]
+        self._busy(True)
 
-            def done(result, error):
-                if error:
-                    self.say("BDR: %s" % error)
-                    return
-                self.say("Bus Termination → %s: %s" % (term, result[1]))
+        def work():
+            results = core.write_group(self.dev, commands, timeout=1.2)
+            bdr = self.dev.query_quiet("BDR?")
+            if bdr is None:
+                return results, (None, "خواندن BDR? ناموفق بود")
+            parts = forms.split_arg(bdr) or []
+            while len(parts) < 5:
+                parts.append("0")
+            parts[4] = term
+            return results, self.dev.execute("BDR" + ",".join(parts))
 
-            self.run_bg(work, done)
+        def done(result, error):
+            self._busy(False)
+            if error:
+                self.say("تنظیمات سریال: %s" % error)
+                return
+            results, term_result = result
+            failures = [r for r in results if r[2] != "0"]
+            if term_result[0] != "0":
+                failures.append(("BDR", "BDR", term_result[0], term_result[1]))
+            for label, cmd, code, msg in results:
+                self.log_line(">>", "%s → %s (%s)" % (cmd, code, msg))
+            self.log_line(">>", "BDR termination=%s → %s" % (term, term_result[0]))
+            if failures:
+                self.say("تنظیمات سریال: %d دستور ناموفق." % len(failures))
+            else:
+                self.say("تنظیمات سریال و Bus Termination با موفقیت نوشته شد.")
+
+        self.run_bg(work, done)
 
     # ------------------------------------------------------------- adjust
     def read_adjust(self):
@@ -1945,7 +1965,12 @@ class Main(QMainWindow):
                     continue
                 if key is None or not s.strip():
                     continue
-                out[key] = (out[key] + " " + s.strip()).strip() if out[key] else s.strip()
+                # Printer/custom format strings are positional: preserve their
+                # leading/trailing spaces and line breaks exactly.
+                if key.startswith("PST") or key in ("PFT", "AFT", "MDD"):
+                    out[key] = out[key] + "\n" + s if out[key] else s
+                else:
+                    out[key] = (out[key] + " " + s.strip()).strip() if out[key] else s.strip()
         return out
 
     def par_to_commands(self, par):
@@ -1953,7 +1978,7 @@ class Main(QMainWindow):
         cmds = []
         for src, cmd in self.PAR_MAP:
             if src in par and par[src].strip():
-                value = par[src].strip()
+                value = par[src] if src in ("PFT", "AFT") else par[src].strip()
                 if src in ("PFT", "AFT", "IDN"):
                     if not (value.startswith('"') and value.endswith('"')):
                         value = '"%s"' % value
@@ -1971,6 +1996,9 @@ class Main(QMainWindow):
         if "WMD1" in par or "WMD2" in par:
             cmds.append(("WMD", "WMD%s,%s" % (par.get("WMD1", "1").strip(),
                                               par.get("WMD2", "0").strip())))
+        if "MDD" in par and par["MDD"].strip():
+            value = par["MDD"].strip()
+            cmds.append(("MDD1", "MDD1,%s" % value))
         for n in range(1, 5):
             if ("LBT%d" % n) in par:
                 cmds.append(("LBT%d" % n, "LBT%d,%s" % (n, par["LBT%d" % n].strip())))
@@ -1986,7 +2014,7 @@ class Main(QMainWindow):
                 cmds.append(("LIV%d" % n, "LIV%d,%s" % (n, ",".join(vals))))
         for n in range(1, 7):
             if ("PST%d" % n) in par and par["PST%d" % n].strip():
-                text = par["PST%d" % n].strip()
+                text = par["PST%d" % n]
                 if not (text.startswith('"') and text.endswith('"')):
                     text = '"%s"' % text
                 cmds.append(("PST%d" % n, "PST%d,%s" % (n, text)))
@@ -2081,6 +2109,10 @@ class Main(QMainWindow):
                     parts = forms.split_arg(value, n) or []
                     for name, v in zip(("Load", "Point", "Ziffs", "Res"), parts):
                         par["IAD%d_%s" % (n, name)] = v
+            mdd = dev.query_quiet("MDD?1")
+            if mdd is not None:
+                parts = forms.split_arg(mdd, 1) or [mdd]
+                par["MDD"] = ",".join(parts)
             tdd = dev.query_quiet("TDD?")
             if tdd is not None:
                 par["CAL_Count"] = tdd
