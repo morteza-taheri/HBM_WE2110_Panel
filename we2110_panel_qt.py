@@ -1819,13 +1819,16 @@ class Main(QMainWindow):
     def read_por(self):
         if not self.dev or self._por_read_pending:
             return
+        dev = self.dev
         self._por_read_pending = True
 
         def work():
-            return self.dev.query_quiet("POR?")
+            return dev.query_quiet("POR?")
 
         def done(result, error):
             self._por_read_pending = False
+            if self.dev is not dev:
+                return
             if error or result is None:
                 self._zs_io_available = False
                 for n, button in self.io_btn.items():
@@ -2032,18 +2035,19 @@ class Main(QMainWindow):
     def unlock_full_access(self):
         if not self.need_dev():
             return
+        dev = self.dev
         password = self.in_full_password.text().strip()
         if not re.fullmatch(r"\d{6}", password):
             QMessageBox.warning(self, "رمز دسترسی", "رمز Full باید دقیقاً ۶ رقم باشد.")
             return
 
         def work():
-            status = self.dev.query_quiet("DPF?")
+            status = dev.query_quiet("DPF?")
             if status is None:
                 raise core.LinkError("خواندن وضعیت DPF? ناموفق بود")
             if str(status).strip() == "0":
                 return "already-open"
-            code, message = self.dev.execute("DPF" + password, timeout=1.5)
+            code, message = dev.execute("DPF" + password, timeout=1.5)
             if code != "0":
                 raise core.LinkError("رمز پذیرفته نشد: %s" % message)
             return "unlocked"
@@ -2063,6 +2067,7 @@ class Main(QMainWindow):
     def save_device_settings(self):
         if not self.need_dev():
             return
+        dev = self.dev
         if self._output_test_active():
             QMessageBox.warning(
                 self, "ذخیره دستگاه",
@@ -2080,14 +2085,14 @@ class Main(QMainWindow):
             return
 
         def work():
-            status = self.dev.query_quiet("POR?", timeout=0.8)
+            status = dev.query_quiet("POR?", timeout=0.8)
             if status is not None:
                 bits = [part.strip() for part in str(status).split(",")]
                 if len(bits) < 4 or any(bit not in {"0", "1"} for bit in bits[:4]):
                     raise core.LinkError("وضعیت خروجی‌ها قابل تفسیر نیست؛ برای جلوگیری از ذخیره حالت نامعلوم، TDD1 اجرا نشد.")
                 if any(bit == "1" for bit in bits[:4]):
                     raise core.LinkError("حداقل یک خروجی فیزیکی روشن است. ابتدا همه خروجی‌ها را خاموش و سپس TDD1 را اجرا کنید.")
-            code, message = self.dev.execute("TDD1", timeout=1.5)
+            code, message = dev.execute("TDD1", timeout=1.5)
             if code != "0":
                 raise core.LinkError("TDD1 ناموفق بود: %s" % message)
             return message
