@@ -199,6 +199,11 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.select()
         self.assertEqual("?", self.exchange("XYZ1"))
 
+    def test_por_output_mask_is_reflected_in_status_query(self):
+        self.select()
+        self.assertEqual("0", self.exchange("POR1010"))
+        self.assertEqual("1,0,1,0,0,0,0,0", self.exchange("POR?"))
+
 
 if __name__ == "__main__":
     unittest.main()
