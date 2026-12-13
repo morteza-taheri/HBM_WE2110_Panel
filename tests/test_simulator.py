@@ -169,6 +169,20 @@ class SimulatorProtocolTests(unittest.TestCase):
         finally:
             link.close()
 
+    def test_restore_plan_refuses_backup_without_device_identity(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            items = [item for item in items if item["key"] != "IDN"]
+            plan = core.plan_restore(link, items)
+            self.assertTrue(plan["fatal"])
+            self.assertEqual([], plan["writes"])
+            self.assertTrue(any("فاقد شناسه" in msg for msg in plan["errors"]))
+        finally:
+            link.close()
+
+
     def test_restore_plan_refuses_a_different_device_identity(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
