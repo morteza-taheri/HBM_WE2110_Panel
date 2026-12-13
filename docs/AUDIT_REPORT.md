@@ -575,3 +575,14 @@ fed that index into the first editor, shifting every field. The read path now
 strips the leading index only when it matches the requested index. The
 simulator-backed GUI regression test verifies all five IAD editors and all nine
 LIV editors against the actual reply shape.
+
+
+## Follow-up — PRS query and setter wire format
+
+The HBM P54 command reference's PRS example returns five values, corresponding
+to the user-facing PRS1, PRS2, PRS4, PRS5 and PRS6 settings. PRS3 is omitted from
+the query reply, although the legacy PAR file can contain it. The GUI now
+inserts an empty, read-only PRS3 slot for five-value replies and writes the
+documented `PRS,` setter syntax, leaving PRS3 unchanged. Six-value PAR restores
+can still restore the stored PRS3 value. The simulator now mirrors this behavior
+and regression tests verify the hidden value survives a write.
