@@ -2878,40 +2878,10 @@ class Main(QMainWindow):
         self.say("راهنمای دستورها در تب «نمایشگر / فایل» نمایش داده شد.")
 
     def show_about(self):
+        title = "About WE2110 Panel" if self.language == "en" else "دربارهٔ نرم‌افزار"
         QMessageBox.about(
-            self, "دربارهٔ نرم‌افزار",
-            "<h2>%s %s</h2>"
-            "<p><b>نرم‌افزار مدیریت و پیکربندی نشانگر وزن HBM WE2110</b></p>"
-            "<p>ابزاری برای ارتباط سریال با نشانگر، مشاهدهٔ وزن زنده، "
-            "خواندن و ویرایش پارامترها، کالیبراسیون، کنترل ورودی/خروجی، "
-            "و تهیه و بازیابی نسخهٔ پشتیبان.</p>"
-            "<hr>"
-            "<p><b>توسعه‌دهنده:</b> %s<br>"
-            "<b>فناوری:</b> Python 3 · PySide6 / Qt · pySerial<br>"
-            "<b>نسخه:</b> %s</p>"
-            "<p><b>قابلیت‌ها</b><br>"
-            "• ارتباط با دستگاه واقعی از طریق پورت سریال<br>"
-            "• شبیه‌ساز داخلی WE2110 برای آزمون بدون سخت‌افزار<br>"
-            "• پایش وزن زنده، BusScan و مدیریت آدرس‌ها<br>"
-            "• تنظیم پارامترها، کالیبراسیون و کنترل I/O<br>"
-            "• پشتیبان‌گیری و بازیابی فایل‌های JSON، TXT و PAR</p>"
-            "<p><b>مبنای پروتکل:</b> مستند HBM با شناسهٔ "
-            "<code>1-WE2110/DOC</code>. برای کارکرد رابط دستورات، "
-            "<code>SER 1</code> باید روی <code>NET</code> باشد؛ "
-            "در حالت‌های <code>AUTO.LO/AUTO.HI</code> دستگاه وزن را "
-            "به‌صورت پیوسته ارسال می‌کند و به دستورات پاسخ نمی‌دهد.</p>"
-            "<p><b>هشدار:</b> نوشتن پارامترهای تجاری می‌تواند شمارندهٔ "
-            "<code>TDD</code> دستگاه را افزایش دهد. پیش از تغییر پارامترها "
-            "از تنظیمات نسخهٔ پشتیبان تهیه کنید و از انجام کالیبراسیون "
-            "بدون بررسی شرایط دستگاه خودداری کنید.</p>"
-            "<p><b>کد منبع و گزارش‌ها:</b><br>"
-            "<a href='https://github.com/morteza-taheri/HBM_WE2110_Panel'>"
-            "github.com/morteza-taheri/HBM_WE2110_Panel</a><br>"
-            "<a href='https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/feature/we2110-virtual-device-audit/docs/AUDIT_REPORT.md'>"
-            "گزارش ممیزی و آزمون</a></p>"
-            "<p><b>مجوز:</b> MIT — اجزای مرجع HBM صرفاً برای سازگاری و "
-            "مطالعه نگهداری شده‌اند.</p>" %
-            (APP_NAME, APP_VER, APP_AUTHOR, APP_VER))
+            self, title,
+            i18n.about_html(self.language, APP_AUTHOR, APP_VER))
 
     def loopback(self):
         if not self.dev:
