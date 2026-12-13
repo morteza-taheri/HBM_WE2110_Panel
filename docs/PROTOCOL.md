@@ -122,6 +122,45 @@ to the connector housings at both ends for EMC protection.
 
 Official reference: [HBM WE2110 Operating Manual A2181-1.0, page 11](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf#page=11).
 
+### Optional digital I/O card (ZS) wiring
+
+The application's four-output test and four remote-input status display require
+the optional **WE2110/ZS** card. They are not available from the serial DB9
+connector and must not be wired to it. The ZS card uses a separate DB15-M
+connector; pin numbering below follows the HBM drawing's solder-side view.
+
+| ZS DB15 pin | Signal |
+|---:|---|
+| 3 | OutCom |
+| 1 | Out 1 |
+| 9 | Out 2 |
+| 2 | Out 3 |
+| 10 | Out 4 |
+| 6 | InCom |
+| 14 | In 1 |
+| 7 | In 2 |
+| 15 | In 3 |
+| 8 | In 4 |
+| Connector shell | Cable shield |
+
+**Outputs:** the ZS outputs are isolated transistor/open-collector drivers.
+Use an external 12–28 V DC supply; HBM specifies a maximum of 0.3 A. Connect
+OutCom to the supply return as shown by HBM, and wire each external relay/load
+between the positive supply and its corresponding Out1…Out4 pin. Do not drive
+a load directly from the PC or from the serial interface.
+
+**Inputs:** use the separate external 12–28 V DC input circuit. Connect InCom
+to the supply return and apply the positive input voltage to In1…In4 through
+the external contact/switch circuit as shown in the HBM diagram. Do not apply
+24 V to any RS-232/RS-422/485 or load-cell connector pin.
+
+The WE2110/ZCC combination card has a different DB15 pinout and analog
+signals; do not use the ZS pin table for a ZCC card. The application's digital
+I/O functions must be validated against the installed option-card type before
+connecting real relays or PLC wiring.
+
+Official reference: [HBM WE2110 Operating Manual A2181-1.0, page 13](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf#page=13).
+
 ---
 
 ## 3. Reply formats of the indexed parameters
