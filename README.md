@@ -63,7 +63,7 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 
 | تب | امکانات |
 |---|---|
-| **انتخاب** | انتخاب پورت COM / Baud / Parity / Data bits، جدول ۳۲ آدرس (`ADR 0…31`)، **BusScan**، تغییر آدرس دستگاه (`ADR`) |
+| **انتخاب** | انتخاب پورت COM / Baud / Parity / Data bits / Stop bits (1 or 2) / Stop bits (۱ یا ۲)، جدول ۳۲ آدرس (`ADR 0…31`)، **BusScan**، تغییر آدرس دستگاه (`ADR`) |
 | **اندازه‌گیری** | نمایش وزن زنده، `ADR` / `IDN` / وضعیت، `MAX` / `MIN` / `MAX-MIN`، نمودار بلوکی ورودی→ADC→Gross/Net→نمایش→خروجی ۱ تا ۴، دکمه‌های `CLR_MIN_MAX`، `ZERO` (دستور `CDL`)، `NET` (دستور `TAS`)، `TARE` (دستور `TAR`) |
 | **پارامترها** | `TAS`, `ENU`, `TAV`, `MTD`, `ASF` (فیلتر و آنتی‌جیتر), `ZST` (۴ پارامتر صفر)، قفل چهار کلید (`LBT`)، ساعت داخلی (`CLK`)، تاریخ سرویس (`QAF`) |
 | **تنظیمات سریال** | مقاومت ترمینیشن (`BDR`)، فرمت خروجی (`COF`)، تنظیمات چاپگر (`PRS`)، شش خط هدر چاپ (`PST`)، فرمت تیکت (`PFT`)، رشتهٔ خروجی خودکار (`AFT`) |
