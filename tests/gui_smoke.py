@@ -68,12 +68,12 @@ window.close()
 import os
 import tempfile
 with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as fh:
-    fh.write("WE2110 Panel backup\n[PFT]\nLINE ONE\nLINE TWO\n[IDN]\nWE\"WE2110\",\"SIM-0001\",P54i\n")
+    fh.write("WE2110 Panel backup\n[ZZZ]\nLINE ONE\nLINE TWO\n[IDN]\nWE\"WE2110\",\"SIM-0001\",P54i\n")
     txt_path = fh.name
 try:
     txt_items = window._items_from_txt(txt_path)
     txt_map = {item["key"]: item["value"] for item in txt_items}
-    assert txt_map["PFT"] == "LINE ONE\nLINE TWO"
+    assert txt_map["ZZZ"] == "LINE ONE\nLINE TWO"
     assert txt_map["IDN"] == 'WE"WE2110","SIM-0001",P54i'
 finally:
     os.unlink(txt_path)
