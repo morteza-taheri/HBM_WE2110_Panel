@@ -143,7 +143,7 @@ connector; pin numbering below follows the HBM drawing's solder-side view.
 | 8 | In 4 |
 | Connector shell | Cable shield |
 
-**Outputs:** the ZS outputs are isolated transistor/open-collector drivers.
+**Outputs:** the ZS outputs are transistor/open-collector sinking outputs as shown in the HBM wiring diagram.
 Use an external 12–28 V DC supply; HBM specifies a maximum of 0.3 A. Connect
 OutCom to the supply return as shown by HBM, and wire each external relay/load
 between the positive supply and its corresponding Out1…Out4 pin. Do not drive
@@ -362,3 +362,8 @@ The password is not stored by the application.
 - CWT: requires persistent saving where specified, but does not increment the
   trade counter.
 - TDD0 is destructive factory-default restore and is blocked by the app.
+
+
+For inductive external loads (for example relay coils), provide suppression
+appropriate to the load and wiring design; do not assume the indicator output
+has external-load protection beyond the rating stated in the HBM manual.
