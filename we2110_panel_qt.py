@@ -1376,6 +1376,13 @@ class Main(QMainWindow):
 
         self.run_bg(work, done)
 
+    def _trade_budget(self, count):
+        budget = core.trade_preflight(self.dev, count)
+        if not budget["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget["reason"])
+            return None
+        return budget
+
     def write_rows(self, names, label="نوشتن"):
         rows = [self.rows[n] for n in names if n in self.rows]
         if not rows or not self.need_dev():
@@ -1396,11 +1403,16 @@ class Main(QMainWindow):
 
         trade = [c for _l, c in cmds
                  if "".join(ch for ch in c[:3] if ch.isalpha()) in core.TRADE_GUARDED]
+        budget = self._trade_budget(len(trade)) if trade else None
+        if trade and budget is None:
+            return
         if trade:
             ok = QMessageBox.question(
-                self, "تأیید",
-                "این نوشتن شامل پارامترهای تجاری است و شمارندهٔ تجاری (TDD) را "
-                "بالا می‌برد:\n%s\n\nادامه بدهم؟" % ", ".join(trade[:8]),
+                self, "تأیید عملیات تجاری",
+                "این عملیات %d نوشتن تجاری دارد و شمارنده TDD را افزایش می‌دهد.\n"
+                "TDD فعلی: %d  →  برآورد پس از عملیات: %d\n"
+                "فرمان‌ها: %s\n\nادامه بدهم؟" %
+                (len(trade), budget["before"], budget["projected"], ", ".join(trade)),
                 QMessageBox.Yes | QMessageBox.No)
             if ok != QMessageBox.Yes:
                 return
@@ -1408,6 +1420,10 @@ class Main(QMainWindow):
         self._busy(True)
 
         def work():
+            if trade:
+                budget_now = core.trade_preflight(self.dev, len(trade))
+                if not budget_now["ok"]:
+                    raise core.LinkError(budget_now["reason"])
             out = []
             for lbl, cmd in cmds:
                 code, msg = self.dev.execute(cmd)
@@ -1600,12 +1616,19 @@ class Main(QMainWindow):
     def do_ldw(self):
         if not self.need_dev():
             return
+        budget = self._trade_budget(1)
+        if budget is None:
+            return
         ok = QMessageBox.question(
             self, "Zero (LDW)",
             "کالیبراسیون صفر انجام شود؟ پن باید خالی و ترازو پایدار باشد.\n"
             "این عمل شمارندهٔ تجاری را بالا می‌برد.",
             QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
+            return
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
             return
         code, msg = self.dev.execute("LDW", timeout=3.0)
         self.log_line(">>", "LDW")
@@ -1614,12 +1637,19 @@ class Main(QMainWindow):
     def do_lwt(self):
         if not self.need_dev():
             return
+        budget = self._trade_budget(1)
+        if budget is None:
+            return
         ok = QMessageBox.question(
             self, "Span (LWT)",
             "کالیبراسیون اسپن انجام شود؟ وزنهٔ کالیبراسیون باید روی ترازو باشد.\n"
             "این عمل شمارندهٔ تجاری را بالا می‌برد.",
             QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
+            return
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
             return
         code, msg = self.dev.execute("LWT", timeout=5.0)
         self.log_line(">>", "LWT")
@@ -1723,6 +1753,9 @@ class Main(QMainWindow):
         if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?", value):
             QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d باید عددی باشد." % n)
             return
+        budget = self._trade_budget(1)
+        if budget is None:
+            return
         ok = QMessageBox.question(
             self, "نوشتن نقطهٔ لینریزاسیون",
             "نوشتن LIC%d شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد.\n"
@@ -1731,6 +1764,10 @@ class Main(QMainWindow):
         if ok != QMessageBox.Yes:
             return
         cmd = "LIC%d,%s,1" % (n, value)
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+            return
         code, msg = self.dev.execute(cmd, timeout=2.0)
         self.log_line(">>", cmd)
         self.say("LIC%d: %s" % (n, msg))
@@ -1749,6 +1786,10 @@ class Main(QMainWindow):
                 QMessageBox.information(self, "LIC", "ابتدا مقدار عددی نقطهٔ %d را وارد کنید." % n)
                 self.lic_chk[n].setChecked(False)
                 return
+            budget = self._trade_budget(1)
+            if budget is None:
+                self.lic_chk[n].setChecked(False)
+                return
             ok = QMessageBox.question(
                 self, "فعال‌سازی نقطهٔ لینریزاسیون",
                 "فعال‌سازی LIC%d شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد. ادامه می‌دهید؟" % n,
@@ -1757,6 +1798,11 @@ class Main(QMainWindow):
                 self.lic_chk[n].setChecked(False)
                 return
             cmd = "LIC%d,%s,1" % (n, value)
+            budget_now = core.trade_preflight(self.dev, 1)
+            if not budget_now["ok"]:
+                QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+                self.lic_chk[n].setChecked(False)
+                return
             code, msg = self.dev.execute(cmd, timeout=2.0)
             self.log_line(">>", cmd)
             self.say("فعال‌سازی LIC%d: %s" % (n, msg))
@@ -1773,7 +1819,16 @@ class Main(QMainWindow):
         if ok != QMessageBox.Yes:
             self.lic_chk[n].setChecked(True)
             return
+        budget = self._trade_budget(1)
+        if budget is None:
+            self.lic_chk[n].setChecked(True)
+            return
         cmd = "LIC%d,0,0" % n
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+            self.lic_chk[n].setChecked(True)
+            return
         code, msg = self.dev.execute(cmd, timeout=2.0)
         self.log_line(">>", cmd)
         self.say("حذف LIC%d: %s" % (n, msg))
