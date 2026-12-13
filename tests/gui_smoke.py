@@ -201,6 +201,12 @@ assert prs_row.editors[3].text() == "1"  # PRS4: offset columns
 assert prs_row.editors[4].text() == "1"  # PRS5: offset rows
 assert prs_row.editors[5].currentData() == "1"  # PRS6: source
 assert prs_row.command() == "PRS2,3,5,1,1,1"
+prs_row.set_raw("2,3,5,21,1,1")
+assert prs_row.command() is None  # PRS4 is limited to 0..20
+prs_row.set_raw("2,3,5,1,11,1")
+assert prs_row.command() is None  # PRS5 is limited to 0..10
+prs_row.set_raw("2,3,5,1,1,1")
+assert prs_row.command() == "PRS2,3,5,1,1,1"
 
 # UTF-8 PAR files are decoded correctly, then non-Latin-1 device text is blocked.
 with tempfile.NamedTemporaryFile("wb", suffix=".par", delete=False) as fh:
