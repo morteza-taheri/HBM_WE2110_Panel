@@ -30,7 +30,7 @@ The simulator uses the same \`Device\`, reader thread, command queue, and weight
 
 ### 2. Serial configuration
 
-The UI exposed parity and data-bit selectors, but the physical serial constructor previously hard-coded 8 data bits and no parity. The selected values are now passed through to pyserial. Supported parity values are none/even/odd and data bits are 7/8. Stop bits remain fixed at one because the UI has no stop-bit selector.
+The UI exposes parity, data-bit and stop-bit selectors, and the selected values are passed through to pyserial. Supported parity values are none/even/odd, data bits are 7/8, and stop bits are 1/2. All selected values are persisted. The virtual endpoint intentionally ignores physical UART framing settings.
 
 The selected serial settings are persisted and restored. The virtual endpoint intentionally ignores physical UART framing settings.
 
@@ -416,13 +416,7 @@ than one WE2110 is present on a multidrop bus.
 
 ## PFT editor follows the manufacturer format limit
 
-The HBM operating manual defines PFT and the custom AFT format as single-line
-format strings with a maximum of 50 characters. The GUI previously exposed it as a multiline
-editor even though the serial protocol is CRLF-terminated and the writer
-correctly rejects embedded line breaks. PFT and AFT are now single-line editors with a
-50-character limit. The TXT parser still preserves multiline values in
-unknown/future fields, but unsafe multiline values are not sent as serial
-commands.
+The original HBM help defines AFT as a single-line format string with a maximum of 50 characters and PFT as a single-line custom print format with a maximum of 250 characters. The GUI now enforces those separate limits and rejects embedded line breaks before sending serial commands. The TXT parser still preserves multiline values in unknown/future fields.
 
 
 The direct TAV editor remains available for deliberate operator action, but
@@ -460,11 +454,7 @@ not persisted or written to application logs. The simulator models the lock,
 unlock, TDD1 save and TDD2 reload lifecycle.
 
 
-The TDD1 save action refuses to run while output-test mode is enabled and
-checks the first four POR status bits when available. This avoids committing
-an active test-output state. The confirmation also warns that the current tare
-value may be stored, so operators must verify both tare and physical outputs
-before saving.
+The TDD1 save action refuses to run while output-test mode is enabled. It now requires a valid POR? response with exactly eight binary flags (four outputs followed by four inputs) and refuses to save unless all four physical outputs are OFF. A missing, malformed or timed-out POR? response blocks TDD1; an unknown output state is never treated as OFF. The confirmation also warns that the current tare value may be stored.
 
 
 ## BDR-to-PC serial framing verification
@@ -506,3 +496,29 @@ updates four output and four input indicators, and disables new output tests
 when POR? is unavailable or malformed. A zero-output POR command remains
 permitted as a safe-off action. Enabling an output test now also requires a
 valid POR? response and explicit confirmation of the ZS card and wiring.
+
+
+## Follow-up — original HBM reference and English localization
+
+The original HBM bundle under `HBM/` was reviewed as a compatibility reference:
+the 2002 executable, English help pages `BaWeIntro.txt` and `BaWe0.txt` …
+`BaWe9.txt`, original `WE2110.par`, `we2110p.ini`, command summary and all
+13 screenshots. The original sample PAR file is now exercised by the GUI smoke
+test, including IDN, IAD, LIV, LIC, PST and MDD entries.
+
+The HBM reference exposed a documentation mismatch in the PFT editor: PFT
+supports 250 characters while AFT supports 50. The form limits and regression
+test have been corrected. The original application's BusScan also tried
+multiple serial framing combinations and changed responding devices to a
+nominal baud rate; this application deliberately scans addresses at the
+selected framing without silently rewriting BDR. The original application also
+temporarily changed COF for its own display; the current application parses
+the active format instead of silently changing the device configuration.
+
+A persistent Persian / English language selector has been added. It translates
+navigation, controls, tooltips, status messages, dialogs, file pickers, the
+About dialog, parameter-table descriptions and the command reference. It
+switches the main window between RTL and LTR. Protocol command tokens,
+parameter keys, raw device replies and numeric values remain unchanged.
+English localization tests cover the command help, compliance warning,
+loopback guidance, backup/restore dialogs and parameter-table values.
