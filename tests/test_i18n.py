@@ -58,6 +58,15 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("output state is unknown", text)
         self.assertIn("TDD1 was blocked", text)
 
+    def test_formatted_dynamic_messages_keep_values_and_translate_labels(self):
+        self.assertEqual(
+            "3 parameters checked; 2 actual replies, 1 recoverable values.",
+            we2110_i18n.translate(
+                "3 پارامتر بررسی شد؛ 2 پاسخ واقعی، 1 مورد قابل بازیابی.", "en"))
+        self.assertEqual(
+            "Changing address to 7: accepted",
+            we2110_i18n.translate("تغییر آدرس به 7: accepted", "en"))
+
 
 if __name__ == "__main__":
     unittest.main()
