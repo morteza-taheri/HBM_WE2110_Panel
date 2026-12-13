@@ -610,6 +610,31 @@ def trade_preflight(link, count, limit=60000):
     return {"ok": True, "before": before, "projected": projected, "reason": ""}
 
 
+def validate_manual_command(text):
+    """Validate one console command and classify writes needing TDD protection."""
+    command = str(text or "").strip()
+    if command.endswith(";"):
+        command = command[:-1].strip()
+    if not command:
+        return {"ok": False, "command": "", "trade": False,
+                "reason": "دستور خالی است."}
+    if any(ch in command for ch in (";", "\r", "\n", "\x00")) or any(ord(ch) < 32 for ch in command):
+        return {"ok": False, "command": "", "trade": False,
+                "reason": "در هر بار فقط یک دستور مجاز است؛ جداکننده و نویسه کنترلی پذیرفته نمی‌شود."}
+    upper = command.upper()
+    match = re.match(r"^([A-Z]{3})", upper)
+    if not match:
+        return {"ok": False, "command": "", "trade": False,
+                "reason": "ساختار دستور معتبر نیست."}
+    base = match.group(1)
+    query = bool(re.match(r"^[A-Z]{3}\?\d*$", upper))
+    if not query and base in {"ADR", "BDR", "TDD", "MDD", "LDW", "LWT", "IDN"}:
+        return {"ok": False, "command": "", "trade": False,
+                "reason": "این فرمان نوشتن از کنسول عمومی مجاز نیست؛ از روند اختصاصی و محافظت‌شده استفاده کنید."}
+    return {"ok": True, "command": command,
+            "trade": (not query and base in TRADE_GUARDED), "reason": ""}
+
+
 def restore_values_equal(base, index, current, target):
     """Compare readback with backup while accounting for echoed IAD/LIV index."""
     current_text = str(current).strip()
