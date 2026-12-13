@@ -20,7 +20,7 @@ def wait_until(predicate, timeout=4.0):
 
 
 window = Main()
-assert window.rows["PFT"].editors[0].maxLength() == 50
+assert window.rows["PFT"].editors[0].maxLength() == 250
 assert window.rows["AFT"].editors[0].maxLength() == 50
 assert window.sel_stopbits.currentText() == "1"
 assert [window.sel_stopbits.itemText(i) for i in range(window.sel_stopbits.count())] == ["1", "2"]
@@ -147,3 +147,14 @@ try:
     assert par_map["LIC1"] == "123.4,1"
 finally:
     os.unlink(par_path)
+
+
+# Exercise the parser against the actual 2002 HBM reference backup in the repo.
+reference_par = os.path.join(os.path.dirname(__file__), "..", "HBM", "WE2110", "WE2110.par")
+reference_items = window._items_from_par(reference_par)
+reference_map = {item["key"]: item["value"] for item in reference_items}
+for required_key in ("IDN", "IAD1", "IAD2", "LIV1", "LIV4", "LIC5", "PST1", "MDD1"):
+    assert required_key in reference_map, required_key
+assert reference_map["IDN"] == 'WE"WE2110","1370218",P54E1'
+assert reference_map["IAD1"] == "9000,0,1,0"
+assert reference_map["LIV1"] == "0,1,1,0,0,0,1,0,1"
