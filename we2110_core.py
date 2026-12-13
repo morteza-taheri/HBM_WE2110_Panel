@@ -869,6 +869,8 @@ def normalize_prs_query(value):
 def valid_prs_offsets(value):
     """Validate HBM PRS4 (columns 0..20) and PRS5 (rows 0..10)."""
     parts = str(value or "").split(",")
+    if len(parts) > 6:
+        return False
     for position, maximum in ((3, 20), (4, 10)):
         if position >= len(parts) or not parts[position].strip():
             continue
