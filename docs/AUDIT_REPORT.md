@@ -219,3 +219,11 @@ The planning pass also verifies the backup's IDN against the live device IDN.
 A mismatch or unreadable destination identity cancels the entire restore before
 any setter is sent. Duplicate parameter keys are rejected from the plan to
 prevent accidental repeated writes and inflated TDD projections.
+
+
+Restore identity is now mandatory: a backup without an IDN record is refused.
+For JSON backups, the loader can recover the identity from the top-level `idn`
+metadata when the parameter array omits it; if the top-level and parameter
+identities conflict, the file is rejected. Legacy TXT/PAR backups without an
+identity cannot use generic restore until they are supplemented with a verified
+device identity.
