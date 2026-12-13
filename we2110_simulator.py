@@ -229,11 +229,11 @@ class SimulatorSerial:
         self._reply("0")
 
     def write(self, data):
-        if not self.is_open:
-            raise OSError("simulator port is closed")
         if isinstance(data, str):
             data = data.encode("latin-1", "replace")
         with self._write_lock:
+            if not self.is_open:
+                raise OSError("simulator port is closed")
             self._pending.extend(data)
             while b";" in self._pending or b"\n" in self._pending:
                 semi = self._pending.find(b";")
@@ -259,14 +259,16 @@ class SimulatorSerial:
         size = max(0, int(size))
         if size == 0 or not self.is_open:
             return b""
-        deadline = time.monotonic() + max(0.0, float(self.timeout or 0.0))
+        timeout = self.timeout
+        deadline = None if timeout is None else time.monotonic() + max(0.0, float(timeout))
         with self._read_lock:
             while len(self._read_buffer) < size and self.is_open:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    break
+                remaining = None if deadline is None else deadline - time.monotonic()
                 try:
-                    self._read_buffer.extend(self._rx.get(timeout=remaining))
+                    if remaining is not None and remaining <= 0:
+                        self._read_buffer.extend(self._rx.get_nowait())
+                    else:
+                        self._read_buffer.extend(self._rx.get(timeout=remaining))
                 except queue.Empty:
                     break
             count = min(size, len(self._read_buffer))
