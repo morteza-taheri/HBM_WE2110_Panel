@@ -2121,6 +2121,13 @@ class Main(QMainWindow):
     def _items_from_par(self, path):
         par = self.parse_par(path)
         items = []
+        # IDN is metadata, never a setter. Preserve it for compatibility checks.
+        if par.get("IDN", "").strip():
+            items.append({
+                "key": "IDN", "query": "IDN?", "setter": None, "index": None,
+                "value": par["IDN"].strip(), "writable": False, "trade": False,
+                "desc": "شناسه دستگاه از فایل ‎.par‎",
+            })
         for label, cmd in self.par_to_commands(par):
             base = "".join(ch for ch in label if ch.isalpha())
             value = cmd[len(label):].lstrip(",")
@@ -2200,10 +2207,6 @@ class Main(QMainWindow):
             if mdd is not None:
                 parts = forms.split_arg(mdd) or [mdd]
                 par["MDD"] = ",".join(parts)
-            mdd = dev.query_quiet("MDD?1")
-            if mdd is not None:
-                parts = forms.split_arg(mdd) or [mdd]
-                par["MDD"] = ",".join(parts)
             tdd = dev.query_quiet("TDD?")
             if tdd is not None:
                 par["CAL_Count"] = tdd
@@ -2239,59 +2242,19 @@ class Main(QMainWindow):
         if not path:
             return
         try:
-            par = self.parse_par(path)
+            items = self._items_from_par(path)
         except Exception as exc:                       # noqa: BLE001
             QMessageBox.critical(self, "خطا", str(exc))
             return
-        cmds = self.par_to_commands(par)
-        if not cmds:
+        if not items:
             QMessageBox.information(self, "پارامتر", "هیچ پارامتری در فایل نبود.")
             return
-        unsafe = [cmd for _label, cmd in cmds
-                  if len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd)]
-        if unsafe:
-            QMessageBox.warning(
-                self, "فایل نامعتبر",
-                "فایل ‎.par‎ شامل جداکننده یا نویسهٔ کنترلی در مقدار یک پارامتر است؛ "
-                "برای جلوگیری از اجرای دستور ناخواسته، نوشتن لغو شد.")
-            return
-        preview = "\n".join("%s" % c for _l, c in cmds[:14])
-        trade_count = sum(1 for _label, cmd in cmds if cmd[:3] in core.TRADE_GUARDED)
-        ok = QMessageBox.question(
-            self, "نوشتن پارامترها",
-            "%d دستور روی دستگاه نوشته می‌شود؛ %d مورد شمارندهٔ تجاری TDD را افزایش می‌دهد:\n\n%s%s\n\nادامه بدهم؟" %
-            (len(cmds), trade_count, preview, "\n…" if len(cmds) > 14 else ""),
-            QMessageBox.Yes | QMessageBox.No)
-        if ok != QMessageBox.Yes:
-            return
-
-        self._busy(True)
-
-        def work():
-            out = []
-            for label, cmd in cmds:
-                code, msg = self.dev.execute(cmd)
-                out.append((label, cmd, code, msg))
-            return out
-
-        def done(result, error):
-            self._busy(False)
-            if error:
-                QMessageBox.critical(self, "خطا", str(error))
-                return
-            bad = [r for r in (result or []) if r[2] != "0"]
-            for _l, cmd, code, msg in (result or []):
-                self.log_line(">>", "%s   →  %s" % (cmd, code))
-            if bad:
-                QMessageBox.warning(
-                    self, "نوشتن",
-                    "%d از %d دستور پذیرفته نشد:\n\n%s" %
-                    (len(bad), len(result),
-                     "\n".join("%s → %s" % (c, m) for _l, c, _code, m in bad[:12])))
-            else:
-                self.say("همهٔ %d دستور نوشته شد." % len(result))
-
-        self.run_bg(work, done)
+        self.items = items
+        self._fill_table(items)
+        self.lbl_backup.setText("%s — %d پارامتر" %
+                                (os.path.basename(path), len(items)))
+        self.say("فایل PAR بارگذاری شد؛ بررسی ایمنی و پیش‌نمایش مشترک آغاز می‌شود.")
+        self.restore_all()
 
     def restore_all(self):
         items = getattr(self, "items", None)
