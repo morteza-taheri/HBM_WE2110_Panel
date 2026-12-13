@@ -204,6 +204,17 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("0", self.exchange("POR1010"))
         self.assertEqual("1,0,1,0,0,0,0,0", self.exchange("POR?"))
 
+    def test_close_unblocks_a_reader_with_infinite_timeout(self):
+        dev = SimulatorSerial(timeout=None)
+        result = []
+        reader = threading.Thread(target=lambda: result.append(dev.read(1)))
+        reader.start()
+        time.sleep(0.02)
+        dev.close()
+        reader.join(timeout=0.5)
+        self.assertFalse(reader.is_alive(), "reader remained blocked after close")
+        self.assertEqual([b""], result)
+
 
 if __name__ == "__main__":
     unittest.main()
