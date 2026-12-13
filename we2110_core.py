@@ -855,6 +855,27 @@ def read_all(link, timeout=0.8, progress=None, cancel=None):
     return out
 
 
+COF_BINARY_FORMATS = frozenset((0, 2, 4, 6, 8))
+COF_ASCII_FORMATS = frozenset((1, 3, 5, 7, 9, 10, 11))
+
+
+def parse_cof_format(value):
+    try:
+        match = re.match(r"^\\s*(\\d+)", str(value or ""))
+        number = int(match.group(1)) if match else None
+        return number if number in COF_BINARY_FORMATS | COF_ASCII_FORMATS else None
+    except (TypeError, ValueError):
+        return None
+
+
+def is_ascii_cof(value):
+    return parse_cof_format(value) in COF_ASCII_FORMATS
+
+
+def is_binary_cof(value):
+    return parse_cof_format(value) in COF_BINARY_FORMATS
+
+
 def prs_query_to_par_fields(value):
     """Map PRS? reply fields to the legacy PAR parameter names."""
     parts = str(value or "").split(",")
