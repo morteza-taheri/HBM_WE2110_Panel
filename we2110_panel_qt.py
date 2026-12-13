@@ -1374,9 +1374,10 @@ class Main(QMainWindow):
         i18n.set_text(self.lbl_w_status, "حرکت" if self.status_text else "پایدار", self.language)
 
     def _maybe_start_poller(self):
-        if not self.dev or self.poller:
+        if not self.dev:
             return
         if not self._cof_ready:
+            self._stop_poller()
             return
         if not core.is_ascii_cof(self._cof_format):
             self._stop_poller()
@@ -1386,6 +1387,8 @@ class Main(QMainWindow):
                 message = "قالب COF%d باینری است؛ نمایش زنده وزن در این نسخه غیرفعال است. یک قالب ASCII انتخاب کنید." % self._cof_format
             self.lbl_w_status.setText(i18n.translate(message, self.language))
             self.say(message)
+            return
+        if self.poller:
             return
         if self._cof_format == 9:
             self.say("COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.")
@@ -1731,6 +1734,7 @@ class Main(QMainWindow):
             else:
                 self.say("%s: هر %d دستور در RAM دستگاه پذیرفته شد؛ برای ماندگاری، دکمه «ذخیره TDD1» را بزنید." % (label, len(result)))
                 if any(r.key == "COF" for r in rows):
+                    self._stop_poller()
                     self._cof_ready = False
                     self._cof_format = None
                     self.read_measure_meta()
