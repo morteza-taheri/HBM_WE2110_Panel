@@ -1,6 +1,7 @@
 import unittest
 
 from we2110_simulator import SimulatorSerial
+import we2110_core as core
 
 
 class SimulatorProtocolTests(unittest.TestCase):
@@ -46,6 +47,23 @@ class SimulatorProtocolTests(unittest.TestCase):
         before = int(self.exchange("TDD?"))
         self.assertEqual("0", self.exchange("ENU3"))
         self.assertEqual(str(before + 1), self.exchange("TDD?"))
+
+
+    def test_device_layer_uses_real_reader_and_command_path(self):
+        dev = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(dev.is_simulated)
+            self.assertTrue(dev.select(1))
+            self.assertIn("WE2110", dev.query("IDN?"))
+            self.assertEqual("0", dev.execute("ASF8,1")[0])
+            self.assertEqual("8,1", dev.query("ASF?"))
+        finally:
+            dev.close()
+
+    def test_clock_setter_is_supported(self):
+        self.select()
+        self.assertEqual("0", self.exchange("CLK12,34,56,13,12,26"))
+        self.assertEqual("12,34,56,13,12,26", self.exchange("CLK?"))
 
     def test_tare_zero_and_unknown_command(self):
         self.select()
