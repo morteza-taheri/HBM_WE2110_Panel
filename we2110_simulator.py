@@ -309,6 +309,9 @@ class SimulatorSerial:
                 self._reply("0")
                 return
             if key in {"LDW", "LWT"}:
+                if self._full_password_set and self._full_locked:
+                    self._reply("?")
+                    return
                 if self._trade_count >= 60000:
                     self._reply("3")
                     return
