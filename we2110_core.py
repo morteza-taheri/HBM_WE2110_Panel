@@ -578,8 +578,31 @@ INDEX_COUNT = {"IAD": 2, "LIC": 5, "LIV": 4, "LBT": 4, "PST": 6, "RBT": 4, "MDD"
 READ_ONLY = {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV", "CLK"}
 
 # parameters that bump the trade counter when written
-TRADE_GUARDED = {"IAD", "CWT", "LDW", "LWT", "LIC", "MDD", "ZST", "WMD", "ENU"}
+# Commands that always increment the P54 trade counter when written.
+# CWT requires TDD1 but does NOT increment the counter; ZST is field-sensitive.
+TRADE_GUARDED = {"IAD", "ICR", "LDW", "LWT", "LIC", "MDD", "MTD", "WMD", "ENU"}
 GENERIC_RESTORE_BLOCKED = {"ADR", "BDR", "DPF", "DPS", "CLK", "TAV", "MDD"}
+
+
+def command_is_trade(command):
+    """Return whether a P54 command can increment the trade counter."""
+    cmd = str(command or "").strip().upper()
+    if len(cmd) < 3 or not re.match(r"^[A-Z]{3}", cmd):
+        return False
+    base, tail = cmd[:3], cmd[3:]
+    if tail.startswith("?"):
+        return False
+    if base in TRADE_GUARDED:
+        return True
+    if base == "ZST":
+        fields = tail.split(",")
+        return any(field.strip() for field in fields[1:4])
+    return False
+
+
+def trade_metadata_for_key(key):
+    base = str(key or "").upper()[:3]
+    return base in TRADE_GUARDED or base == "ZST"
 
 
 def device_identity_compatible(backup_idn, live_idn):
@@ -700,7 +723,7 @@ def validate_manual_command(text):
         return {"ok": False, "command": "", "trade": False,
                 "reason": "این فرمان نوشتن از کنسول عمومی مجاز نیست؛ از روند اختصاصی و محافظت‌شده استفاده کنید."}
     return {"ok": True, "command": command,
-            "trade": (not query and base in TRADE_GUARDED), "reason": ""}
+            "trade": (not query and command_is_trade(command)), "reason": ""}
 
 
 def restore_values_equal(base, index, current, target):
@@ -741,27 +764,28 @@ def read_group(link, specs, timeout=0.7, progress=None, cancel=None):
 
 
 def write_group(link, commands, timeout=1.2, progress=None, cancel=None):
-    """Send a list of (label, command) pairs. Returns [(label, cmd, code, msg)]."""
+    """Send a list of (label, command) pairs with live trade-budget checks."""
     results = []
     total = len(commands)
+    remaining_trade = sum(1 for _label, cmd in commands if command_is_trade(cmd))
     for n, (label, cmd) in enumerate(commands):
         if cancel and cancel():
             break
         if progress:
             progress(n, total, label)
-        base = "".join(ch for ch in str(it.get("key", "")).upper()[:3] if ch.isalpha())
-        if base in TRADE_GUARDED and not dry_run:
+        is_trade = command_is_trade(cmd)
+        if is_trade:
             budget_now = trade_preflight(link, remaining_trade)
             if not budget_now["ok"]:
-                results.append({"key": it["key"], "cmd": cmd, "code": "blocked",
-                                "message": budget_now["reason"]})
+                results.append((label, cmd, "blocked", budget_now["reason"]))
                 continue
-            remaining_trade -= 1
         try:
             code, msg = link.execute(cmd, timeout=timeout)
         except LinkError as exc:
             code, msg = None, str(exc)
         results.append((label, cmd, code, msg))
+        if is_trade and code == "0":
+            remaining_trade = max(0, remaining_trade - 1)
     return results
 
 
@@ -788,7 +812,7 @@ def read_all(link, timeout=0.8, progress=None, cancel=None):
                         "key": "%s%d" % (key, i), "query": "%s%d" % (query, i),
                         "setter": setter, "index": i, "value": val,
                         "writable": key not in READ_ONLY,
-                        "trade": key in TRADE_GUARDED, "desc": desc,
+                        "trade": trade_metadata_for_key(key), "desc": desc,
                     })
         else:
             val = link.query_quiet(query, timeout)
@@ -953,10 +977,8 @@ def plan_restore(link, items, include_indexed=True):
         plan["writes"].append(it)
 
     for it in plan["writes"]:
-        match = re.fullmatch(
-            r"([A-Z]{3})(?:[1-9][0-9]*)?", str(it.get("key", "")).upper()
-        )
-        if match and match.group(1) in TRADE_GUARDED:
+        command = build_command(it, include_indexed)
+        if command and command_is_trade(command):
             plan["trade_writes"] += 1
 
     if plan["trade_writes"]:
@@ -997,11 +1019,7 @@ def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
             todo.append((it, cmd))
 
     total = len(todo)
-    trade_count = sum(
-        1 for it, _cmd in todo
-        if "".join(ch for ch in str(it.get("key", "")).upper()[:3] if ch.isalpha())
-        in TRADE_GUARDED
-    )
+    trade_count = sum(1 for _it, cmd in todo if command_is_trade(cmd))
     if trade_count and not dry_run:
         budget = trade_preflight(link, trade_count)
         if not budget["ok"]:
@@ -1020,11 +1038,20 @@ def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
             results.append({"key": it["key"], "cmd": cmd, "code": "dry",
                             "message": "فقط آزمایش"})
             continue
+        is_trade = command_is_trade(cmd)
+        if is_trade and not dry_run:
+            budget_now = trade_preflight(link, remaining_trade)
+            if not budget_now["ok"]:
+                results.append({"key": it["key"], "cmd": cmd, "code": "blocked",
+                                "message": budget_now["reason"]})
+                continue
         try:
             code, msg = link.execute(cmd, timeout=timeout)
         except LinkError as exc:
             code, msg = None, str(exc)
         results.append({"key": it["key"], "cmd": cmd, "code": code, "message": msg})
+        if is_trade and code == "0":
+            remaining_trade = max(0, remaining_trade - 1)
     return results
 
 
