@@ -439,6 +439,7 @@ class SimulatorProtocolTests(unittest.TestCase):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
             self.assertTrue(link.select(1))
+            self.assertEqual("0", link.query_quiet("DPS?"))
             self.assertEqual("0", link.execute("DPF123456")[0])
             self.assertEqual("1", link.query_quiet("DPF?"))
             self.assertEqual("?", link.execute("ENU2")[0])
