@@ -622,7 +622,7 @@ def parse_bdr(value):
             return None
         if bytesize not in (7, 8) or stopbits not in (1, 2):
             return None
-        termination = {"0": "0", "1": "t", "-": "0", "t": "t"}.get(parts[4])
+        termination = {"0": "0", "1": "1", "-": "0", "t": "1"}.get(parts[4])
         if termination is None:
             return None
         return {
