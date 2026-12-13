@@ -193,6 +193,9 @@ class SimulatorSerial:
                 if self._trade_count >= 60000:
                     self._reply("3")
                     return
+                if key == "LDW":
+                    self._zero = self._weight() + self._zero + self._tare
+                    self._tare = 0.0
                 self._bump_trade(key)
                 self._reply("0")
                 return
