@@ -42,6 +42,18 @@ class DeviceEncodingTests(unittest.TestCase):
         self.assertIn("Latin-1", result["reason"])
         self.assertTrue(core.validate_manual_command('PST1,"Cafe"')["ok"])
 
+    def test_cof_format_classification(self):
+        self.assertEqual(3, core.parse_cof_format("3"))
+        self.assertEqual(10, core.parse_cof_format("10"))
+        for value in (1, 3, 5, 7, 9, 10, 11):
+            self.assertTrue(core.is_ascii_cof(value), value)
+            self.assertFalse(core.is_binary_cof(value), value)
+        for value in (0, 2, 4, 6, 8):
+            self.assertTrue(core.is_binary_cof(value), value)
+            self.assertFalse(core.is_ascii_cof(value), value)
+        self.assertIsNone(core.parse_cof_format("99"))
+        self.assertIsNone(core.parse_cof_format("unknown"))
+
     def test_five_field_prs_query_maps_to_parameters_1_2_4_5_6(self):
         self.assertEqual({
             "PRS1": "2", "PRS2": "3", "PRS4": "1", "PRS5": "4", "PRS6": "1"
