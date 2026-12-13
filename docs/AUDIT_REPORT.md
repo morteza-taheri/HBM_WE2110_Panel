@@ -265,3 +265,22 @@ counter and refuses any planned operation whose projected counter would reach
 before sending. LIC activation/deletion and LDW/LWT calibration are also
 preflighted. Exact physical firmware threshold semantics still require
 confirmation on a test indicator.
+
+
+## Manual command console and loopback safety
+
+The raw command console was another path around the parameter-page safeguards.
+It now accepts exactly one command per submission, rejects embedded command
+separators/control characters, blocks generic writes to ADR/BDR/TDD/MDD/LDW/LWT
+and IDN, and requires TDD preflight plus explicit confirmation for other
+trade-guarded setters. The command is passed without a pre-added terminator so
+the serial layer emits exactly one protocol terminator.
+
+The former Loopback action only displayed a hint; it did not perform an
+automated electrical test. Its wording now makes that limitation explicit and
+warns that the WE2110 must be disconnected before shorting TXD/RXD on the
+adapter side. Do not short the WE2110 connector pins while the device is
+connected. Use an external serial terminal for an actual adapter loopback test.
+
+The address-change action now reselects the device at its new address and
+checks ADR? before reporting the operation as verified.
