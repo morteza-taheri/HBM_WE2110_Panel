@@ -2095,19 +2095,26 @@ class Main(QMainWindow):
 
     def _items_from_txt(self, path):
         items = []
-        key = None
+        current_key = None
         values = {}
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 s = line.rstrip("\r\n")
                 m = re.match(r"^\[([A-Z]{3}\d?)\]$", s.strip())
                 if m:
-                    key = m.group(1)
+                    current_key = m.group(1)
+                    if current_key in values:
+                        raise ValueError("پارامتر تکراری در فایل TXT: %s" % current_key)
+                    values[current_key] = []
                     continue
-                if key and s.strip():
-                    values[key] = s.strip()
-                    key = None
-        for key, value in values.items():
+                if current_key is not None:
+                    values[current_key].append(s)
+        for key, lines in values.items():
+            value = "\n".join(lines)
+            if key not in {"PST1", "PST2", "PST3", "PST4", "PST5", "PST6", "PFT", "AFT", "MDD1"}:
+                value = value.strip()
+            if not value:
+                continue
             m = re.match(r"^([A-Z]{3})(\d)$", key)
             base = m.group(1) if m else key
             index = int(m.group(2)) if m else None
