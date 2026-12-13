@@ -484,3 +484,14 @@ MTD do. ZST is conditional: parameter 1 does not increment it, while
 parameters 2–4 do. The core planner, live write guard, GUI metadata and
 simulator now reflect these rules. CWT remains eligible for TDD1 persistence
 even though it is not trade-counter guarded.
+
+
+## Raw console allowlist
+
+The raw console previously accepted arbitrary three-letter setter commands that
+were not implemented or classified by the application (for example, ACL).
+This could bypass the trade-counter and DPF safeguards. Non-query commands are
+now limited to known, writable parameter definitions after the dedicated
+high-risk commands are excluded. Unknown/unimplemented setters are refused;
+queries remain available for diagnostics. The simulator also enforces DPF
+locking for LDW/LWT calibration actions.
