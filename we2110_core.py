@@ -855,6 +855,19 @@ def read_all(link, timeout=0.8, progress=None, cancel=None):
     return out
 
 
+def prs_query_to_par_fields(value):
+    """Map PRS? reply fields to the legacy PAR parameter names."""
+    parts = str(value or "").split(",")
+    if len(parts) >= 6:
+        return {"PRS%d" % n: parts[n - 1] for n in range(1, 7)}
+    if len(parts) == 5:
+        return {
+            "PRS1": parts[0], "PRS2": parts[1],
+            "PRS4": parts[2], "PRS5": parts[3], "PRS6": parts[4],
+        }
+    return {}
+
+
 def normalize_prs_query(value):
     """Expand the five PRS? reply fields to six setter positions.
 
