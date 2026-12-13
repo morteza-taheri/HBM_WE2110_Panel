@@ -68,6 +68,13 @@ class LocalizationTests(unittest.TestCase):
                           "پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.",
                           "en"))
 
+    def test_printer_offset_validation_message_is_english(self):
+        self.assertEqual(
+            "PRS4 must be 0–20 and PRS5 must be 0–10; invalid values were not sent.",
+            we2110_i18n.translate(
+                "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.",
+                "en"))
+
     def test_formatted_dynamic_messages_keep_values_and_translate_labels(self):
         self.assertEqual(
             "3 parameters checked; 2 actual replies; restorable values: 1.",
