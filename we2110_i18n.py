@@ -338,6 +338,11 @@ _TRANSLATIONS = {
     "ارتباط قطع است و خاموش‌بودن خروجی‌های تست قابل تأیید نیست. ": "The connection is lost and test outputs cannot be confirmed OFF. ",
     "پیش از نزدیک‌شدن به بار، وضعیت فیزیکی آن را بررسی کنید.": "Verify the physical load state before approaching it.",
     "تنظیم چاپگر": "Setup Printer",
+    "پیش از نوشتن پارامترها، تنظیمات اتصال را اصلاح و دوباره متصل شوید.\\n\\n": "Correct the connection settings and reconnect before writing parameters.\\n\\n",
+    "POR? پاسخ معتبر نداد؛ وضعیت خروجی‌ها نامشخص است و برای جلوگیری از ذخیره ناخواسته TDD1 اجرا نشد.": "POR? did not return a valid response; output state is unknown, so TDD1 was blocked.",
+    "پاسخ POR? باید دقیقاً شامل چهار خروجی و چهار ورودی معتبر باشد؛ TDD1 اجرا نشد.": "POR? must contain exactly four valid output and four valid input flags; TDD1 was blocked.",
+    "دستور: %s\\n\\nادامه بدهم؟": "Command: %s\\n\\nContinue?",
+    "دربارهٔ نرم‌افزار": "About the software",
 }
 def translate(text, language="fa"):
     value = str(text)
