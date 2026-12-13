@@ -478,3 +478,13 @@ data bits, stop bits and termination. The application now decodes all five,
 compares the first four with the actual open COM-port settings, warns on any
 mismatch, and refuses to write Serial-page settings when framing does not
 match. Bus termination remains the only BDR field changed by this GUI.
+
+
+## P54 trade-counter table correction
+
+Cross-checking the P54 command reference found that the previous trade guard
+was wrong in three places: CWT does not increment the trade counter; ICR and
+MTD do. ZST is conditional: parameter 1 does not increment it, while
+parameters 2–4 do. The core planner, live write guard, GUI metadata and
+simulator now reflect these rules. CWT remains eligible for TDD1 persistence
+even though it is not trade-counter guarded.
