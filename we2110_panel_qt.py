@@ -1650,6 +1650,8 @@ class Main(QMainWindow):
         rows = [self.rows[n] for n in names if n in self.rows]
         if not rows or not self.need_dev():
             return
+        if any(r.key == "COF" for r in rows):
+            self._stop_poller()
         cmds = []
         for r in rows:
             try:
@@ -1720,6 +1722,8 @@ class Main(QMainWindow):
             self._busy(False)
             if error:
                 self.say("%s: %s" % (label, error))
+                if any(r.key == "COF" for r in rows):
+                    self.read_measure_meta()
                 return
             bad = [r for r in (result or []) if r[2] != "0"]
             for lbl, cmd, code, msg in (result or []):
@@ -1731,6 +1735,8 @@ class Main(QMainWindow):
                     self, label,
                     "این دستورها پذیرفته نشدند:\n\n" +
                     "\n".join("%s  →  %s" % (c, m) for _l, c, _code, m in bad[:12]))
+                if any(r.key == "COF" for r in rows):
+                    self.read_measure_meta()
             else:
                 self.say("%s: هر %d دستور در RAM دستگاه پذیرفته شد؛ برای ماندگاری، دکمه «ذخیره TDD1» را بزنید." % (label, len(result)))
                 if any(r.key == "COF" for r in rows):
