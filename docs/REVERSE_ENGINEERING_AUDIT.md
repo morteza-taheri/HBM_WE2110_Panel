@@ -64,7 +64,8 @@ difference, not an automatic device-address rewrite.
 6. The existing serial transport used Latin-1 with replacement, which could silently turn Persian or other unsupported text into question marks. The transport is now strict: non-Latin-1 command text is rejected before bytes are written, and backup restore reports such values as blocked. Extended-character support must be verified on a real indicator before any broader encoding is enabled.
 7. Legacy PAR import now detects UTF-8 (including BOM) and otherwise falls back to byte-preserving Latin-1. PAR export is strict Latin-1; it no longer silently replaces unencodable characters. The sample HBM PAR fixture remains a regression test.
 8. The original help identifies PRS1, PRS2, PRS4, PRS5 and PRS6 as the user-facing serial-2/printer settings. PRS3 is present in the PAR backup but is not exposed as an editable control. The current form now preserves PRS3 in a read-only field and correctly maps columns, rows and print source to PRS4, PRS5 and PRS6. The original help's limits are enforced: PRS4 is 0–20 columns and PRS5 is 0–10 rows.
-9. The original Print menu contains both Print All Parameters and Setup Printer.
+9. The original adjustment help exposes four IAD settings (nominal load, decimal point, resolution and x10). The PAR mapping can contain a fifth “extra” value, so the current form preserves that field read-only rather than treating it as a user-editable fifth setting.
+10. The original Print menu contains both Print All Parameters and Setup Printer.
    Setup Printer has been restored using a persistent in-session QPrinter and
    QPageSetupDialog; the selected printer/page setup is reused by subsequent prints.
 
