@@ -158,6 +158,16 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("3", self.exchange("ENU4"))
         self.assertEqual("60000", self.exchange("TDD?"))
 
+
+    def test_ldw_zero_calibration_resets_weight_and_increments_tdd(self):
+        self.select()
+        before = float(self.exchange("MSV?"))
+        self.assertGreater(before, 40.0)
+        self.assertEqual("0", self.exchange("LDW"))
+        after = float(self.exchange("MSV?"))
+        self.assertLess(abs(after), 0.1)
+        self.assertEqual("18", self.exchange("TDD?"))
+
     def test_tare_zero_and_unknown_command(self):
         self.select()
         self.assertEqual("0", self.exchange("TAR"))
