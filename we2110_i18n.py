@@ -352,3 +352,42 @@ Never test physical outputs while connected loads are unsafe.
 This software is not intended for equipment certified for legal-for-trade use.
 Always verify wiring, configuration and calibration on the actual installation.
 """
+
+
+def about_html(language="fa", author="", version=""):
+    if language == "en":
+        return (
+            "<h2>WE2110 Panel %s</h2>"
+            "<p><b>HBM WE2110 weighing indicator configuration tool</b></p>"
+            "<p>Serial communication, live weight monitoring, parameter read/write, "
+            "calibration, I/O control, and JSON/TXT/PAR backup and restore.</p>"
+            "<hr><p><b>Developer:</b> %s<br>"
+            "<b>Technology:</b> Python 3 · PySide6 / Qt · pySerial<br>"
+            "<b>Version:</b> %s</p>"
+            "<p><b>Features</b><br>"
+            "• Real indicator communication over a serial port<br>"
+            "• Built-in WE2110 simulator for hardware-free testing<br>"
+            "• Live weight, BusScan and address management<br>"
+            "• Parameter configuration, calibration and I/O control<br>"
+            "• JSON, TXT and PAR backup / restore</p>"
+            "<p><b>Protocol reference:</b> HBM document <code>1-WE2110/DOC</code>. "
+            "The command interface requires <code>SER 1</code> set to <code>NET</code>; "
+            "<code>AUTO.LO/AUTO.HI</code> streams weight but ignores commands.</p>"
+            "<p><b>Safety:</b> Trade-relevant writes may increment <code>TDD</code>. "
+            "Back up settings before changes. This software is not intended for "
+            "equipment certified for legal-for-trade use.</p>"
+            "<p><b>Source and audit reports:</b><br>"
+            "<a href='https://github.com/morteza-taheri/HBM_WE2110_Panel'>"
+            "github.com/morteza-taheri/HBM_WE2110_Panel</a></p>"
+            "<p><b>License:</b> MIT. HBM reference materials are retained only "
+            "for compatibility study.</p>"
+        ) % (version, author, version)
+    return (
+        "<h2>WE2110 Panel %s</h2>"
+        "<p><b>نرم‌افزار مدیریت و پیکربندی نشانگر وزن HBM WE2110</b></p>"
+        "<p>ابزاری برای ارتباط سریال با نشانگر، مشاهدهٔ وزن زنده، خواندن و ویرایش "
+        "پارامترها، کالیبراسیون، کنترل ورودی/خروجی و پشتیبان‌گیری.</p>"
+        "<p><b>توسعه‌دهنده:</b> %s<br><b>نسخه:</b> %s</p>"
+        "<p><b>هشدار:</b> نوشتن پارامترهای تجاری می‌تواند شمارندهٔ TDD را افزایش دهد. "
+        "این نرم‌افزار برای تجهیزات دارای تأییدیهٔ قانونی توزین در نظر گرفته نشده است.</p>"
+    ) % (version, author, version)
