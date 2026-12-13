@@ -63,9 +63,9 @@ class LocalizationTests(unittest.TestCase):
                          we2110_i18n.translate("پارامتر ۳ (رزرو شده؛ فقط خواندنی)", "en"))
         self.assertEqual("Offset Columns (PRS4)",
                          we2110_i18n.translate("تعداد ستون خالی (PRS4)", "en"))
-        self.assertIn("preserved when other PRS settings are written",
+        self.assertIn("PRS? omits PRS3",
                       we2110_i18n.translate(
-                          "پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.",
+                          "پارامتر PRS3 در پاسخ PRS? برگردانده نمی‌شود؛ مقدار خالی آن هنگام نوشتن حفظ می‌شود و مقدار موجود در PAR نیز هنگام بازیابی قابل بازگردانی است.",
                           "en"))
 
     def test_extra_iad_field_is_localized(self):
