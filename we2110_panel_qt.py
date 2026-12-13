@@ -1644,13 +1644,21 @@ class Main(QMainWindow):
         def done(result, error):
             if error or result is None:
                 return
-            parts = forms.split_arg(result)
-            if parts and len(parts) >= 5:
-                device_stop = str(parts[3]).strip()
-                host_stop = self.sel_stopbits.currentText()
-                if device_stop in {"1", "2"} and device_stop != host_stop:
-                    self.say("هشدار: BDR دستگاه %s stop bits دارد، اما پورت PC با %s باز شده؛ برای تطبیق، اتصال را با تنظیم صحیح دوباره برقرار کنید." % (device_stop, host_stop))
-                term = {"-": "0", "1": "t", "t": "t", "0": "0"}.get(parts[4], parts[4])
+            config = core.parse_bdr(result)
+            if config:
+                mismatches = core.bdr_mismatches(
+                    config, self.dev.baud, self.dev.parity,
+                    self.dev.bytesize, self.dev.stopbits)
+                if mismatches:
+                    self.say("تنظیمات ارتباط دستگاه و PC یکسان نیست: " + "؛ ".join(mismatches))
+                    QMessageBox.warning(
+                        self, "عدم تطابق BDR",
+                        "تنظیمات سریال WE2110 با پورت PC یکسان نیست. "
+                        "پیش از نوشتن پارامترها، تنظیمات اتصال را اصلاح و دوباره متصل شوید.\\n\\n" +
+                        "\\n".join(mismatches))
+                else:
+                    self.say("تنظیمات BDR دستگاه با پورت PC مطابقت دارد.")
+                term = config["termination"]
                 for i in range(self.cb_term.count()):
                     if self.cb_term.itemData(i) == term:
                         self.cb_term.setCurrentText(self.cb_term.itemText(i))
@@ -1680,13 +1688,19 @@ class Main(QMainWindow):
         self._busy(True)
 
         def work():
-            results = core.write_group(self.dev, commands, timeout=1.2)
             bdr = self.dev.query_quiet("BDR?")
-            if bdr is None:
-                return results, (None, "خواندن BDR? ناموفق بود")
+            config = core.parse_bdr(bdr) if bdr is not None else None
+            if config is None:
+                raise core.LinkError("خواندن یا تفسیر BDR? ناموفق بود؛ هیچ تنظیمی نوشته نشد.")
+            mismatches = core.bdr_mismatches(
+                config, self.dev.baud, self.dev.parity,
+                self.dev.bytesize, self.dev.stopbits)
+            if mismatches:
+                raise core.LinkError(
+                    "تنظیمات PC با BDR دستگاه تطبیق ندارد؛ ابتدا اتصال را اصلاح کنید: " +
+                    "؛ ".join(mismatches))
+            results = core.write_group(self.dev, commands, timeout=1.2)
             parts = forms.split_arg(bdr) or []
-            while len(parts) < 5:
-                parts.append("0")
             parts[4] = term
             return results, self.dev.execute("BDR" + ",".join(parts))
 
