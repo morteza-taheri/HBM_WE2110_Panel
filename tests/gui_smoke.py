@@ -102,7 +102,7 @@ window.dev.query_quiet = lambda command, timeout=0.7: (
 with patch("we2110_panel_qt.QMessageBox.question", return_value=QMessageBox.Yes), \
      patch("we2110_panel_qt.QMessageBox.warning", return_value=QMessageBox.Ok):
     window.save_device_settings()
-wait_until(lambda: not window.jobs)
+    wait_until(lambda: not window.jobs)
 assert simulator._saved_params["ASF"] != "8,1"
 window.dev.query_quiet = original_query_quiet
 
