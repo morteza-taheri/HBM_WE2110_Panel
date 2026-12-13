@@ -188,13 +188,17 @@ class SimulatorProtocolTests(unittest.TestCase):
             actual.extend(self.dev.read(1))
         self.assertEqual(b"FIRST\r\nSECOND\r\n", bytes(actual))
 
-    def test_res_is_silent_and_restores_factory_defaults(self):
+    def test_res_is_silent_and_preserves_settings_and_trade_counter(self):
         self.select()
         self.assertEqual("0", self.exchange("TAS1"))
+        self.assertEqual("0", self.exchange("ENU3"))
+        trade_count = self.exchange("TDD?")
         self.dev.write(b"RES;")
         self.assertEqual(b"", self.dev.read(16))
+        self.assertEqual("?", self.exchange("TAS?"))
         self.select()
-        self.assertEqual("0", self.exchange("TAS?"))
+        self.assertEqual("1", self.exchange("TAS?"))
+        self.assertEqual(trade_count, self.exchange("TDD?"))
 
     def test_unknown_setter_is_rejected(self):
         self.select()
