@@ -60,6 +60,12 @@ class SimulatorProtocolTests(unittest.TestCase):
             "key": "LIC1", "setter": "LIC", "index": 1,
             "value": "1,0", "writable": True
         }))
+        self.assertEqual("LIV1,0,1,1,0,0,0,1,0,0",
+                         core.build_command({
+                             "key": "LIV1", "setter": "LIV", "index": 1,
+                             "value": "1,0,1,1,0,0,0,1,0,0",
+                             "writable": True
+                         }))
 
     def test_trade_counter_increments_on_guarded_write(self):
         self.select()
