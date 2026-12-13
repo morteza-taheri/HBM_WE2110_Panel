@@ -665,6 +665,10 @@ class Main(QMainWindow):
         self.lbl_cof_hint = _lab("", "hint")
         cg.addWidget(self.lbl_cof_hint, 1)
         lay.addWidget(com)
+        lay.addWidget(_lab(
+            "حالت RS-232/RS-485 و DTR از منوی خود دستگاه (SERIAL > BITS) تنظیم می‌شود؛ "
+            "این صفحه فقط BDR و قالب/تنظیمات پورت را می‌خواند و حالت فیزیکی رابط را تغییر نمی‌دهد.",
+            "hint"))
 
         prn = QGroupBox("تنظیمات چاپگر — Serial 2 (PRS)")
         pg = QVBoxLayout(prn)
