@@ -3,7 +3,7 @@
 **Audit branch:** \`feature/we2110-virtual-device-audit\`  
 **Target baseline:** \`main\`  
 **Application version on this branch:** 3.1.0  
-**Status:** Repository-level audit and implementation completed. GitHub Actions run [#47](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49111282750) passed all jobs; physical-indicator validation remains pending.
+**Status:** Repository-level audit and implementation completed. GitHub Actions run [#47](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49111562816) passed all jobs; physical-indicator validation remains pending.
 
 ## Scope reviewed
 
@@ -68,7 +68,7 @@ The branch includes:
 - Offscreen Qt smoke test that creates the main window, verifies the virtual port is present, connects to the simulator, reads LIC data, and exercises LIC activation/readback.
 - GitHub Actions workflow with separate protocol/unit-test and Qt GUI smoke-test jobs.
 
-**Latest verified run:** [GitHub Actions run #47](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49111282750) completed successfully:
+**Latest verified run:** [GitHub Actions run #52](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49111562816) completed successfully:
 - 16 protocol/serial unit tests passed.
 - Offscreen Qt smoke test passed, including virtual-port connection and LIC activation/readback.
 - Standalone Windows executable build passed.
