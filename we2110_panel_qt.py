@@ -2320,6 +2320,11 @@ class Main(QMainWindow):
             QMessageBox.warning(self, "دستور نامعتبر/محافظت‌شده", parsed["reason"])
             return
         command = parsed["command"]
+        if command.upper().startswith("MSV?") and not core.is_ascii_cof(self._cof_format):
+            QMessageBox.warning(
+                self, "قالب COF پشتیبانی‌نشده",
+                "پاسخ MSV? در قالب فعلی باینری یا نامشخص است؛ برای جلوگیری از تجزیه اشتباه، پرس‌وجوی وزن متوقف شد. ابتدا یک قالب ASCII انتخاب کنید.")
+            return
         trade = parsed["trade"]
         budget = self._trade_budget(1) if trade else None
         if trade and budget is None:
