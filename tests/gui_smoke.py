@@ -22,6 +22,8 @@ def wait_until(predicate, timeout=4.0):
 window = Main()
 assert window.rows["PFT"].editors[0].maxLength() == 50
 assert window.rows["AFT"].editors[0].maxLength() == 50
+assert window.sel_stopbits.currentText() == "1"
+assert [window.sel_stopbits.itemText(i) for i in range(window.sel_stopbits.count())] == ["1", "2"]
 assert window.cb_port.findData(core.VIRTUAL_PORT) >= 0
 assert window.sel_port.findData(core.VIRTUAL_PORT) >= 0
 window.cb_port.setCurrentIndex(window.cb_port.findData(core.VIRTUAL_PORT))
