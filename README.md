@@ -77,6 +77,7 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 همچنین:
 
 - **تشخیص خودکار تم تاریک/روشن ویندوز** به‌همراه انتخاب دستی (خودکار / روشن / تاریک)
+- **رابط دوزبانه فارسی / English** با ذخیره انتخاب زبان، تغییر جهت RTL/LTR و راهنمای فرمان انگلیسی
 - منوی **فایل** با خواندن/نوشتن فایل `*.par` و منوی **چاپ** برای چاپ همهٔ پارامترها
 - بدون نیاز به .NET — یک فایل EXE مستقل
 - **آیکون اصلی HBM** (`assets/we2110.ico`) که از `HBM/WE2110/We2110.ico` گرفته شده و برای اندازه‌های مختلف ویندوز بازبسته شده است
@@ -221,6 +222,10 @@ Plus automatic Windows dark/light theme detection with a manual override, a
 `File` menu that reads and writes the original `*.par` format, and a `Print` menu.
 The executable uses the original HBM icon (`assets/we2110.ico`, derived from
 `HBM/WE2110/We2110.ico`).
+The UI supports Persian and English, remembers the selected language, and switches
+between RTL and LTR layout. The English command reference and About dialog are
+localized separately from the device protocol; command tokens and parameter values
+remain unchanged. See `docs/REVERSE_ENGINEERING_AUDIT.md` for HBM compatibility findings.
 
 ### What is in this repository
 
