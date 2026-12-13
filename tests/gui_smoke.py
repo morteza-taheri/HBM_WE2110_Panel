@@ -56,6 +56,7 @@ window.dev.scan = lambda addresses, timeout=0.25: {1: "1", 4: "4"}
 window.bus_scan()
 wait_until(lambda: window.dev.address == 1 and window.sp_addr.value() == 1)
 assert window.dev.query_quiet("ADR?") == "1"
+assert window.poller is None or window.poller.addr == 1
 
 simulator = window.dev.ser
 window.disconnect_device()
