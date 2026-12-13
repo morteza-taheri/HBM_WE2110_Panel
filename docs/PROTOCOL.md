@@ -353,3 +353,12 @@ The password is not stored by the application.
   and does not store or log the password.
 - DPS is the separate Safe-setup password and is not used as the Full
   interface password.
+
+
+### Trade-counter classification (P54)
+
+- Trade-counter protected: ENU, IAD, ICR, LDW, LIC, LWT, MDD, MTD and WMD.
+- ZST: field 1 is not trade-counted; fields 2–4 are.
+- CWT: requires persistent saving where specified, but does not increment the
+  trade counter.
+- TDD0 is destructive factory-default restore and is blocked by the app.
