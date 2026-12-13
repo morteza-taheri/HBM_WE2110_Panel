@@ -1595,6 +1595,13 @@ class Main(QMainWindow):
             return
         cmds = []
         for r in rows:
+            try:
+                r.argument().encode("latin-1")
+            except UnicodeEncodeError:
+                QMessageBox.warning(
+                    self, "مقدار نامعتبر",
+                    "متن فرمان شامل نویسه‌ای خارج از Latin-1 است؛ ارسال برای جلوگیری از جایگزینی داده لغو شد.")
+                return
             cmd = r.command()
             if cmd:
                 if len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd):
