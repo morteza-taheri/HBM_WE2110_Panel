@@ -339,3 +339,17 @@ current settings; TDD2 reloads the previously saved settings; TDD0 loads
 factory defaults and is intentionally blocked. Full interface access can be
 password-protected with DPF; use the masked Full password field to unlock.
 The password is not stored by the application.
+
+
+## TDD persistence and DPF access
+
+- TDD1: commit current settings to non-volatile memory.
+- TDD2: reload the last saved settings; unsaved RAM changes are discarded.
+- TDD0: restore factory defaults and affect the trade counter. The application
+  blocks all direct TDD setter commands; only the explicit TDD1 save button is
+  exposed.
+- DPF?: query Full-interface lock state. When locked, send DPF followed by
+  the six-digit Full password to unlock. The application uses a masked field
+  and does not store or log the password.
+- DPS is the separate Safe-setup password and is not used as the Full
+  interface password.
