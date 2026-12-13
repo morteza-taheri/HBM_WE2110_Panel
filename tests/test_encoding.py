@@ -42,6 +42,15 @@ class DeviceEncodingTests(unittest.TestCase):
         self.assertIn("Latin-1", result["reason"])
         self.assertTrue(core.validate_manual_command('PST1,"Cafe"')["ok"])
 
+    def test_five_field_prs_query_maps_to_parameters_1_2_4_5_6(self):
+        self.assertEqual({
+            "PRS1": "2", "PRS2": "3", "PRS4": "1", "PRS5": "4", "PRS6": "1"
+        }, core.prs_query_to_par_fields("2,3,1,4,1"))
+        self.assertEqual({
+            "PRS1": "2", "PRS2": "3", "PRS3": "5",
+            "PRS4": "1", "PRS5": "4", "PRS6": "1"
+        }, core.prs_query_to_par_fields("2,3,5,1,4,1"))
+
     def test_prs4_and_prs5_bounds_are_enforced_for_restore_and_console(self):
         self.assertEqual("PRS,2,3,5,1,1,1", core.build_command({
             "key": "PRS", "value": "2,3,5,1,1,1", "setter": "PRS"
