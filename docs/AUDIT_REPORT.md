@@ -586,3 +586,14 @@ inserts an empty, read-only PRS3 slot for five-value replies and writes the
 documented `PRS,` setter syntax, leaving PRS3 unchanged. Six-value PAR restores
 can still restore the stored PRS3 value. The simulator now mirrors this behavior
 and regression tests verify the hidden value survives a write.
+
+
+## Follow-up — COF format detection
+
+The P54 command reference identifies COF0/2/4/6/8 as binary formats and
+COF1/3/5/7/9/10/11 as ASCII formats. The serial settings page now provides a
+translated selector for all documented modes. The application reads COF? on
+connect and whenever COF is changed; it starts the MSV? weight poller only for
+a recognized ASCII format. Binary or unknown modes stop polling and display a
+clear warning. COF9 also produces a bus-mode caution. Binary weight decoding
+is not claimed yet because the exact signedness/scaling needs confirmation.
