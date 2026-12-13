@@ -124,6 +124,25 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.dev.write(b"LBT?4;")
         self.assertEqual(b"", self.dev.read(16))
 
+    def test_low_level_writer_cannot_bypass_generic_restore_exclusions(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = [
+                {"key": "MDD1", "value": '"CAL"'},
+                {"key": "DPF", "value": "123456"},
+                {"key": "DPS", "value": "654321"},
+                {"key": "ADR", "value": "2"},
+                {"key": "BDR", "value": "6,0,8,1,0"},
+                {"key": "CLK", "value": "12,00,00,01,01,2026"},
+                {"key": "TAV", "value": "10"},
+            ]
+            result = core.write_params(link, items)
+            self.assertEqual(7, len(result))
+            self.assertTrue(all(item["code"] == "blocked" for item in result))
+        finally:
+            link.close()
+
     def test_write_params_rechecks_tdd_before_any_restore_write(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
@@ -154,9 +173,13 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertIn("PST1", by_key)
             self.assertIn("AFT", by_key)
             self.assertEqual("1,60000,3,5,0,0", by_key["IAD1"]["value"])
-            results = core.write_params(link, items, timeout=0.05)
+            by_key["ASF"]["value"] = "8,1"
+            plan = core.plan_restore(link, items)
+            self.assertEqual(["ASF"], [item["key"] for item in plan["writes"]])
+            results = core.write_params(link, plan["writes"], timeout=0.05)
             failures = [item for item in results if item["code"] != "0"]
             self.assertEqual([], failures)
+            self.assertEqual("8,1", link.query_quiet("ASF?"))
         finally:
             link.close()
 
