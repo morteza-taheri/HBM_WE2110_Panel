@@ -1603,6 +1603,11 @@ class Main(QMainWindow):
                     "متن فرمان شامل نویسه‌ای خارج از Latin-1 است؛ ارسال برای جلوگیری از جایگزینی داده لغو شد.")
                 return
             cmd = r.command()
+            if cmd is None and r.key == "PRS" and r.argument():
+                QMessageBox.warning(
+                    self, "تنظیم چاپگر نامعتبر",
+                    "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.")
+                return
             if cmd:
                 if len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd):
                     QMessageBox.warning(
