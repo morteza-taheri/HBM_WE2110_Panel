@@ -48,8 +48,9 @@ def _zst_merge(current, incoming):
         value = str(value).strip()
         if value:
             new[index] = value
-    trade_changed = any(new[index] != old[index] for index in (1, 2, 3))
-    return ",".join(new), trade_changed
+    trade_requested = any(str(incoming[index]).strip()
+                           for index in range(1, min(4, len(incoming))))
+    return ",".join(new), trade_requested
 
 
 class SimulatorSerial:
