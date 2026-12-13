@@ -97,7 +97,8 @@ wait_until(lambda: [
 ] == ["1", "1", "", "0", "0", "1"])
 assert prs_row_live.command() == "PRS,1,1,,0,0,1"
 hidden_prs3 = window.dev.ser._params["PRS"].split(",")[2]
-assert window.dev.execute(prs_row_live.command()) == "0"
+prs_write_code, _ = window.dev.execute(prs_row_live.command())
+assert prs_write_code == "0"
 assert window.dev.ser._params["PRS"].split(",")[2] == hidden_prs3
 wait_until(lambda: window._zs_io_available is True)
 window.read_lin()
