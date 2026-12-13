@@ -361,6 +361,20 @@ _TRANSLATIONS = {
     "پارامتر اضافی (حفظ‌شونده)": "Extra IAD field (preserved)",
     "پارامتر اضافی IAD در رابط اصلی قابل تنظیم نیست؛ هنگام نوشتن حفظ می‌شود.": "The original HBM UI does not expose this extra IAD field; its value is preserved when writing.",
     "دستور PRS باید با ویرگول پس از نام فرمان نوشته شود؛ نمونه: PRS,2,3,,2,3": "The PRS setter requires a comma after the command name; for example: PRS,2,3,,2,3",
+    "قالب خروجی COF": "COF output format",
+    "۰ - باینری ۴ بایت، MSB اول": "0 – Binary, 4 bytes, MSB first",
+    "۱ - ASCII، فقط وزن": "1 – ASCII, weight only",
+    "۲ - باینری ۲ بایت، MSB اول": "2 – Binary, 2 bytes, MSB first",
+    "۳ - ASCII، فقط وزن (پیش‌فرض)": "3 – ASCII, weight only (default)",
+    "۴ - باینری ۴ بایت، LSB اول": "4 – Binary, 4 bytes, LSB first",
+    "۵ - ASCII، وزن و آدرس": "5 – ASCII, weight and address",
+    "۶ - باینری ۲ بایت، LSB اول": "6 – Binary, 2 bytes, LSB first",
+    "۷ - ASCII، وزن و آدرس": "7 – ASCII, weight and address",
+    "۸ - باینری ۴ بایت همراه وضعیت": "8 – Binary, 4 bytes with status",
+    "۹ - ASCII، وزن، آدرس و وضعیت (نامناسب گذرگاه)": "9 – ASCII, weight, address and status (not for bus mode)",
+    "۱۰ - ASCII، وزن، آدرس و وضعیت": "10 – ASCII, weight, address and status",
+    "۱۱ - ASCII، وضعیت توسعه‌یافته": "11 – ASCII, extended status",
+    "قالب‌های باینری ۰، ۲، ۴، ۶ و ۸ برای نمایش زنده وزن در این نسخه پشتیبانی نمی‌شوند؛ برای نمایش وزن از یکی از قالب‌های ASCII استفاده کنید.": "Binary formats 0, 2, 4, 6 and 8 are not supported for live weight display in this version. Select an ASCII format to display weight.",
 }
 def translate(text, language="fa"):
     value = str(text)
