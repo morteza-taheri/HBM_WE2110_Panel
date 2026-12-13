@@ -2323,7 +2323,7 @@ class Main(QMainWindow):
         doc.setDefaultFont(QFont("Consolas", 10))
         doc.setPlainText(text)
         dlg = QPrintDialog(printer, self)
-        dlg.setWindowTitle(title)
+        dlg.setWindowTitle(i18n.translate(title, self.language))
         if dlg.exec():
             doc.print_(printer)
 
