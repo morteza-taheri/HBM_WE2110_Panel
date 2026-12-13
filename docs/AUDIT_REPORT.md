@@ -119,8 +119,8 @@ isolated to the simulator/test/documentation layer; the physical serial path
 and `main` branch are unchanged. The follow-up CI run is required before
 marking these changes validated.
 
-3. **I/O test coverage:** the UI sends the four-output `PORdddd` mask. The
-   simulator now accepts that command and reflects the four output bits in
+3. **I/O test coverage:** the UI sends the four-output `PORd,d,d,d` values.
+   The simulator now accepts that command (and the compact `PORdddd` form) and reflects the four output bits in
    `POR?`, while keeping the four simulated remote inputs low by default.
    This makes the software I/O test page useful without claiming to emulate
    physical relay or input circuitry.
