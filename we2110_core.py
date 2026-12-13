@@ -864,15 +864,6 @@ def plan_restore(link, items, include_indexed=True):
         plan["tdd_before"] = budget["before"]
         plan["estimated_tdd"] = budget["projected"]
     return plan
-        plan["tdd_before"] = int(str(raw_tdd).strip())
-        plan["estimated_tdd"] = plan["tdd_before"] + plan["trade_writes"]
-        if plan["estimated_tdd"] > 60000:
-            plan["fatal"] = True
-            plan["errors"].append(
-                "تعداد نوشتن‌های تجاری از ظرفیت باقی‌مانده TDD بیشتر است؛ عملیات لغو شد."
-            )
-            plan["writes"] = []
-    return plan
 
 
 def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
