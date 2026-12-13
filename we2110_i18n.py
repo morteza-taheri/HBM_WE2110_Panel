@@ -283,7 +283,7 @@ _TRANSLATIONS = {
     "این دستور شمارنده TDD را افزایش می‌دهد.\n": "This command increments the TDD counter.\n",
     "TDD فعلی: %d  →  برآورد پس از دستور: %d\n\n": "Current TDD: %d  →  projected value after command: %d\n\n",
     "   (بدون پاسخ)": "   (No response)",
-    "%d پارامتر بررسی شد؛ %d پاسخ واقعی، %d مورد قابل بازیابی.": "%d parameters checked; %d actual replies, %d recoverable values.",
+    "%d پارامتر بررسی شد؛ %d پاسخ واقعی، %d مورد قابل بازیابی.": "%d parameters checked; %d actual replies; restorable values: %d.",
     "هیچ پاسخی از پارامترهای دستگاه دریافت نشد. ": "No replies were received from the device parameters. ",
     "فایل پشتیبان نسازید؛ حالت SER1، آدرس و تنظیمات ارتباطی را بررسی کنید.": "Do not create a backup; check SER1 mode, address and communication settings.",
     "پاسخ دریافت شد، اما هیچ مقدار قابل بازیابی وجود ندارد. ": "A reply was received, but no recoverable values were found. ",
