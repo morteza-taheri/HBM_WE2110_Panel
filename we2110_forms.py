@@ -23,6 +23,7 @@ offered in the dropdown together with the raw code that goes on the wire; an
 unknown code from the unit is kept verbatim instead of being silently replaced.
 """
 
+from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QPlainTextEdit, QVBoxLayout,
@@ -126,11 +127,18 @@ class SliceRow(QFrame):
             if isinstance(w, QLineEdit) and self.key in {"PFT", "AFT"}:
                 # HBM specifies AFT up to 50 characters and PFT up to 250.
                 w.setMaxLength(250 if self.key == "PFT" else 50)
-            if self.key == "PRS" and n == 2 and isinstance(w, QLineEdit):
-                # HBM exposes PRS1, PRS2, PRS4, PRS5 and PRS6 in its UI.
-                # Keep undocumented PRS3 visible but read-only so it is preserved.
-                w.setReadOnly(True)
-                w.setToolTip("پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.")
+            if self.key == "PRS" and isinstance(w, QLineEdit):
+                if n == 2:
+                    # HBM exposes PRS1, PRS2, PRS4, PRS5 and PRS6 in its UI.
+                    # Keep undocumented PRS3 visible but read-only so it is preserved.
+                    w.setReadOnly(True)
+                    w.setToolTip("پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.")
+                elif n == 3:
+                    w.setValidator(QIntValidator(0, 20, w))
+                    w.setToolTip("تعداد ستون خالی: از ۰ تا ۲۰")
+                elif n == 4:
+                    w.setValidator(QIntValidator(0, 10, w))
+                    w.setToolTip("تعداد ردیف خالی: از ۰ تا ۱۰")
             self.editors.append(w)
 
             cap = QLabel(label)
@@ -228,7 +236,11 @@ class SliceRow(QFrame):
         return ",".join(vals)
 
     def command(self):
-        """Full set command, or None when the row holds no value."""
+        """Full set command, or None when the row holds no value or invalid input."""
+        for w in self.editors:
+            if (isinstance(w, QLineEdit) and w.validator() and w.text().strip()
+                    and not w.hasAcceptableInput()):
+                return None
         arg = self.argument()
         if arg == "":
             return None
