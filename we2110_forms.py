@@ -123,6 +123,9 @@ class SliceRow(QFrame):
                 w = QLineEdit()
                 if width:
                     w.setFixedWidth(width)
+            if isinstance(w, QLineEdit) and self.key in {"PFT", "AFT"}:
+                # HBM defines these as single-line custom format strings.
+                w.setMaxLength(50)
             self.editors.append(w)
 
             cap = QLabel(label)
@@ -272,7 +275,7 @@ F_PRS = [("SER 2", "c", [("OFF", "0"), ("AUTO.LO", "1"), ("PRINT", "2"),
                           ("TOTAL", "3")], 140),
          ("پارامتر ۶", "e", None, 70)]
 F_PST = [("متن", "e", None, 0)]
-F_PFT = [("Customized Printout", "t", None, 0)]
+F_PFT = [("Customized Printout (max 50 characters)", "e", None, 0)]
 F_AFT = [("Auto Output String", "e", None, 0)]
 F_RBT = [("Function", "e", None, 160)]
 F_LIC = [("مقدار", "e", None, 130)]
