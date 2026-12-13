@@ -318,3 +318,15 @@ rejected. The restore planner now reports read-only, unknown, out-of-range,
 and unsafe-value records in its blocked list instead of silently dropping
 them. This is especially important for legacy TXT/PAR files and values that
 cannot safely be sent as a single serial command.
+
+
+## Legacy PAR round-trip field preservation
+
+The audit found that the legacy PAR exporter retained only four of the five
+IAD values returned by the current WE2110 firmware and retained only the
+first LIC value while dropping its active flag. PAR export/import now stores
+the additional fields in extension keys (IADn_Extra and LICn_Active) and
+reconstructs the complete setter values when those fields are present.
+Older PAR files without these extension keys remain readable and retain their
+legacy four-field/one-field interpretation. A regression test exercises the
+new mapping. Calibration MDD remains excluded from generic restore.
