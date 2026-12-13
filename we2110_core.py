@@ -628,7 +628,7 @@ def validate_manual_command(text):
                 "reason": "ساختار دستور معتبر نیست."}
     base = match.group(1)
     query = bool(re.match(r"^[A-Z]{3}\?\d*$", upper))
-    if not query and base in {"ADR", "BDR", "TDD", "MDD", "LDW", "LWT", "IDN", "POR", "CDL", "TAR", "RES", "STP"}:
+    if not query and base in {"ADR", "BDR", "TDD", "MDD", "LDW", "LWT", "IDN", "POR", "CDL", "TAR", "RES", "STP", "DPF", "DPS", "CLK", "TAV"}:
         return {"ok": False, "command": "", "trade": False,
                 "reason": "این فرمان نوشتن از کنسول عمومی مجاز نیست؛ از روند اختصاصی و محافظت‌شده استفاده کنید."}
     return {"ok": True, "command": command,
