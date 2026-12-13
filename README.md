@@ -186,6 +186,8 @@ python -m PyInstaller --noconfirm --clean WE2110-Panel.spec
 - نوشتن پارامترهای تجاری (`IAD`, `CWT`, `LIC`, `ZST`, `WMD`, `ENU`, `MDD`) **شمارندهٔ تجاری `TDD` را بالا می‌برد**.
   با رسیدن به `60000` دستگاه قفل می‌شود و باید به کارخانه برگردد.
   برنامه پیش از هر نوشتن تجاری تأیید می‌گیرد.
+- فرمان `TDD1` فقط پس از دریافت پاسخ معتبر `POR?` (چهار خروجی و چهار ورودی) و اطمینان از خاموش بودن هر چهار خروجی اجرا می‌شود؛ وضعیت نامعلوم باعث لغو ذخیره است.
+- متن فیلدهای ارسالی به دستگاه باید در Latin-1 قابل نمایش باشد؛ نویسه‌های خارج از آن، از جمله متن فارسی، پیش از ارسال رد می‌شوند تا داده به `?` تبدیل نشود.
 - کالیبراسیون (`LDW` / `LWT`) با تأیید جداگانه انجام می‌شود.
 - پیش از کالیبراسیون، پن ترازو باید خالی و پایدار باشد.
 
@@ -284,6 +286,14 @@ the `AUTO.LO` vs `NET` discovery and the reply formats of every indexed paramete
 Writing trade-relevant parameters increments the trade counter (`TDD`). At
 `60000` the indicator locks up and has to go back to the factory. The application
 asks for confirmation before any trade-relevant write.
+
+The dedicated TDD1 save is fail-closed: it requires a valid POR? reply with
+four output and four input flags, and all four physical outputs must be OFF.
+A missing, malformed or timed-out POR? response blocks the save.
+
+Device text fields use strict Latin-1 encoding. Characters outside that set,
+including Persian text, are rejected before transmission rather than silently
+replaced with question marks; broader character-set support needs real-device verification.
 
 ### License
 
