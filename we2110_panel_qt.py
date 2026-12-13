@@ -1586,6 +1586,8 @@ class Main(QMainWindow):
                     parts = str(raw).split(",")
                     if parts and parts[0].strip() == str(r.index):
                         raw = ",".join(parts[1:])
+                elif raw is not None and r.key == "PRS":
+                    raw = core.normalize_prs_query(raw)
                 r.set_raw(raw)
             self.say("خوانده شد: %d پارامتر." % len(rows))
 
