@@ -95,3 +95,26 @@ Before merging or distributing a release, test against a physical WE2110:
 7. Confirm behaviour at the actual firmware's TDD limit.
 
 No physical hardware test was possible during this repository-only audit. No changes were made to \`main\`, and no merge was performed.
+
+
+## Follow-up audit — simulator transport fidelity
+
+A second pass identified two gaps in the initial simulator implementation:
+
+1. **Partial-read FIFO ordering:** the original `read(size)` re-enqueued an
+   unread response suffix at the back of the response queue. If another reply
+   arrived between the dequeue and re-enqueue operations, bytes from the later
+   reply could overtake the earlier reply's suffix. The reader now retains
+   partial data in a private, locked buffer and follows pyserial-style
+   read-up-to-size/timeout behaviour.
+2. **No-reply command fidelity:** the protocol reference says both `Sxx` and
+   `RES` do not answer. The simulator previously acknowledged `RES` with
+   `0`; it now resets its parameter/calibration state silently. Unknown
+   ordinary setters are also rejected rather than being stored as arbitrary
+   parameters.
+
+Regression coverage was added for multi-reply reads, byte-at-a-time partial
+reads, silent `RES` reset behaviour, and unknown setters. These changes are
+isolated to the simulator/test/documentation layer; the physical serial path
+and `main` branch are unchanged. The follow-up CI run is required before
+marking these changes validated.
