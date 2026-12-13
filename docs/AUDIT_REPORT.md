@@ -363,3 +363,12 @@ it recalculates the complete trade-write budget immediately before any batch
 write and rechecks the remaining budget before each individual trade setter.
 This prevents a stale confirmation plan or an unexpected TDD change during
 the confirmation pause from bypassing the 60000 lock threshold.
+
+
+## Low-level writer cannot bypass restore exclusions
+
+The low-level write helper now enforces the same generic-restore exclusion list
+as the GUI planner (ADR, BDR, DPF, DPS, CLK, TAV and MDD). This prevents an
+alternate caller from bypassing the planner and sending credentials,
+communication settings, dynamic clock/tare state, or calibration blobs. The
+round-trip test now writes only the planner-approved changes.
