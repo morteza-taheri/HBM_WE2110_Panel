@@ -840,6 +840,10 @@ def plan_restore(link, items, include_indexed=True):
     for it in by_key.values():
         cmd = build_command(it, include_indexed)
         if not cmd:
+            plan["blocked"].append({
+                "key": str(it.get("key", "")).upper(),
+                "reason": "پارامتر فقط‌خواندنی، ناشناخته، خارج از محدوده یا دارای مقدار ناسازگار/ناامن است",
+            })
             continue
         key = str(it.get("key", "")).upper()
         match = re.fullmatch(r"([A-Z]{3})([1-9][0-9]*)?", key)
