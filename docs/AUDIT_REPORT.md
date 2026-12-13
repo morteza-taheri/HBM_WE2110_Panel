@@ -427,3 +427,9 @@ correctly rejects embedded line breaks. PFT and AFT are now single-line editors 
 50-character limit. The TXT parser still preserves multiline values in
 unknown/future fields, but unsafe multiline values are not sent as serial
 commands.
+
+
+The direct TAV editor remains available for deliberate operator action, but
+writes now require a separate confirmation because TAV changes the active tare
+and therefore changes the displayed net weight. Generic backup restore still
+excludes stale TAV values.
