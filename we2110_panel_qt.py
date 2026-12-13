@@ -2728,13 +2728,7 @@ class Main(QMainWindow):
                         par["%s%d" % (key, n)] = v
             prs = dev.query_quiet("PRS?")
             if prs:
-                parts = forms.split_arg(prs) or []
-                if len(parts) >= 6:
-                    for n, value in enumerate(parts[:6], start=1):
-                        par["PRS%d" % n] = value
-                elif len(parts) == 5:
-                    for n, value in zip((1, 2, 4, 5, 6), parts):
-                        par["PRS%d" % n] = value
+                par.update(core.prs_query_to_par_fields(prs))
             for n in range(1, 5):
                 for key in ("LBT", "RBT"):
                     value = dev.query_quiet("%s?%d" % (key, n))
