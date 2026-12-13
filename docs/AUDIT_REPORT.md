@@ -443,3 +443,22 @@ settings now expose 1/2 stop bits, persist the choice, pass it to pyserial,
 and warn when the device's BDR readback disagrees with the PC setting. The
 default remains one stop bit. Unit and GUI smoke tests cover the selection and
 pyserial mapping.
+
+
+## Non-volatile save and Full-access authentication
+
+The WE2110 P54 command reference specifies TDD1 to save current parameters
+to non-volatile memory, TDD2 to reload the previous saved parameters, and
+TDD0 to load factory defaults (and increment the trade counter). The GUI
+previously wrote parameters but did not expose the required TDD1 save step.
+A dedicated confirmation-protected TDD1 button is now available while
+connected; TDD0 remains blocked from the raw console and is never issued by
+the application. Successful parameter writes explicitly tell the operator
+that values are in RAM until TDD1 is run.
+
+The P54 reference also documents DPF as the Full-setup/interface password:
+DPF? reports whether the device is locked, and DPF plus the six-digit password
+opens access. The connection page now has a masked six-digit password field
+and a dedicated unlock action. The password is sent only to the device and is
+not persisted or written to application logs. The simulator models the lock,
+unlock, TDD1 save and TDD2 reload lifecycle.
