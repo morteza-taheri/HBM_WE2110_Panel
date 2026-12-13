@@ -86,14 +86,11 @@ class SimulatorSerial:
             self._selected = int(command[1:])
             return
         if command == "RES":
-            # The reference protocol explicitly lists RES as a no-reply command.
-            # Reset state silently; callers must not wait for an acknowledgement.
+            # RES is a silent unit reset, not a factory-default restore.
+            # Keep persistent settings and the monotonic trade counter; require
+            # the host to select an address again before issuing more commands.
             with self._state_lock:
-                self._params = dict(_DEFAULTS)
-                self._indexed = {key: dict(values) for key, values in _INDEX_DEFAULTS.items()}
-                self._trade_count = int(self._params["TDD"])
-                self._zero = 0.0
-                self._tare = 0.0
+                self._selected = None
             return
 
         query = re.fullmatch(r"([A-Z]{3})\?(?:(\d+))?", command)
