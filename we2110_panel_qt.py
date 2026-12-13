@@ -1278,6 +1278,9 @@ class Main(QMainWindow):
     def bus_scan(self):
         if not self.need_dev():
             return
+        # Stop the existing NET poller so it cannot keep querying the old
+        # address while the bus scan changes the selected unit.
+        self._stop_poller()
         self.btn_busscan.setEnabled(False)
         self.say("در حال جست‌وجوی آدرس‌ها ...")
 
@@ -1310,6 +1313,7 @@ class Main(QMainWindow):
                     self.sp_addr.setValue(first)
                     self.dev.address = first
                     self.read_measure_meta()
+                    self._maybe_start_poller()
                 else:
                     self.lbl_active.setText("WE2110 found; reselect failed")
                     QMessageBox.warning(
