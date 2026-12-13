@@ -391,3 +391,14 @@ None, so it cannot be mistaken for a real parameter value and saved as a
 writable setting. The raw command console still displays the literal ? response
 for diagnostics. This normalization also improves full-read, PAR-export, and
 read-before-write behaviour for optional/unsupported queries.
+
+
+## BusScan selection-state correction
+
+BusScan probes all 32 addresses and therefore leaves the serial selection on
+the final probed address. The GUI previously displayed the first found address
+without reselecting it, so the next parameter query could target the wrong
+indicator on a multidrop bus. BusScan now explicitly reselects the chosen
+lowest address in its worker before updating the active-device UI, and warns
+if that reselection fails. A GUI smoke test verifies the selected address and
+subsequent ADR? query.
