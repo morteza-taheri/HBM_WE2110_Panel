@@ -451,6 +451,10 @@ def apply_to_window(window, language="fa"):
                     item.setText(translate(original, language))
             for row in range(widget.rowCount()):
                 for col in range(widget.columnCount()):
+                    # Column 2 contains raw device values (including user-defined
+                    # print strings); never translate or alter that data.
+                    if col == 2:
+                        continue
                     item = widget.item(row, col)
                     if item:
                         original = item.data(Qt.UserRole + 21)
