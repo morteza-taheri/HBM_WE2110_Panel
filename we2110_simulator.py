@@ -132,7 +132,7 @@ class SimulatorSerial:
 
         # Four digital outputs are controlled as a compact POR bit mask.
         # The status query exposes outputs followed by four remote inputs.
-        por = re.fullmatch(r"POR([01]{4})", command)
+        por = re.fullmatch(r"POR([01]{4}|[01],[01],[01],[01])", command)
         if por:
             if self._selected != self._address:
                 self._reply("?")
@@ -140,7 +140,7 @@ class SimulatorSerial:
             with self._state_lock:
                 states = self._params.get("POR", "0,0,0,0,0,0,0,0").split(",")
                 states = (states + ["0"] * 8)[:8]
-                states[:4] = list(por.group(1))
+                states[:4] = list(por.group(1).replace(",", ""))
                 self._params["POR"] = ",".join(states)
             self._reply("0")
             return
