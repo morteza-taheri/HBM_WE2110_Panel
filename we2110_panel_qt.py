@@ -2323,8 +2323,10 @@ class Main(QMainWindow):
             blocked = plan.get("blocked", [])
             if not writes:
                 details = [
-                    "مقدار %d پارامتر از قبل با بکاپ یکسان است؛ هیچ نوشتنی لازم نیست."
+                    "%d پارامتر از قبل با بکاپ یکسان است؛ هیچ نوشتنی لازم نیست."
                     % len(unchanged)
+                    if unchanged else
+                    "هیچ پارامتر امن و قابل نوشتنی در این فایل پیدا نشد؛ هیچ فرمانی ارسال نشد."
                 ]
                 if blocked:
                     details.append("موارد کنارگذاشته‌شده:")
