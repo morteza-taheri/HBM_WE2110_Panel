@@ -209,8 +209,9 @@ same `Device` reader thread and `Demux` used for a physical port.
   that the physical firmware uses the same numeric error code.
 - The simulator has no connection to a real indicator and cannot increment a
   real device's counter.
-- `RES` resets the simulator's parameter state without sending a reply, in
-  accordance with the protocol note that `RES` is one of the no-reply commands.
+- `RES` silently resets the selected communication session and requires a
+  new `Sxx`; persistent parameters and the monotonic trade counter are kept.
+  This avoids treating a unit reset as a factory-default restore.
 - Its byte reader follows pyserial's FIFO and partial-read semantics. Partial
   chunks are retained in a private buffer so a later reply can never overtake
   the remainder of an earlier reply.
