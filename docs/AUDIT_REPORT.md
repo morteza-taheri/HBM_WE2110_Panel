@@ -180,3 +180,36 @@ test passed in GitHub Actions run
 [49125848368](https://github.com/morteza-taheri/HBM_WE2110_Panel/actions/runs/49125848368).
 A subsequent run for the improved no-restorable-values diagnostic is pending.
 Physical backup/restore validation is still required.
+
+
+## Follow-up — guarded differential restore (2026-12-13)
+
+The generic JSON restore path now performs a read-only planning pass before
+showing the final write confirmation:
+
+- Each candidate parameter is queried from the connected indicator. Values
+  that already match the backup are omitted from the write list.
+- If a current value cannot be read, that item is blocked rather than blindly
+  overwritten.
+- Changed ADR and BDR values are deferred. They require a dedicated
+  communication-reconfiguration/reconnect workflow and are not sent as part
+  of a generic restore.
+- Changed MDD calibration payloads are blocked from generic restore. They need
+  a separately designed and explicitly authorized calibration-transfer flow.
+- When changed trade-guarded settings remain, the live TDD value is queried
+  before any write. If TDD cannot be read, or the planned count would exceed
+  60000, the entire write phase is cancelled.
+- The confirmation dialog reports changed writes, unchanged values, blocked
+  items, trade-guarded write count, and the estimated TDD transition. After
+  execution, the app reads TDD again and reports the observed value.
+
+Simulator regression tests cover unchanged-value skipping, the ADR/BDR/MDD
+safeguards, the projected TDD count, and refusal at the TDD limit.
+
+Important limitations: the TDD projection assumes one increment per accepted
+trade-guarded setter, as implemented by the simulator and described by the
+current protocol notes. It is not a substitute for confirming the exact
+counter semantics on the user's physical firmware. A communication failure
+during the write phase can still leave a partially restored configuration;
+the application reports individual outcomes but cannot provide transactional
+rollback. Physical-device validation remains mandatory before production use.
