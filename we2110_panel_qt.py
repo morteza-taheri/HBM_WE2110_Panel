@@ -1323,7 +1323,7 @@ class Main(QMainWindow):
                 actual = self.dev.query_quiet("ADR?")
                 if str(actual).strip() == str(new):
                     self.lbl_active.setText("Active WE2110: ADR %d" % new)
-                    self.say("آدرس تغییر کرد و انتخاب مجدد دستگاه در آدرس جدید تأیید شد.")
+                    self.say("آدرس تغییر کرد؛ برای ماندگاری TDD1 را اجرا کنید.")
                     self.btn_save_device.setEnabled(True)
                     self._maybe_start_poller()
                 else:
@@ -1615,7 +1615,7 @@ class Main(QMainWindow):
         cmd = "CLK" + ",".join(t[:3] + d[:3])
         code, msg = self.dev.execute(cmd)
         self.log_line(">>", cmd)
-        self.say("تنظیم ساعت: %s" % msg)
+        self.say("تنظیم ساعت: %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     def set_maint_date(self):
         if not self.need_dev():
@@ -1627,7 +1627,7 @@ class Main(QMainWindow):
             return
         code, msg = self.dev.execute(cmd)
         self.log_line(">>", cmd)
-        self.say("تاریخ سرویس: %s" % msg)
+        self.say("تاریخ سرویس: %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     # ------------------------------------------------------------- serial
     SERIAL_ROWS = ["COF", "PRS", "PST1", "PST2", "PST3", "PST4", "PST5",
@@ -1753,7 +1753,7 @@ class Main(QMainWindow):
             return
         code, msg = self.dev.execute("LDW", timeout=3.0)
         self.log_line(">>", "LDW")
-        self.say("Zero (LDW): %s" % msg)
+        self.say("Zero (LDW): %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     def do_lwt(self):
         if not self.need_dev():
@@ -1774,7 +1774,7 @@ class Main(QMainWindow):
             return
         code, msg = self.dev.execute("LWT", timeout=5.0)
         self.log_line(">>", "LWT")
-        self.say("Span (LWT): %s" % msg)
+        self.say("Span (LWT): %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     # ----------------------------------------------------------------- io
     def read_io(self):
@@ -1939,7 +1939,7 @@ class Main(QMainWindow):
                 return
             code, msg = self.dev.execute(cmd, timeout=2.0)
             self.log_line(">>", cmd)
-            self.say("فعال‌سازی LIC%d: %s" % (n, msg))
+            self.say("فعال‌سازی LIC%d: %s؛ برای ماندگاری TDD1 را اجرا کنید." % (n, msg))
             if code == "0":
                 self.lic_edit[n].setEnabled(False)
                 self.lic_raw[n].setText("(%s)" % value)
@@ -2011,6 +2011,7 @@ class Main(QMainWindow):
         answer = QMessageBox.question(
             self, "ذخیره دائمی تنظیمات",
             "فرمان TDD1 تمام تنظیمات جاری RAM دستگاه را در حافظه غیرفرار ذخیره می‌کند. "
+            "وضعیت خروجی‌های فیزیکی نیز ممکن است ذخیره شود؛ پیش از ذخیره، همه خروجی‌ها را OFF کنید. "
             "طبق راهنمای فرمان P54، TDD1 شمارنده تجاری را افزایش نمی‌دهد؛ "
             "فرمان خطرناک TDD0 برای بازنشانی کارخانه‌ای ارسال نخواهد شد.\n\n"
             "آیا تنظیمات فعلی دستگاه ذخیره شوند؟",
@@ -2019,6 +2020,13 @@ class Main(QMainWindow):
             return
 
         def work():
+            status = self.dev.query_quiet("POR?", timeout=0.8)
+            if status is not None:
+                bits = [part.strip() for part in str(status).split(",")]
+                if len(bits) < 4 or any(bit not in {"0", "1"} for bit in bits[:4]):
+                    raise core.LinkError("وضعیت خروجی‌ها قابل تفسیر نیست؛ برای جلوگیری از ذخیره حالت نامعلوم، TDD1 اجرا نشد.")
+                if any(bit == "1" for bit in bits[:4]):
+                    raise core.LinkError("حداقل یک خروجی فیزیکی روشن است. ابتدا همه خروجی‌ها را خاموش و سپس TDD1 را اجرا کنید.")
             code, message = self.dev.execute("TDD1", timeout=1.5)
             if code != "0":
                 raise core.LinkError("TDD1 ناموفق بود: %s" % message)
@@ -2032,7 +2040,7 @@ class Main(QMainWindow):
                     "وضعیت دستگاه را بررسی کنید." % error)
                 self.say("ذخیره دائمی تنظیمات تأیید نشد.")
             else:
-                self.say("تنظیمات جاری با TDD1 در حافظه غیرفرار ذخیره شد.")
+                self.say("تنظیمات جاری با TDD1 در حافظه غیرفرار ذخیره شد؛ در صورت فعال بودن رمز Full ممکن است دستگاه دوباره قفل شده باشد.")
 
         self.run_bg(work, done)
 
@@ -2688,6 +2696,8 @@ class Main(QMainWindow):
                     after = self.dev.query_quiet("TDD?", timeout=0.8)
                     report.append("TDD پس از عملیات: %s" %
                                   (after if after is not None else "قابل خواندن نبود"))
+                if not bad and good:
+                    report.append("\nمقادیر در RAM پذیرفته شدند؛ برای ذخیره دائمی دکمه TDD1 را بزنید.")
                 QMessageBox.information(
                     self, "گزارش بازگردانی", "\n".join(report))
 
