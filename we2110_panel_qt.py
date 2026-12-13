@@ -2261,7 +2261,7 @@ class Main(QMainWindow):
             dev = self.dev
             par = {}
             for key in ("IDN", "ADR", "BDR", "COF", "TAS", "ENU", "TAV",
-                        "MTD", "CWT", "ICR", "DPF", "AFT", "PFT"):
+                        "MTD", "CWT", "ICR", "DPF", "DPS", "AFT", "PFT"):
                 value = dev.query_quiet("%s?" % key)
                 if value is not None:
                     par[key] = value
