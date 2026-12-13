@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 import serial
+import time
 
 from we2110_simulator import SimulatorSerial
 import we2110_core as core
@@ -34,6 +35,20 @@ class SimulatorProtocolTests(unittest.TestCase):
 
     def test_virtual_port_is_listed(self):
         self.assertIn(core.VIRTUAL_PORT, [p for p, _ in core.available_ports()])
+
+
+    def test_reader_keeps_one_pending_reply_and_discards_stale_reply(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            link.ser._reply("STALE")
+            deadline = time.monotonic() + 0.5
+            while not link._resp_event.is_set() and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertEqual("STALE", link._resp_line)
+            self.assertIn("WE2110", link.query("IDN?"))
+        finally:
+            link.close()
 
     def test_first_select_and_identity(self):
         self.select()
