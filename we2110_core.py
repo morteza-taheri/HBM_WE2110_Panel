@@ -48,6 +48,9 @@ RESPONSE_TEXT = {
 
 
 # --------------------------------------------------------------------- ports
+VIRTUAL_PORT = "VIRTUAL:WE2110"
+
+
 def available_ports():
     """Return [(device, description)] for all serial ports."""
     out = []
@@ -56,9 +59,6 @@ def available_ports():
         out.append((p.device, "" if desc == p.device else desc))
     out.append((VIRTUAL_PORT, "شبیه‌ساز داخلی HBM WE2110"))
     return sorted(out, key=lambda x: (x[0] != VIRTUAL_PORT, x[0]))
-
-
-VIRTUAL_PORT = "VIRTUAL:WE2110"
 
 
 def open_port(port, baud=9600, timeout=0.05, parity="N", bytesize=8):
