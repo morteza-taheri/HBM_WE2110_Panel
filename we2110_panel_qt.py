@@ -1700,7 +1700,7 @@ class Main(QMainWindow):
             result = result or {}
             for n in range(1, 6):
                 raw = result.get(("LIC", n))
-                parts = forms.split_arg(raw, n) if raw is not None else []
+                parts = forms.split_arg(raw) if raw is not None else []
                 value = parts[0] if parts else ""
                 active = (parts[1] not in ("", "0") if len(parts) > 1
                           else value not in ("", "0"))
@@ -2133,7 +2133,7 @@ class Main(QMainWindow):
                 for key in ("LBT", "RBT"):
                     value = dev.query_quiet("%s?%d" % (key, n))
                     if value is not None:
-                        parts = forms.split_arg(value, n) or []
+                        parts = forms.split_arg(value) or []
                         par["%s%d" % (key, n)] = parts[0] if parts else value
             for n in range(1, 7):
                 value = dev.query_quiet("PST?%d" % n)
@@ -2153,7 +2153,7 @@ class Main(QMainWindow):
             for n in range(1, 6):
                 value = dev.query_quiet("LIC?%d" % n)
                 if value is not None:
-                    parts = forms.split_arg(value, n) or []
+                    parts = forms.split_arg(value) or []
                     par["LIC%d" % n] = parts[0] if parts else "0"
             for n in (1, 2):
                 value = dev.query_quiet("IAD?%d" % n)
@@ -2163,7 +2163,7 @@ class Main(QMainWindow):
                         par["IAD%d_%s" % (n, name)] = v
             mdd = dev.query_quiet("MDD?1")
             if mdd is not None:
-                parts = forms.split_arg(mdd, 1) or [mdd]
+                parts = forms.split_arg(mdd) or [mdd]
                 par["MDD"] = ",".join(parts)
             tdd = dev.query_quiet("TDD?")
             if tdd is not None:
