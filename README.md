@@ -91,6 +91,7 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 | `HBM/Screenshots/` | ۱۳ تصویر از نرم افزار اصلی (مرجع) |
 | `HBM/commands.txt` | خلاصه دستورهای HBM |
 | `docs/PROTOCOL.md` | نتایج بررسی پروتکل روی دستگاه واقعی |
+| `docs/manual/WE2110-User-Manual.pdf` | دفترچه راهنمای اصلی دستگاه HBM WE2110 |
 | `docs/screenshots/` | تصاویر برنامهٔ حاضر |
 
 > فایل‌های داخل `HBM/` متعلق به HBM هستند و صرفاً به عنوان مرجع ساخت و سازگاری نگهداری می‌شوند.
@@ -217,6 +218,7 @@ The executable uses the original HBM icon (`assets/we2110.ico`, derived from
 | `HBM/Screenshots/` | 13 screenshots of the original software (reference) |
 | `HBM/commands.txt` | HBM command summary |
 | `docs/PROTOCOL.md` | Protocol findings measured on a real indicator |
+| `docs/manual/WE2110-User-Manual.pdf` | Original HBM WE2110 user manual |
 | `docs/screenshots/` | Screenshots of this application |
 
 > The files under `HBM/` belong to HBM and are kept only as a compatibility and
