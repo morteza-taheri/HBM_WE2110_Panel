@@ -182,7 +182,7 @@ termination; do not confuse this load-cell DB9 with the serial interface DB9.
 
 **Identify the power-supply variant from the device label before wiring:**
 the AC variant is specified for 110–240 V AC, 48–60 Hz (8 VA); the DC variant is
-specified for 12–24 V DC (10 VA). HBM explicitly warns that connecting 230 V AC to
+specified for 12–24 V DC nominal (10 VA; HBM specifications list 10–30 V DC maximum). HBM explicitly warns that connecting 230 V AC to
 the 12–24 V DC variant will destroy the unit. Power and internal service work
 must be performed by qualified personnel with the unit isolated as specified
 in the operating manual.
@@ -367,3 +367,13 @@ The password is not stored by the application.
 For inductive external loads (for example relay coils), provide suppression
 appropriate to the load and wiring design; do not assume the indicator output
 has external-load protection beyond the rating stated in the HBM manual.
+
+
+### BDR reference note
+
+The P54 command reference's BDR summary says “4 parameters”, but its parameter
+table and worked command example contain five values: baud code, parity, data
+bits, stop bits and RS-485 termination. The application follows the five-field
+table/example and refuses to write the Serial page if the first four fields
+do not match the open PC COM-port framing. The separate SERIAL/BITS selection
+(RS-232 versus RS-485 and DTR) remains a device-side setting.
