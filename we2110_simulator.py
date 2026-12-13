@@ -155,6 +155,10 @@ class SimulatorSerial:
                 self._reply("?")
                 return
             value = self._params.get(key)
+            if key == "PRS" and value is not None:
+                fields = str(value).split(",")
+                if len(fields) >= 6:
+                    value = ",".join(fields[:2] + fields[3:6])
             self._reply(value if value is not None else "?")
             return
 
@@ -270,6 +274,15 @@ class SimulatorSerial:
             args = suffix[1:] if suffix.startswith(",") else suffix
             if self._selected != self._address:
                 self._reply("?")
+                return
+            if key == "PRS":
+                old_fields = (self._params.get("PRS", "1,1,1,0,0,1").split(",") + [""] * 6)[:6]
+                incoming = [] if args is None else args.split(",")
+                for pos, field in enumerate(incoming[:6]):
+                    if field.strip():
+                        old_fields[pos] = field
+                self._params["PRS"] = ",".join(old_fields)
+                self._reply("0")
                 return
             if key == "CDL":
                 self._zero = self._weight() + self._zero + self._tare
