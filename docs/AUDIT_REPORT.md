@@ -318,14 +318,13 @@ cannot safely be sent as a single serial command.
 
 ## Legacy PAR round-trip field preservation
 
-The audit found that the legacy PAR exporter retained only four of the five
-IAD values returned by the current WE2110 firmware and retained only the
-first LIC value while dropping its active flag. PAR export/import now stores
-the additional fields in extension keys (IADn_Extra and LICn_Active) and
-reconstructs the complete setter values when those fields are present.
-Older PAR files without these extension keys remain readable and retain their
-legacy four-field/one-field interpretation. A regression test exercises the
-new mapping. Calibration MDD remains excluded from generic restore.
+The audit initially interpreted the leading IAD range index as a fifth
+setting. The HBM command reference and original executable confirm that each
+IAD range has four settings after the echoed index: nominal load, decimal point,
+resolution and x10. The GUI and PAR exporter now strip the index and retain
+exactly those four values. LIC active flags remain preserved through the
+`LICn_Active` extension key. Calibration MDD remains excluded from generic
+restore.
 
 
 ## Additional restore exclusions for credentials and live state
