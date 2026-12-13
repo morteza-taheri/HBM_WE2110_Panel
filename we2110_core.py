@@ -579,13 +579,15 @@ def device_identity_compatible(backup_idn, live_idn):
     live = str(live_idn or "").strip()
     if backup == live and backup:
         return True
-    pattern = re.compile(r'\s*[A-Z]{0,4}"([^"]+)","([^"]+)",([^,\s]+)\s*', re.I)
+    pattern = re.compile(r'\s*([A-Z]{0,4})"([^"]+)","([^"]+)",([^,\s]+)\s*', re.I)
     left = pattern.fullmatch(backup)
     right = pattern.fullmatch(live)
     if not left or not right:
         return False
-    return (left.group(1).strip().casefold(), left.group(3).strip().casefold()) == (
-        right.group(1).strip().casefold(), right.group(3).strip().casefold()
+    return (left.group(1).strip().casefold(), left.group(2).strip().casefold(),
+            left.group(4).strip().casefold()) == (
+        right.group(1).strip().casefold(), right.group(2).strip().casefold(),
+        right.group(4).strip().casefold()
     )
 
 
