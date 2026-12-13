@@ -683,6 +683,14 @@ def write_group(link, commands, timeout=1.2, progress=None, cancel=None):
             break
         if progress:
             progress(n, total, label)
+        base = "".join(ch for ch in str(it.get("key", "")).upper()[:3] if ch.isalpha())
+        if base in TRADE_GUARDED and not dry_run:
+            budget_now = trade_preflight(link, remaining_trade)
+            if not budget_now["ok"]:
+                results.append({"key": it["key"], "cmd": cmd, "code": "blocked",
+                                "message": budget_now["reason"]})
+                continue
+            remaining_trade -= 1
         try:
             code, msg = link.execute(cmd, timeout=timeout)
         except LinkError as exc:
@@ -927,6 +935,20 @@ def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
             todo.append((it, cmd))
 
     total = len(todo)
+    trade_count = sum(
+        1 for it, _cmd in todo
+        if "".join(ch for ch in str(it.get("key", "")).upper()[:3] if ch.isalpha())
+        in TRADE_GUARDED
+    )
+    if trade_count and not dry_run:
+        budget = trade_preflight(link, trade_count)
+        if not budget["ok"]:
+            return [{
+                "key": it.get("key", ""), "cmd": cmd, "code": "blocked",
+                "message": budget["reason"],
+            } for it, cmd in todo]
+
+    remaining_trade = trade_count
     for n, (it, cmd) in enumerate(todo):
         if cancel and cancel():
             break
