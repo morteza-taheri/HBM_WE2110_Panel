@@ -722,6 +722,11 @@ def validate_manual_command(text):
     if not query and base in {"ADR", "BDR", "TDD", "MDD", "LDW", "LWT", "IDN", "POR", "CDL", "TAR", "RES", "STP", "DPF", "DPS", "CLK", "TAV"}:
         return {"ok": False, "command": "", "trade": False,
                 "reason": "این فرمان نوشتن از کنسول عمومی مجاز نیست؛ از روند اختصاصی و محافظت‌شده استفاده کنید."}
+    if not query:
+        definition = next((item for item in PARAMS if item[0] == base), None)
+        if definition is None or definition[2] is None or base in READ_ONLY:
+            return {"ok": False, "command": "", "trade": False,
+                    "reason": "نوشتن این فرمان در برنامه پیاده‌سازی و ممیزی نشده است؛ فقط Query آن مجاز است."}
     return {"ok": True, "command": command,
             "trade": (not query and command_is_trade(command)), "reason": ""}
 
