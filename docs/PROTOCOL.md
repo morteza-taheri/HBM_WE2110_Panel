@@ -200,6 +200,9 @@ same `Device` reader thread and `Demux` used for a physical port.
   the index, while LIC/PST/LBT/RBT/MDD do not.
 - `MSV?` returns a smoothly varying numeric weight; the application reads it
   through its normal NET-mode poller.
+- `PORdddd` controls the four digital outputs using the same four-character
+  bit mask sent by the I/O test page; `POR?` reflects those four output states
+  followed by the four simulated remote-input states.
 - Trade-guarded writes increment the simulated TDD counter and stop being
   accepted at 60000. This lock response is a simulator convention, not a claim
   that the physical firmware uses the same numeric error code.
