@@ -372,3 +372,13 @@ as the GUI planner (ADR, BDR, DPF, DPS, CLK, TAV and MDD). This prevents an
 alternate caller from bypassing the planner and sending credentials,
 communication settings, dynamic clock/tare state, or calibration blobs. The
 round-trip test now writes only the planner-approved changes.
+
+
+## Backup creation and malformed JSON validation
+
+JSON/TXT backup creation now requires a real IDN and at least one trusted
+writable parameter, matching the warnings shown after a failed full read.
+PAR export similarly refuses to create a file without IDN or any actual
+parameter data. File-system write errors are reported to the operator.
+JSON import rejects malformed parameter records before populating the table,
+rather than allowing a malformed record to crash the GUI or reach the planner.
