@@ -391,7 +391,13 @@ class Device:
 
     # -- low level ---------------------------------------------------------
     def _write(self, text):
-        self.ser.write(text.encode("latin-1", "replace"))
+        try:
+            payload = text.encode("latin-1")
+        except UnicodeEncodeError as exc:
+            raise LinkError(
+                "متن فرمان شامل نویسه‌ای خارج از Latin-1 است؛ ارسال برای جلوگیری از جایگزینی داده لغو شد."
+            ) from exc
+        self.ser.write(payload)
         self.ser.flush()
         self._note(">>", text)
 
@@ -712,6 +718,11 @@ def trade_preflight(link, count, limit=60000):
 def validate_manual_command(text):
     """Validate one console command and classify writes needing TDD protection."""
     command = str(text or "").strip()
+    try:
+        command.encode("latin-1")
+    except UnicodeEncodeError:
+        return {"ok": False, "command": "", "trade": False,
+                "reason": "متن فرمان شامل نویسه‌ای خارج از Latin-1 است؛ ارسال برای جلوگیری از جایگزینی داده لغو شد."}
     if command.endswith(";"):
         command = command[:-1].strip()
     if not command:
@@ -872,6 +883,10 @@ def build_command(it, include_indexed=True):
 
     value = str(it.get("value") if it.get("value") is not None else "")
     if not value or len(value) > 4096 or any(ch in value for ch in (";", "\r", "\n", "\x00")):
+        return None
+    try:
+        value.encode("latin-1")
+    except UnicodeEncodeError:
         return None
     if indexed:
         head = value.split(",")[0].strip().strip('"')
