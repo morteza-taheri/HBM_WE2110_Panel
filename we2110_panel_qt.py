@@ -1166,16 +1166,14 @@ class Main(QMainWindow):
         self.status_text = info["status"]
 
     def _apply_msv(self, text):
-        raw = str(text).strip().replace(" ", "")
-        m = re.match(r"^([+-]?)(\d+(?:[.,]\d+)?)$", raw)
-        if not m:
+        value = core.parse_msv_weight(text)
+        if value is None:
+            raw = str(text).strip()
+            if raw and raw != getattr(self, "_last_bad_msv", None):
+                self._last_bad_msv = raw
+                self.log_line("??", "پاسخ MSV? قابل‌تجزیه نیست: %s" % raw)
             return
-        try:
-            value = float(m.group(2).replace(",", "."))
-        except ValueError:
-            return
-        if m.group(1) == "-":
-            value = -value
+        self._last_bad_msv = None
         self.weight = value
         self.frames += 1
         self.frames_seen += 1
@@ -2328,19 +2326,39 @@ class Main(QMainWindow):
 
     def show_about(self):
         QMessageBox.about(
-            self, "درباره",
-            "<h3>%s %s</h3>"
-            "<p>نرم‌افزار پیکربندی، پشتیبان‌گیری و بازگردانی برای "
-            "HBM WE2110.</p>"
-            "<p>نویسنده: <b>%s</b></p>"
-            "<p>مجموعهٔ دستورها بر پایهٔ سند HBM <code>1-WE2110/DOC</code>.<br>"
-            "پروتکل: ۳ حرفی برای دستور، ۴ حرفی با <code>?</code> برای پرسش، "
-            "پایان با <code>;</code>، پاسخ با CRLF.</p>"
-            "<p><b>نکته:</b> رابط دستورها فقط وقتی پاسخ می‌دهد که "
-            "<code>SER 1 = NET</code> باشد. در <code>AUTO.LO</code> دستگاه وزن "
-            "را می‌فرستد ولی دستورها را نادیده می‌گیرد.</p>"
-            "<p>پایتون + Qt، بدون نیاز به .NET.</p>" %
-            (APP_NAME, APP_VER, APP_AUTHOR))
+            self, "دربارهٔ نرم‌افزار",
+            "<h2>%s %s</h2>"
+            "<p><b>نرم‌افزار مدیریت و پیکربندی نشانگر وزن HBM WE2110</b></p>"
+            "<p>ابزاری برای ارتباط سریال با نشانگر، مشاهدهٔ وزن زنده، "
+            "خواندن و ویرایش پارامترها، کالیبراسیون، کنترل ورودی/خروجی، "
+            "و تهیه و بازیابی نسخهٔ پشتیبان.</p>"
+            "<hr>"
+            "<p><b>توسعه‌دهنده:</b> %s<br>"
+            "<b>فناوری:</b> Python 3 · PySide6 / Qt · pySerial<br>"
+            "<b>نسخه:</b> %s</p>"
+            "<p><b>قابلیت‌ها</b><br>"
+            "• ارتباط با دستگاه واقعی از طریق پورت سریال<br>"
+            "• شبیه‌ساز داخلی WE2110 برای آزمون بدون سخت‌افزار<br>"
+            "• پایش وزن زنده، BusScan و مدیریت آدرس‌ها<br>"
+            "• تنظیم پارامترها، کالیبراسیون و کنترل I/O<br>"
+            "• پشتیبان‌گیری و بازیابی فایل‌های JSON، TXT و PAR</p>"
+            "<p><b>مبنای پروتکل:</b> مستند HBM با شناسهٔ "
+            "<code>1-WE2110/DOC</code>. برای کارکرد رابط دستورات، "
+            "<code>SER 1</code> باید روی <code>NET</code> باشد؛ "
+            "در حالت‌های <code>AUTO.LO/AUTO.HI</code> دستگاه وزن را "
+            "به‌صورت پیوسته ارسال می‌کند و به دستورات پاسخ نمی‌دهد.</p>"
+            "<p><b>هشدار:</b> نوشتن پارامترهای تجاری می‌تواند شمارندهٔ "
+            "<code>TDD</code> دستگاه را افزایش دهد. پیش از تغییر پارامترها "
+            "از تنظیمات نسخهٔ پشتیبان تهیه کنید و از انجام کالیبراسیون "
+            "بدون بررسی شرایط دستگاه خودداری کنید.</p>"
+            "<p><b>کد منبع و گزارش‌ها:</b><br>"
+            "<a href='https://github.com/morteza-taheri/HBM_WE2110_Panel'>"
+            "github.com/morteza-taheri/HBM_WE2110_Panel</a><br>"
+            "<a href='https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/feature/we2110-virtual-device-audit/docs/AUDIT_REPORT.md'>"
+            "گزارش ممیزی و آزمون</a></p>"
+            "<p><b>مجوز:</b> MIT — اجزای مرجع HBM صرفاً برای سازگاری و "
+            "مطالعه نگهداری شده‌اند.</p>" %
+            (APP_NAME, APP_VER, APP_AUTHOR, APP_VER))
 
     def loopback(self):
         if not self.need_dev():
