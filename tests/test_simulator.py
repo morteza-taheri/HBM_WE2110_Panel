@@ -420,6 +420,35 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("1", self.exchange("TAS?"))
         self.assertEqual(trade_count, self.exchange("TDD?"))
 
+    def test_tdd1_saves_parameters_without_incrementing_trade_counter(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            before = link.ser._trade_count
+            self.assertEqual("0", link.execute("ASF8,1")[0])
+            self.assertEqual("0", link.execute("TDD1")[0])
+            self.assertEqual("8,1", link.ser._saved_params["ASF"])
+            self.assertEqual(before, link.ser._trade_count)
+            self.assertEqual("0", link.execute("ASF2,0")[0])
+            self.assertEqual("0", link.execute("TDD2")[0])
+            self.assertEqual("8,1", link.query_quiet("ASF?"))
+        finally:
+            link.close()
+
+    def test_full_password_unlock_and_relock_on_tdd1(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            self.assertEqual("0", link.execute("DPF123456")[0])
+            self.assertEqual("1", link.query_quiet("DPF?"))
+            self.assertEqual("?", link.execute("ENU2")[0])
+            self.assertEqual("0", link.execute("DPF123456")[0])
+            self.assertEqual("0", link.execute("ENU2")[0])
+            self.assertEqual("0", link.execute("TDD1")[0])
+            self.assertEqual("1", link.query_quiet("DPF?"))
+        finally:
+            link.close()
+
     def test_open_port_supports_two_stop_bits(self):
         from unittest.mock import patch
         with patch.object(core.serial, "Serial") as serial_ctor:
