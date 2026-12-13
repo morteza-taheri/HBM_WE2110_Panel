@@ -1239,7 +1239,9 @@ class Main(QMainWindow):
             if self.dev.is_simulated:
                 self.say("به شبیه‌ساز WE2110 متصل شد — سخت‌افزار واقعی استفاده نمی‌شود.")
                 self.lbl_active.setText("SIMULATOR · ADR %d" % addr)
-                self.lbl_scan_info.setText("حالت آزمایشی: پاسخ‌ها و وزن به‌صورت مجازی تولید می‌شوند.")
+                i18n.set_text(self.lbl_scan_info,
+                              "حالت آزمایشی: پاسخ‌ها و وزن به‌صورت مجازی تولید می‌شوند.",
+                              self.language)
             else:
                 self.say("متصل شد — آدرس %d پاسخ داد." % addr)
             self.read_measure_meta()
