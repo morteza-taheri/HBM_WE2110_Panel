@@ -1218,6 +1218,8 @@ class Main(QMainWindow):
         data_bits = int(self.sel_bits.currentText())
         stop_bits = int(self.sel_stopbits.currentText())
         self.say("در حال باز کردن %s ..." % port)
+        self._cof_ready = False
+        self._cof_format = None
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.dev = core.Device(port, baud, on_frame=self._on_frame,
@@ -1301,6 +1303,8 @@ class Main(QMainWindow):
                     return
                 self._disable_output_test_controls()
         self._stop_poller()
+        self._cof_ready = False
+        self._cof_format = None
         if self.dev:
             try:
                 self.dev.close()
@@ -1327,8 +1331,10 @@ class Main(QMainWindow):
         self.frame_q.put(payload)
 
     def _apply_frame(self, payload):
-        info = core.parse_frame(payload)
         self.frames += 1
+        if not self._cof_ready or not core.is_ascii_cof(self._cof_format):
+            return
+        info = core.parse_frame(payload)
         # Only a successfully parsed numeric weight proves that the device is
         # actually streaming usable weight data. Unparsed/status frames must
         # not suppress the NET-mode MSV? poller.
@@ -1404,6 +1410,8 @@ class Main(QMainWindow):
         if not self.need_dev():
             return
         self._stop_poller()
+        self._cof_ready = False
+        self._cof_format = None
         ok = False
         try:
             ok = self.dev.select(addr)
@@ -1527,6 +1535,10 @@ class Main(QMainWindow):
             adr, idn, enu, tas, asf, cof = result
             self._cof_format = core.parse_cof_format(cof)
             self._cof_ready = self._cof_format is not None
+            if not self._cof_ready:
+                self._stop_poller()
+                self.lbl_w_status.setText(i18n.translate(
+                    "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
             self.lbl_m_adr.setText("ADR: %s" % (adr or "---"))
             self.lbl_m_idn.setText("IDN: %s" % (idn or "---"))
             self.lbl_m_status.setText("Status: %s" % ("NET" if str(tas).strip() == "1" else "GROSS"))
@@ -1603,15 +1615,23 @@ class Main(QMainWindow):
                 return
             for r in rows:
                 raw = (result or {}).get((r.key, r.index))
-                # IAD?1 and LIV?1 replies include the range/channel index
-                # as their first CSV field; the editors contain only settings.
+                # IAD?i and LIV?i replies include the range/channel index.
                 if raw is not None and r.key in ("IAD", "LIV") and r.index is not None:
                     parts = str(raw).split(",")
                     if parts and parts[0].strip() == str(r.index):
                         raw = ",".join(parts[1:])
                 elif raw is not None and r.key == "PRS":
                     raw = core.normalize_prs_query(raw)
+                elif r.key == "COF":
+                    self._cof_format = core.parse_cof_format(raw)
+                    self._cof_ready = self._cof_format is not None
+                    if not self._cof_ready:
+                        self._stop_poller()
+                        self.lbl_w_status.setText(i18n.translate(
+                            "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
                 r.set_raw(raw)
+            if any(r.key == "COF" for r in rows) and self._cof_ready:
+                self._maybe_start_poller()
             self.say("خوانده شد: %d پارامتر." % len(rows))
 
         self.run_bg(work, done)
@@ -1710,6 +1730,10 @@ class Main(QMainWindow):
                     "\n".join("%s  →  %s" % (c, m) for _l, c, _code, m in bad[:12]))
             else:
                 self.say("%s: هر %d دستور در RAM دستگاه پذیرفته شد؛ برای ماندگاری، دکمه «ذخیره TDD1» را بزنید." % (label, len(result)))
+                if any(r.key == "COF" for r in rows):
+                    self._cof_ready = False
+                    self._cof_format = None
+                    self.read_measure_meta()
 
         self.run_bg(work, done)
 
