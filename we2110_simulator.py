@@ -201,7 +201,7 @@ class SimulatorSerial:
             self._params["TDD"] = str(self._trade_count)
 
     def _set_param(self, key, value):
-        if key in {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV", "CLK"}:
+        if key in {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV"}:
             self._reply("?")
             return
         self._params[key] = value
