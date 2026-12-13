@@ -78,13 +78,27 @@ window.cb_language.setCurrentIndex(0)
 assert window.btn_conn.text() == "قطع"
 assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # Indexed IAD/LIV query replies contain the range/channel index before settings.
-window.read_rows(["IAD1", "LIV1"])
+window.read_rows(["IAD1", "LIV1", "PRS"])
 wait_until(lambda: [
     window.rows["IAD1"].editors[n].text() for n in range(5)
 ] == ["60000", "3", "5", "0", "0"])
 assert window.rows["LIV1"].editors[0].currentData() == "0"
 assert window.rows["LIV1"].editors[1].currentData() == "1"
 assert window.rows["LIV1"].editors[8].currentData() == "1"
+# PRS? returns only 1,2,4,5,6; the hidden PRS3 slot stays blank.
+prs_row_live = window.rows["PRS"]
+wait_until(lambda: [
+    prs_row_live.editors[0].currentData(),
+    prs_row_live.editors[1].currentData(),
+    prs_row_live.editors[2].text(),
+    prs_row_live.editors[3].text(),
+    prs_row_live.editors[4].text(),
+    prs_row_live.editors[5].currentData(),
+] == ["1", "1", "", "0", "0", "1"])
+assert prs_row_live.command() == "PRS,1,1,,0,0,1"
+hidden_prs3 = window.dev.ser._params["PRS"].split(",")[2]
+assert window.dev.execute(prs_row_live.command()) == "0"
+assert window.dev.ser._params["PRS"].split(",")[2] == hidden_prs3
 wait_until(lambda: window._zs_io_available is True)
 window.read_lin()
 wait_until(lambda: window.lic_raw[1].text() == "(0)")
@@ -224,7 +238,7 @@ assert prs_row.editors[2].text() == "5"
 assert prs_row.editors[3].text() == "1"  # PRS4: offset columns
 assert prs_row.editors[4].text() == "1"  # PRS5: offset rows
 assert prs_row.editors[5].currentData() == "1"  # PRS6: source
-assert prs_row.command() == "PRS2,3,5,1,1,1"
+assert prs_row.command() == "PRS,2,3,5,1,1,1"
 
 # The original HBM UI exposes IAD parameters 2..5; preserve any extra reply value.
 iad_row = window.rows["IAD1"]
