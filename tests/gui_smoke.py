@@ -24,6 +24,19 @@ assert window.rows["PFT"].editors[0].maxLength() == 50
 assert window.rows["AFT"].editors[0].maxLength() == 50
 assert window.sel_stopbits.currentText() == "1"
 assert [window.sel_stopbits.itemText(i) for i in range(window.sel_stopbits.count())] == ["1", "2"]
+
+# Language changes must translate the UI, preserve protocol values and restore RTL.
+from PySide6.QtCore import Qt
+window.cb_language.setCurrentIndex(1)
+assert window.language == "en"
+assert window.tabs.tabText(0).strip() == "Select"
+assert window.btn_save_device.text() == "Save TDD1"
+assert window.layoutDirection() == Qt.LeftToRight
+assert window.sel_stopbits.currentText() == "1"
+window.cb_language.setCurrentIndex(0)
+assert window.language == "fa"
+assert window.tabs.tabText(0).strip() == "انتخاب"
+assert window.layoutDirection() == Qt.RightToLeft
 assert window.cb_port.findData(core.VIRTUAL_PORT) >= 0
 assert window.sel_port.findData(core.VIRTUAL_PORT) >= 0
 window.cb_port.setCurrentIndex(window.cb_port.findData(core.VIRTUAL_PORT))
