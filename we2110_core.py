@@ -61,13 +61,16 @@ def available_ports():
 VIRTUAL_PORT = "VIRTUAL:WE2110"
 
 
-def open_port(port, baud=9600, timeout=0.05):
+def open_port(port, baud=9600, timeout=0.05, parity="N", bytesize=8):
     if port == VIRTUAL_PORT:
         from we2110_simulator import SimulatorSerial
         return SimulatorSerial(timeout=timeout)
+    parity_code = {"N": serial.PARITY_NONE, "E": serial.PARITY_EVEN,
+                   "O": serial.PARITY_ODD}.get(str(parity).upper(), serial.PARITY_NONE)
+    bits = serial.SEVENBITS if int(bytesize) == 7 else serial.EIGHTBITS
     return serial.Serial(
-        port=port, baudrate=baud, bytesize=serial.EIGHTBITS,
-        parity=serial.PARITY_NONE, stopbits=serial.STOPBITS_ONE, timeout=timeout,
+        port=port, baudrate=baud, bytesize=bits, parity=parity_code,
+        stopbits=serial.STOPBITS_ONE, timeout=timeout,
     )
 
 
@@ -239,10 +242,13 @@ class Device:
     that is currently waiting.
     """
 
-    def __init__(self, port, baud=9600, on_frame=None, on_error=None, sniff=0.35):
+    def __init__(self, port, baud=9600, on_frame=None, on_error=None, sniff=0.35,
+                 parity="N", bytesize=8):
         self.port = port
         self.baud = baud
-        self.ser = open_port(port, baud)
+        self.parity = parity
+        self.bytesize = bytesize
+        self.ser = open_port(port, baud, parity=parity, bytesize=bytesize)
         self.is_simulated = bool(getattr(self.ser, "is_simulated", False))
         self.demux = Demux()
         self.address = None
@@ -444,7 +450,7 @@ class Poller(threading.Thread):
         self.interval = interval
         self.timeout = timeout
         self.values = queue.Queue()
-        self._stop = threading.Event()
+        self._stop_event = threading.Event()
 
     def run(self):
         try:
@@ -456,7 +462,7 @@ class Poller(threading.Thread):
             self.values.put(("__error__",
                              "دستگاه به آدرس %d پاسخ نداد" % self.addr))
             return
-        while not self._stop.is_set():
+        while not self._stop_event.is_set():
             try:
                 r = self.dev.command("MSV?", addr=None, timeout=self.timeout)
             except LinkError as exc:
@@ -464,10 +470,10 @@ class Poller(threading.Thread):
                 return
             if r is not None:
                 self.values.put(("ok", r))
-            self._stop.wait(self.interval)
+            self._stop_event.wait(self.interval)
 
     def stop(self):
-        self._stop.set()
+        self._stop_event.set()
 
 
 # ----------------------------------------------------------------- parameters
