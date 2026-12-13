@@ -2766,8 +2766,8 @@ class Main(QMainWindow):
             return
         self.items = items
         self._fill_table(items)
-        self.lbl_backup.setText("%s — %d پارامتر" %
-                                (os.path.basename(path), len(items)))
+        i18n.set_text(self.lbl_backup, "%s — %d پارامتر" %
+                      (os.path.basename(path), len(items)), self.language)
         self.say("فایل PAR بارگذاری شد؛ بررسی ایمنی و پیش‌نمایش مشترک آغاز می‌شود.")
         self.restore_all()
 
