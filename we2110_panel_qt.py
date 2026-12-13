@@ -1003,17 +1003,17 @@ class Main(QMainWindow):
         self.prog.setRange(0, 0)
 
     def _tick(self):
-        # finished background jobs
-        keep = []
-        for job, done in self.jobs:
+        # Process a snapshot. Callbacks may enqueue follow-up jobs; keep those
+        # newly scheduled jobs instead of overwriting them with the old list.
+        pending, self.jobs = self.jobs, []
+        for job, done in pending:
             if job.is_alive():
-                keep.append((job, done))
+                self.jobs.append((job, done))
                 continue
             try:
                 done(job.result, job.error)
             except Exception as exc:                  # noqa: BLE001
                 self.log_line("!!", "callback: %s" % exc)
-        self.jobs = keep
 
         # weight frames
         got = False
