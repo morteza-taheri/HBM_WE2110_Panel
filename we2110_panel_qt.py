@@ -940,7 +940,7 @@ class Main(QMainWindow):
         bar = QHBoxLayout()
         bar.addWidget(_btn("Open…", self.open_text_file))
         bar.addWidget(_btn("Print", self.print_viewer))
-        bar.addWidget(_btn("راهنمای دستورها", lambda: self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))))
+        bar.addWidget(_btn("راهنمای دستورها", self._set_command_help))
         bar.addStretch(1)
         self.lbl_viewer_path = _lab("", "hint")
         bar.addWidget(self.lbl_viewer_path)
@@ -2285,10 +2285,17 @@ class Main(QMainWindow):
 
         self.run_bg(work, done)
 
+    def _set_command_help(self):
+        self.viewer.setProperty("_i18n_command_help", True)
+        self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))
+
     def on_help_toggle(self, checked):
         if checked:
-            self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))
+            self._set_command_help()
             self.tabs.setCurrentIndex(self.IDX_COMMANDS)
+        elif self.viewer.property("_i18n_command_help"):
+            self.viewer.clear()
+            self.viewer.setProperty("_i18n_command_help", False)
 
     def open_text_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -2296,6 +2303,7 @@ class Main(QMainWindow):
             "متن (*.txt *.dat *.log *.par);;همهٔ فایل‌ها (*.*)")
         if not path:
             return
+        self.viewer.setProperty("_i18n_command_help", False)
         try:
             with open(path, "r", encoding="latin-1", errors="replace") as fh:
                 self.viewer.setPlainText(fh.read())
@@ -2920,7 +2928,7 @@ class Main(QMainWindow):
 
     # ------------------------------------------------------------ dialogs
     def show_help(self):
-        self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))
+        self._set_command_help()
         self.tabs.setCurrentIndex(self.IDX_COMMANDS)
         self.say("راهنمای دستورها در تب «نمایشگر / فایل» نمایش داده شد.")
 
@@ -3005,6 +3013,8 @@ class Main(QMainWindow):
 
     def on_language_changed(self, index):
         self.apply_language(LANGUAGE_CHOICES[index][1])
+        if getattr(self, "viewer", None) is not None and self.viewer.property("_i18n_command_help"):
+            self._set_command_help()
         self._save_settings()
 
     def on_theme_changed(self, index):
