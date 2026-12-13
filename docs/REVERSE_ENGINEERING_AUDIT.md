@@ -67,6 +67,7 @@ difference, not an automatic device-address rewrite.
 9. The original adjustment help exposes four IAD settings (nominal load, decimal point, resolution and x10). The PAR mapping can contain a fifth “extra” value, so the current form preserves that field read-only rather than treating it as a user-editable fifth setting. Both `IAD?i` and `LIV?i` replies include the range/channel index as the first CSV field; that field is now removed before filling the setting editors, preventing every value from shifting one position.
 10. The original Print menu contains both Print All Parameters and Setup Printer.
 11. The original linearisation help says an active LIC point disables both its editor and Write button. The current application now applies that state and re-enables both controls only after a successful deletion.
+12. The P54 command reference defines COF0/2/4/6/8 as binary and COF1/3/5/7/9/10/11 as ASCII; COF9 is not recommended for bus mode. The COF field is now a 0–11 selector. Connection setup reads COF? and starts live-weight polling only for verified ASCII formats; binary or unknown formats stop polling rather than displaying corrupt weight. Full binary weight decoding remains an explicit open item pending confirmation of scaling and signedness.
    Setup Printer has been restored using a persistent in-session QPrinter and
    QPageSetupDialog; the selected printer/page setup is reused by subsequent prints.
 
