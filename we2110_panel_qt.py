@@ -2275,7 +2275,7 @@ class Main(QMainWindow):
 
     def on_help_toggle(self, checked):
         if checked:
-            self.viewer.setPlainText(CMD_HELP)
+            self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))
             self.tabs.setCurrentIndex(self.IDX_COMMANDS)
 
     def open_text_file(self):
@@ -2899,7 +2899,7 @@ class Main(QMainWindow):
 
     # ------------------------------------------------------------ dialogs
     def show_help(self):
-        self.viewer.setPlainText(CMD_HELP)
+        self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))
         self.tabs.setCurrentIndex(self.IDX_COMMANDS)
         self.say("راهنمای دستورها در تب «نمایشگر / فایل» نمایش داده شد.")
 
