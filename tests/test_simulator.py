@@ -142,6 +142,20 @@ class SimulatorProtocolTests(unittest.TestCase):
             link.close()
 
 
+    def test_restore_plan_reports_invalid_and_read_only_items_as_blocked(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            items.append({"key": "TAS", "value": "1;RES"})
+            plan = core.plan_restore(link, items)
+            blocked = [item["key"] for item in plan["blocked"]]
+            self.assertIn("IDN", blocked)
+            self.assertIn("TDD", blocked)
+            self.assertIn("TAS", blocked)
+        finally:
+            link.close()
+
     def test_restore_plan_skips_unchanged_and_protects_sensitive_settings(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
