@@ -566,6 +566,7 @@ READ_ONLY = {"IDN", "TDD", "ESR", "VAL", "LDW", "LWT", "POR", "MSV", "CLK"}
 
 # parameters that bump the trade counter when written
 TRADE_GUARDED = {"IAD", "CWT", "LDW", "LWT", "LIC", "MDD", "ZST", "WMD", "ENU"}
+GENERIC_RESTORE_BLOCKED = {"ADR", "BDR", "DPF", "DPS", "CLK", "TAV", "MDD"}
 
 
 def device_identity_compatible(backup_idn, live_idn):
@@ -872,29 +873,17 @@ def plan_restore(link, items, include_indexed=True):
         if restore_values_equal(base, int(index_text) if index_text else None, current, target):
             plan["unchanged"].append(key)
             continue
-        if base in {"ADR", "BDR"}:
-            plan["blocked"].append({
-                "key": key,
-                "reason": "تغییر تنظیم ارتباط نیازمند عملیات جداگانه و اتصال مجدد است",
-            })
-            continue
-        if base in {"DPF", "DPS"}:
-            plan["blocked"].append({
-                "key": key,
-                "reason": "تغییر رمز Full/Safe باید جداگانه و با تأیید صریح انجام شود تا دسترسی دستگاه قفل نشود",
-            })
-            continue
-        if base in {"CLK", "TAV"}:
-            plan["blocked"].append({
-                "key": key,
-                "reason": "ساعت و مقدار تار داده پویا هستند و نباید از نسخه پشتیبان قدیمی بازگردانی شوند",
-            })
-            continue
-        if base == "MDD":
-            plan["blocked"].append({
-                "key": key,
-                "reason": "داده کالیبراسیون MDD فقط با روند اختصاصی و تأیید جداگانه مجاز است",
-            })
+        if base in GENERIC_RESTORE_BLOCKED:
+            reasons = {
+                "ADR": "تغییر تنظیم ارتباط نیازمند عملیات جداگانه و اتصال مجدد است",
+                "BDR": "تغییر تنظیم ارتباط نیازمند عملیات جداگانه و اتصال مجدد است",
+                "DPF": "تغییر رمز Full باید جداگانه و با تأیید صریح انجام شود تا دسترسی دستگاه قفل نشود",
+                "DPS": "تغییر رمز Safe باید جداگانه و با تأیید صریح انجام شود تا دسترسی دستگاه قفل نشود",
+                "CLK": "ساعت دستگاه داده پویا است و نباید از نسخه پشتیبان قدیمی بازگردانی شود",
+                "TAV": "مقدار تار جاری داده پویا است و نباید از نسخه پشتیبان قدیمی بازگردانی شود",
+                "MDD": "داده کالیبراسیون MDD فقط با روند اختصاصی و تأیید جداگانه مجاز است",
+            }
+            plan["blocked"].append({"key": key, "reason": reasons[base]})
             continue
         plan["writes"].append(it)
 
@@ -927,6 +916,14 @@ def write_params(link, items, timeout=1.2, dry_run=False, include_indexed=True,
     results = []
     todo = []
     for it in items:
+        # The low-level writer must not bypass the generic restore exclusions.
+        key = str(it.get("key", "")).upper()
+        base_match = re.fullmatch(r"([A-Z]{3})(?:[1-9][0-9]*)?", key)
+        base = base_match.group(1) if base_match else key
+        if base in GENERIC_RESTORE_BLOCKED:
+            results.append({"key": key, "cmd": None, "code": "blocked",
+                            "message": "این پارامتر فقط با روند اختصاصی قابل تغییر است"})
+            continue
         # Do not trust a serialized "writable" flag: backups created by older
         # releases may not contain it (or may contain stale metadata). The
         # trusted PARAMS/READ_ONLY map in build_command is authoritative.
