@@ -139,6 +139,24 @@ def parse_frame(payload):
     return {"weight": value, "status": status, "raw": text}
 
 
+def parse_msv_weight(reply):
+    """Parse the numeric weight from an MSV? reply.
+
+    Firmware/COF combinations may append a unit or status suffix, so unlike
+    ordinary parameter replies the whole line is not required to be numeric.
+    Returns None when no plausible numeric value is present.
+    """
+    text = str(reply).strip()
+    match = re.search(r"(?<![A-Za-z0-9_])([+-]?)\s*(\d+(?:[.,]\d+)?)", text)
+    if not match:
+        return None
+    try:
+        value = float(match.group(2).replace(",", "."))
+    except ValueError:
+        return None
+    return -value if match.group(1) == "-" else value
+
+
 def strip_frames(raw, start=BANG, end=HASH):
     """Remove complete frame sequences from a raw byte stream."""
     out = bytearray()
