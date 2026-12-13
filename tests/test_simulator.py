@@ -168,6 +168,10 @@ class SimulatorProtocolTests(unittest.TestCase):
             by_key["ADR"]["value"] = "2"
             by_key["BDR"]["value"] = "5,0,8,1,0"
             by_key["MDD1"]["value"] = '"DIFFERENT-CALIBRATION"'
+            by_key["DPF"]["value"] = "123456"
+            by_key["DPS"]["value"] = "654321"
+            by_key["CLK"]["value"] = "12,00,00,01,01,2026"
+            by_key["TAV"]["value"] = "123.4"
 
             plan = core.plan_restore(link, items)
             write_keys = [item["key"] for item in plan["writes"]]
@@ -177,6 +181,10 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertIn("ADR", blocked_keys)
             self.assertIn("BDR", blocked_keys)
             self.assertIn("MDD1", blocked_keys)
+            self.assertIn("DPF", blocked_keys)
+            self.assertIn("DPS", blocked_keys)
+            self.assertIn("CLK", blocked_keys)
+            self.assertIn("TAV", blocked_keys)
             self.assertGreater(len(plan["unchanged"]), 0)
             self.assertEqual(17, plan["tdd_before"])
             self.assertEqual(1, plan["trade_writes"])
