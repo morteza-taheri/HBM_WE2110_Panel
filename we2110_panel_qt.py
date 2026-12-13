@@ -299,6 +299,8 @@ class Main(QMainWindow):
         self.dev = None
         self._pending_error = None
         self.poller = None
+        self._cof_format = None
+        self._cof_ready = False
         self.weight = None
         self.wmin = None
         self.wmax = None
@@ -1368,6 +1370,19 @@ class Main(QMainWindow):
     def _maybe_start_poller(self):
         if not self.dev or self.poller:
             return
+        if not self._cof_ready:
+            return
+        if not core.is_ascii_cof(self._cof_format):
+            self._stop_poller()
+            if self._cof_format is None:
+                message = "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد."
+            else:
+                message = "قالب COF%d باینری است؛ نمایش زنده وزن در این نسخه غیرفعال است. یک قالب ASCII انتخاب کنید." % self._cof_format
+            self.lbl_w_status.setText(i18n.translate(message, self.language))
+            self.say(message)
+            return
+        if self._cof_format == 9:
+            self.say("COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.")
         if self.frames_seen > 3:
             self.say("جریان پیوستهٔ وزن دریافت می‌شود.")
             return
@@ -1499,12 +1514,19 @@ class Main(QMainWindow):
             dev = self.dev
             return (dev.query_quiet("ADR?"), dev.query_quiet("IDN?"),
                     dev.query_quiet("ENU?"), dev.query_quiet("TAS?"),
-                    dev.query_quiet("ASF?"))
+                    dev.query_quiet("ASF?"), dev.query_quiet("COF?"))
 
         def done(result, error):
             if error or not result:
+                self._cof_ready = False
+                self._cof_format = None
+                self._stop_poller()
+                self.lbl_w_status.setText(i18n.translate(
+                    "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
                 return
-            adr, idn, enu, tas, asf = result
+            adr, idn, enu, tas, asf, cof = result
+            self._cof_format = core.parse_cof_format(cof)
+            self._cof_ready = self._cof_format is not None
             self.lbl_m_adr.setText("ADR: %s" % (adr or "---"))
             self.lbl_m_idn.setText("IDN: %s" % (idn or "---"))
             self.lbl_m_status.setText("Status: %s" % ("NET" if str(tas).strip() == "1" else "GROSS"))
@@ -1513,6 +1535,7 @@ class Main(QMainWindow):
             parts = forms.split_arg(asf) or []
             if parts:
                 self.cb_filter.setCurrentText(parts[0])
+            self._maybe_start_poller()
 
         self.run_bg(work, done)
 
