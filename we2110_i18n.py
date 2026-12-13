@@ -358,6 +358,8 @@ _TRANSLATIONS = {
     "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.": "PRS4 must be 0–20 and PRS5 must be 0–10; invalid values were not sent.",
     "تعداد ستون خالی: از ۰ تا ۲۰": "Blank columns: 0 to 20",
     "تعداد ردیف خالی: از ۰ تا ۱۰": "Blank rows: 0 to 10",
+    "پارامتر اضافی (حفظ‌شونده)": "Extra IAD field (preserved)",
+    "پارامتر اضافی IAD در رابط اصلی قابل تنظیم نیست؛ هنگام نوشتن حفظ می‌شود.": "The original HBM UI does not expose this extra IAD field; its value is preserved when writing.",
 }
 def translate(text, language="fa"):
     value = str(text)
