@@ -84,7 +84,9 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 
 | مسیر | توضیح |
 |---|---|
-| `we2110_*.py` | سورس کامل برنامه (پروتکل، فرمها، تم، رابط کاربری) |
+| `we2110_*.py` | سورس برنامه (پروتکل، فرم‌ها، تم و رابط کاربری) |
+| `we2110_simulator.py` | شبیه‌ساز پروتکل WE2110 برای آزمون بدون سخت‌افزار |
+| `tests/` | تست‌های خودکار پروتکل و شبیه‌ساز |
 | `WE2110-Panel.spec` | تنظیمات ساخت فایل اجرایی (شامل آیکون) |
 | `assets/we2110.ico` | آیکون اصلی نرم افزار HBM |
 | `HBM/WE2110/` | نرم افزار اصلی ۲۰۰۲، فایلهای راهنما و فایل `WE2110.par` (مرجع) |
@@ -116,6 +118,14 @@ python -m PyInstaller --noconfirm --clean WE2110-Panel.spec
 ```
 
 خروجی در `dist/WE2110-Panel.exe` ساخته می‌شود (حدود ۳۹ مگابایت، تک‌فایل).
+
+### شبیه‌ساز داخلی WE2110 (بدون سخت‌افزار)
+
+در فهرست پورت سریال، گزینهٔ **شبیه‌ساز داخلی HBM WE2110** را انتخاب کنید و اتصال را بزنید. این گزینه یک پورت مجازی درون‌برنامه‌ای است و به COM واقعی یا کابل Loopback نیاز ندارد.
+
+شبیه‌ساز از همان رابط بایت‌محور سریال و مجموعه فرمان‌های برنامه استفاده می‌کند؛ پاسخ‌های `ADR?`, `IDN?`, پارامترهای عمومی و اندیس‌دار، فرمان‌های تنظیم، شمارندهٔ تجاری و `MSV?` را شبیه‌سازی می‌کند. وزن در محدوده‌ای نزدیک به 48.7 kg با نوسان کوچک تولید می‌شود تا نمایش زنده و MIN/MAX قابل آزمایش باشد. حالت پیش‌فرض شبیه‌ساز `NET` است؛ بنابراین وزن از طریق Poller و فرمان `MSV?` خوانده می‌شود.
+
+**توجه:** این شبیه‌ساز ابزار توسعه و آزمون نرم‌افزار است، نه مدل کالیبره‌شدهٔ سخت‌افزار. رفتارهای الکتریکی، زمان‌بندی واقعی UART/RS-232/RS-485، نویز، خطاهای سخت‌افزاری و تمام جزئیات مستندنشدهٔ Firmware را بازتولید نمی‌کند. قبل از استفاده عملی، آزمون نهایی با نشانگر واقعی ضروری است.
 
 ### اولین اتصال — مهم
 
@@ -210,7 +220,9 @@ The executable uses the original HBM icon (`assets/we2110.ico`, derived from
 
 | Path | Contents |
 |---|---|
-| `we2110_*.py` | Complete source (protocol layer, form widgets, theme, UI) |
+| `we2110_*.py` | Application source (protocol, forms, theme and UI) |
+| `we2110_simulator.py` | Protocol-level WE2110 simulator for hardware-free testing |
+| `tests/` | Automated simulator and protocol tests |
 | `WE2110-Panel.spec` | PyInstaller build configuration, including the icon |
 | `assets/we2110.ico` | Original HBM application icon |
 | `HBM/WE2110/` | Original 2002 software, help texts and `WE2110.par` (reference) |
@@ -235,6 +247,14 @@ Build the standalone executable:
 pip install pyinstaller
 python -m PyInstaller --noconfirm --clean WE2110-Panel.spec
 ```
+
+### Built-in WE2110 simulator (no hardware required)
+
+Select **شبیه‌ساز داخلی HBM WE2110** in the serial-port list and connect. It is an in-process virtual serial endpoint; no physical COM port or loopback cable is required.
+
+The simulator uses the same byte-stream serial interface and command path as the real device. It emulates `ADR?`, `IDN?`, common and indexed parameters, setting commands, the trade counter, and `MSV?`. Live weight varies slightly around 48.7 kg so the live display and MIN/MAX functions can be exercised. Its default operating mode is `NET`, with weight delivered through the normal `MSV?` poller.
+
+**Limitations:** this is a software test fixture, not a calibrated hardware model. It does not reproduce UART/RS-232/RS-485 electrical behaviour, real timing, line noise, hardware faults, or every undocumented firmware detail. Final validation against a physical indicator is still required.
 
 ### The one thing that will trip you up
 
