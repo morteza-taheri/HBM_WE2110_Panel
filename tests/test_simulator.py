@@ -231,6 +231,8 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertTrue(core.plan_restore(link, items)["fatal"])
             by_key["IDN"]["value"] = 'WE"WE2110","OTHER-SERIAL",P55i'
             self.assertTrue(core.plan_restore(link, items)["fatal"])
+            by_key["IDN"]["value"] = 'HB"WE2110","OTHER-SERIAL",P54i'
+            self.assertTrue(core.plan_restore(link, items)["fatal"])
         finally:
             link.close()
 
