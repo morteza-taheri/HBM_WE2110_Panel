@@ -181,3 +181,28 @@ the documented command set alone.
 | Printer header lost its padding | `PST` strings are positional; trimming spaces breaks the layout |
 | `LBT1` + `1` → `LBT11` | indexed setters need a comma: `LBT1,1` |
 | `CLK` rejected | the unit wants six numbers `hh,mm,ss,dd,mm,yy`, not a dotted string |
+
+
+---
+
+## 7. Built-in software simulator
+
+The application exposes `VIRTUAL:WE2110` as a synthetic serial port. The
+endpoint implements the pyserial byte-stream surface and is consumed by the
+same `Device` reader thread and `Demux` used for a physical port.
+
+- Select-unit command `Sxx` is required before requests are accepted.
+- The default simulated address is 1; BusScan should find only that address.
+- Query/set commands use CRLF-terminated replies and the documented `0` /
+  `?` result codes.
+- Indexed parameters reproduce the observed reply differences: IAD/LIV echo
+  the index, while LIC/PST/LBT/RBT/MDD do not.
+- `MSV?` returns a smoothly varying numeric weight; the application reads it
+  through its normal NET-mode poller.
+- Trade-guarded writes increment the simulated TDD counter. The simulator has
+  no connection to a real indicator and cannot increment a real device's
+  counter.
+
+This is a protocol-level test double, not a complete firmware emulator.
+Electrical signalling, physical serial timing, noise, disconnections caused by
+hardware, and undocumented firmware behaviour remain outside its scope.
