@@ -353,7 +353,7 @@ _TRANSLATIONS = {
     "تعداد ستون خالی (PRS4)": "Offset Columns (PRS4)",
     "تعداد ردیف خالی (PRS5)": "Offset Rows (PRS5)",
     "منبع چاپ (PRS6)": "Print source (PRS6)",
-    "پارامتر PRS3 در راهنمای HBM برای تنظیم از رابط کاربری مشخص نشده است؛ هنگام نوشتن سایر تنظیمات حفظ می‌شود.": "The HBM help does not expose PRS3 for editing; its current value is preserved when other PRS settings are written.",
+    "پارامتر PRS3 در پاسخ PRS? برگردانده نمی‌شود؛ مقدار خالی آن هنگام نوشتن حفظ می‌شود و مقدار موجود در PAR نیز هنگام بازیابی قابل بازگردانی است.": "PRS? omits PRS3; leaving its setter position blank preserves the current value, while a PAR backup containing PRS3 can restore it.",
     "تنظیم چاپگر نامعتبر": "Invalid printer settings",
     "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.": "PRS4 must be 0–20 and PRS5 must be 0–10; invalid values were not sent.",
     "تعداد ستون خالی: از ۰ تا ۲۰": "Blank columns: 0 to 20",
