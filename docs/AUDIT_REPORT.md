@@ -539,3 +539,15 @@ containing Persian text, and the no-write behavior for unsupported characters.
 The indicator's actual extended-character code page is not documented in the
 bundled HBM reference, so support beyond Latin-1 remains disabled until tested
 on a real device.
+
+
+## Follow-up — printer parameter indexing
+
+The original HBM help names PRS1, PRS2, PRS4, PRS5 and PRS6 as the
+user-configurable serial-2/printer parameters. PRS3 is present in the original
+PAR backup but is not exposed for editing by the original UI. The current
+application's PRS row previously treated PRS3 as the column offset and shifted
+the remaining fields by one. This has been corrected: PRS3 is now retained in
+a read-only field, PRS4 is offset columns, PRS5 is offset rows and PRS6 is print
+source. The GUI regression test uses the actual original PAR sample to verify
+all six positions and the generated PRS command.
