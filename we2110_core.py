@@ -61,16 +61,22 @@ def available_ports():
     return sorted(out, key=lambda x: (x[0] != VIRTUAL_PORT, x[0]))
 
 
-def open_port(port, baud=9600, timeout=0.05, parity="N", bytesize=8):
+def open_port(port, baud=9600, timeout=0.05, parity="N", bytesize=8, stopbits=1):
     if port == VIRTUAL_PORT:
         from we2110_simulator import SimulatorSerial
         return SimulatorSerial(timeout=timeout)
+    if serial is None:
+        raise LinkError("pyserial is not installed")
+    stopbits = int(stopbits)
+    if stopbits not in (1, 2):
+        raise LinkError("stop bits must be 1 or 2")
     parity_code = {"N": serial.PARITY_NONE, "E": serial.PARITY_EVEN,
                    "O": serial.PARITY_ODD}.get(str(parity).upper(), serial.PARITY_NONE)
     bits = serial.SEVENBITS if int(bytesize) == 7 else serial.EIGHTBITS
+    stopbits_code = serial.STOPBITS_TWO if stopbits == 2 else serial.STOPBITS_ONE
     return serial.Serial(
         port=port, baudrate=baud, bytesize=bits, parity=parity_code,
-        stopbits=serial.STOPBITS_ONE, timeout=timeout,
+        stopbits=stopbits_code, timeout=timeout,
     )
 
 
@@ -266,12 +272,16 @@ class Device:
     """
 
     def __init__(self, port, baud=9600, on_frame=None, on_error=None, sniff=0.35,
-                 parity="N", bytesize=8):
+                 parity="N", bytesize=8, stopbits=1):
         self.port = port
         self.baud = baud
         self.parity = parity
         self.bytesize = bytesize
-        self.ser = open_port(port, baud, parity=parity, bytesize=bytesize)
+        self.stopbits = int(stopbits)
+        if self.stopbits not in (1, 2):
+            raise LinkError("stop bits must be 1 or 2")
+        self.ser = open_port(port, baud, parity=parity, bytesize=bytesize,
+                             stopbits=self.stopbits)
         self.is_simulated = bool(getattr(self.ser, "is_simulated", False))
         self.demux = Demux()
         self.address = None
