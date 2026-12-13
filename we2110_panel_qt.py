@@ -895,6 +895,7 @@ class Main(QMainWindow):
         g.addWidget(_lab("LIC position"), 0, 2)
 
         self.lic_edit = {}
+        self.lic_write_btn = {}
         self.lic_chk = {}
         self.lic_raw = {}
         for n in range(1, 6):
@@ -906,6 +907,7 @@ class Main(QMainWindow):
             b = _btn("Write LIC%d" % n, lambda _=False, k=n: self.write_lic(k))
             b.setFixedWidth(140)
             g.addWidget(b, n, 1)
+            self.lic_write_btn[n] = b
 
             h = QHBoxLayout()
             c = QCheckBox("LIC%d on" % n)
@@ -2028,6 +2030,7 @@ class Main(QMainWindow):
                 self.lic_raw[n].setText("(%s)" % (value or "0"))
                 self.lic_chk[n].setChecked(active)
                 self.lic_edit[n].setEnabled(not active)
+                self.lic_write_btn[n].setEnabled(not active)
                 if active:
                     self.lic_edit[n].setText(value)
                 else:
@@ -2064,6 +2067,7 @@ class Main(QMainWindow):
         if code == "0":
             self.lic_chk[n].setChecked(True)
             self.lic_edit[n].setEnabled(False)
+            self.lic_write_btn[n].setEnabled(False)
             self.lic_raw[n].setText("(%s)" % value)
 
     def toggle_lic(self, n, checked):
@@ -2098,6 +2102,7 @@ class Main(QMainWindow):
             self.say("فعال‌سازی LIC%d: %s؛ برای ماندگاری TDD1 را اجرا کنید." % (n, msg))
             if code == "0":
                 self.lic_edit[n].setEnabled(False)
+                self.lic_write_btn[n].setEnabled(False)
                 self.lic_raw[n].setText("(%s)" % value)
             else:
                 self.lic_chk[n].setChecked(False)
@@ -2124,6 +2129,7 @@ class Main(QMainWindow):
         self.say("حذف LIC%d: %s" % (n, msg))
         if code == "0":
             self.lic_edit[n].setEnabled(True)
+            self.lic_write_btn[n].setEnabled(True)
             self.lic_edit[n].clear()
             self.lic_raw[n].setText("(0)")
         else:
