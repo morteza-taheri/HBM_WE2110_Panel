@@ -5,7 +5,7 @@
 A configuration, backup and restore tool for the **HBM WE2110** weighing indicator.
 
 **نویسنده / Author:** مرتضی طاهری — Morteza Taheri
-**نسخه / Version:** 3.0
+**نسخه / Version:** 3.1.0
 
 ---
 
