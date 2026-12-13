@@ -420,6 +420,15 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("1", self.exchange("TAS?"))
         self.assertEqual(trade_count, self.exchange("TDD?"))
 
+    def test_open_port_supports_two_stop_bits(self):
+        from unittest.mock import patch
+        with patch.object(core.serial, "Serial") as serial_ctor:
+            core.open_port("COM_TEST", 9600, stopbits=2)
+            self.assertEqual(core.serial.STOPBITS_TWO,
+                             serial_ctor.call_args.kwargs["stopbits"])
+        with self.assertRaises(core.LinkError):
+            core.Device(core.VIRTUAL_PORT, stopbits=3)
+
     def test_query_quiet_normalizes_protocol_not_understood_reply(self):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
