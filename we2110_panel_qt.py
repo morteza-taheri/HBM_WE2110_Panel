@@ -2339,20 +2339,21 @@ class Main(QMainWindow):
                 tdd_text = "\nTDD فعلی: %d  →  برآورد پس از Restore: %d" % (
                     plan["tdd_before"], plan["estimated_tdd"])
             preview = "\n".join(
-                "%s = %s" % (it["key"], str(it.get("value", ""))[:100])
-                for it in writes[:12])
+                "%s = %s" % (it["key"], str(it.get("value", ""))[:160])
+                for it in writes)
             skipped_text = ""
             if blocked:
                 skipped_text = "\n\nمواردی که عمداً نوشته نمی‌شوند:"
                 skipped_text += "\n" + "\n".join(
-                    "%s: %s" % (x["key"], x["reason"]) for x in blocked[:8])
+                    "%s: %s" % (x["key"], x["reason"]) for x in blocked)
             prompt = (
-                "%d پارامتر تغییرکرده نوشته می‌شود.\n"
+                "%d پارامتر تغییرکرده در فهرست زیر نوشته خواهد شد.\n"
                 "%d پارامتر بدون تغییر رد می‌شود.\n"
-                "%d نوشتن، شمارنده تجاری را افزایش می‌دهد.%s\n\n"
-                "%s%s\n\nفقط موارد نمایش‌داده‌شده نوشته شوند؟"
+                "%d پارامتر مشمول شمارنده تجاری است (اثر واقعی TDD باید روی دستگاه تأیید شود).%s\n\n"
+                "فهرست کامل فرمان‌های برنامه‌ریزی‌شده:\n%s%s\n\n"
+                "آیا با نوشتن تمام %d پارامتر فهرست‌شده موافق هستید؟"
                 % (len(writes), len(unchanged), trade_count, tdd_text,
-                   preview, skipped_text)
+                   preview, skipped_text, len(writes))
             )
             ok = QMessageBox.question(
                 self, "پیش‌نمایش Restore", prompt,
