@@ -339,3 +339,17 @@ current tare value. Password changes require a dedicated explicit workflow to
 avoid locking operators out; device clock and active tare are live state and
 should not be rolled back from an old backup. The legacy PAR exporter now also
 queries DPS, which was previously omitted even though PAR import supported it.
+
+
+## Safe shutdown of physical I/O test outputs
+
+The ZS output test page can energize real relays or actuators. Enabling a test
+channel now requires explicit confirmation, and the page warns that the
+outputs are physical. When disconnecting or closing the application while
+output-test mode is enabled, the application attempts to send POR 0000 and
+verifies the command response before closing. If that cannot be confirmed,
+disconnect is held while the link is still open; application exit asks for
+explicit acknowledgement and warns that external loads must be checked. The
+simulator GUI smoke test verifies the safe-off command is issued on disconnect.
+This is a software safeguard, not a substitute for external interlocks or
+physical verification after a communication failure.
