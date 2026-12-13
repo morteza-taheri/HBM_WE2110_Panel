@@ -72,7 +72,7 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 | **لینریزاسیون** | پنج نقطهٔ `LIC 1…5` با دکمهٔ نوشتن و تیک فعال/غیرفعال کردن نقطه |
 | **دستورات** | نمایشگر فایل، کنسول دستور با تاریخچه (کلیدهای بالا/پایین)، `Init COM`، راهنمای دستورها، تست I/O |
 | **پشتیبان‌گیری** | خواندن همهٔ پارامترها، ذخیره/بازکردن `JSON` و `TXT`، ذخیره و بازگردانی `PAR`، نوشتن روی دستگاه |
-| **عیب‌یابی** | فهرست پورت‌ها، نمایش داده خام، تست حلقه |
+| **عیب‌یابی** | فهرست پورت‌ها، نمایش داده خام، راهنمای تست دستی Loopback (بدون آزمون خودکار) |
 
 همچنین:
 
@@ -211,7 +211,7 @@ Ten pages mirroring the original software:
 | **Linearisation** | Five `LIC 1…5` points with write and enable/disable |
 | **Commands** | File viewer, command console with history, `Init COM`, command reference, I/O test |
 | **Backup** | Read all parameters, save/load `JSON` and `TXT`, save and restore `PAR`, write back to the unit |
-| **Diagnostics** | Port list, raw monitor, loopback |
+| **Diagnostics** | Port list, raw monitor, manual loopback wiring guide (not an automated test) |
 
 Plus automatic Windows dark/light theme detection with a manual override, a
 `File` menu that reads and writes the original `*.par` format, and a `Print` menu.
