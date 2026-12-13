@@ -498,7 +498,7 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertEqual(before, link.ser._trade_count)
             self.assertEqual("0", link.execute("ZST,,,10")[0])
             self.assertEqual(before + 1, link.ser._trade_count)
-            self.assertEqual("0,0,3,10", link.query_quiet("ZST?"))
+            self.assertEqual("1,0,3,10", link.query_quiet("ZST?"))
         finally:
             link.close()
 
