@@ -189,6 +189,19 @@ assert reference_map["IDN"] == 'WE"WE2110","1370218",P54E1'
 assert reference_map["IAD1"] == "9000,0,1,0"
 assert reference_map["LIV1"] == "0,1,1,0,0,0,1,0,1"
 
+# PRS3 is retained but read-only; PRS4/5/6 keep their HBM-defined positions.
+for key in ("PRS1", "PRS2", "PRS3", "PRS4", "PRS5", "PRS6"):
+    assert key in reference_map, key
+prs_row = window.rows["PRS"]
+assert len(prs_row.editors) == 6
+assert prs_row.editors[2].isReadOnly()
+prs_row.set_raw(",".join(reference_map["PRS%d" % n] for n in range(1, 7)))
+assert prs_row.editors[2].text() == "5"
+assert prs_row.editors[3].text() == "1"  # PRS4: offset columns
+assert prs_row.editors[4].text() == "1"  # PRS5: offset rows
+assert prs_row.editors[5].currentData() == "1"  # PRS6: source
+assert prs_row.command() == "PRS2,3,5,1,1,1"
+
 # UTF-8 PAR files are decoded correctly, then non-Latin-1 device text is blocked.
 with tempfile.NamedTemporaryFile("wb", suffix=".par", delete=False) as fh:
     fh.write('[PST1]\n"عنوان فارسی"\n[end]\n'.encode("utf-8"))
