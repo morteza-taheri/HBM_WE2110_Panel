@@ -77,6 +77,16 @@ assert window.lbl_scan_info.text().startswith("Simulation mode:")
 window.cb_language.setCurrentIndex(0)
 assert window.btn_conn.text() == "قطع"
 assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
+# Indexed IAD/LIV query replies contain the range/channel index before settings.
+window.read_rows(["IAD1", "LIV1"])
+wait_until(lambda: window.rows["IAD1"].editors[0].text() == "60000")
+assert window.rows["IAD1"].editors[1].text() == "3"
+assert window.rows["IAD1"].editors[2].text() == "5"
+assert window.rows["IAD1"].editors[3].text() == "0"
+assert window.rows["IAD1"].editors[4].text() == "0"
+assert window.rows["LIV1"].editors[0].currentData() == "0"
+assert window.rows["LIV1"].editors[1].currentData() == "1"
+assert window.rows["LIV1"].editors[8].currentData() == "1"
 wait_until(lambda: window._zs_io_available is True)
 window.read_lin()
 wait_until(lambda: window.lic_raw[1].text() == "(0)")
