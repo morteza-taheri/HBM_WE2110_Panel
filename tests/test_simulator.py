@@ -65,6 +65,29 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertEqual("0", self.exchange("CLK12,34,56,13,12,26"))
         self.assertEqual("12,34,56,13,12,26", self.exchange("CLK?"))
 
+
+    def test_lbt_fourth_index_matches_reference_unit_no_reply(self):
+        self.select()
+        self.dev.write(b"LBT?4;")
+        self.assertEqual(b"", self.dev.read(16))
+
+    def test_full_parameter_backup_and_restore_round_trip(self):
+        link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
+        try:
+            self.assertTrue(link.select(1))
+            items = core.read_all(link, timeout=0.05)
+            by_key = {item["key"]: item for item in items}
+            self.assertIn("IAD1", by_key)
+            self.assertIn("LIV1", by_key)
+            self.assertIn("PST1", by_key)
+            self.assertIn("AFT", by_key)
+            self.assertEqual("1,60000,3,5,0,0", by_key["IAD1"]["value"])
+            results = core.write_params(link, items, timeout=0.05)
+            failures = [item for item in results if item["code"] != "0"]
+            self.assertEqual([], failures)
+        finally:
+            link.close()
+
     def test_tare_zero_and_unknown_command(self):
         self.select()
         self.assertEqual("0", self.exchange("TAR"))
