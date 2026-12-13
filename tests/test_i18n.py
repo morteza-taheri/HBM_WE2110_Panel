@@ -58,15 +58,15 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("output state is unknown", text)
         self.assertIn("TDD1 was blocked", text)
 
-    def test_reserved_prs3_field_and_printer_settings_are_localized(self):
-        self.assertEqual("PRS3 (reserved; read-only)",
-                         we2110_i18n.translate("پارامتر ۳ (رزرو شده؛ فقط خواندنی)", "en"))
+    def test_prs3_auto_format_selector_is_localized(self):
+        self.assertEqual("Auto transmit format (PRS3)",
+                         we2110_i18n.translate("قالب ارسال خودکار (PRS3)", "en"))
+        self.assertEqual("Automatic format D",
+                         we2110_i18n.translate("قالب خودکار D", "en"))
+        self.assertEqual("Customer format",
+                         we2110_i18n.translate("قالب سفارشی", "en"))
         self.assertEqual("Offset Columns (PRS4)",
                          we2110_i18n.translate("تعداد ستون خالی (PRS4)", "en"))
-        self.assertIn("PRS? omits PRS3",
-                      we2110_i18n.translate(
-                          "پارامتر PRS3 در پاسخ PRS? برگردانده نمی‌شود؛ مقدار خالی آن هنگام نوشتن حفظ می‌شود و مقدار موجود در PAR نیز هنگام بازیابی قابل بازگردانی است.",
-                          "en"))
 
     def test_extra_iad_field_is_localized(self):
         self.assertEqual("Extra IAD field (preserved)",
