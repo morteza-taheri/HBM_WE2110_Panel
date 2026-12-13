@@ -738,9 +738,13 @@ def validate_manual_command(text):
                 "reason": "ساختار دستور معتبر نیست."}
     base = match.group(1)
     query = bool(re.match(r"^[A-Z]{3}\?\d*$", upper))
-    if base == "PRS" and not query and not valid_prs_offsets(command[3:]):
-        return {"ok": False, "command": "", "trade": False,
-                "reason": "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد."}
+    if base == "PRS" and not query:
+        if not command.startswith("PRS,"):
+            return {"ok": False, "command": "", "trade": False,
+                    "reason": "دستور PRS باید با ویرگول پس از نام فرمان نوشته شود؛ نمونه: PRS,2,3,,2,3"}
+        if not valid_prs_offsets(command[4:]):
+            return {"ok": False, "command": "", "trade": False,
+                    "reason": "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد."}
     if not query and base in {"ADR", "BDR", "TDD", "MDD", "LDW", "LWT", "IDN", "POR", "CDL", "TAR", "RES", "STP", "DPF", "DPS", "CLK", "TAV"}:
         return {"ok": False, "command": "", "trade": False,
                 "reason": "این فرمان نوشتن از کنسول عمومی مجاز نیست؛ از روند اختصاصی و محافظت‌شده استفاده کنید."}
@@ -851,6 +855,17 @@ def read_all(link, timeout=0.8, progress=None, cancel=None):
     return out
 
 
+def normalize_prs_query(value):
+    """Expand the five PRS? reply fields to six setter positions.
+
+    The query omits PRS3; the setter keeps that position empty to preserve it.
+    """
+    parts = str(value or "").split(",")
+    if len(parts) == 5:
+        parts.insert(2, "")
+    return ",".join(parts)
+
+
 def valid_prs_offsets(value):
     """Validate HBM PRS4 (columns 0..20) and PRS5 (rows 0..10)."""
     parts = str(value or "").split(",")
@@ -906,8 +921,10 @@ def build_command(it, include_indexed=True):
         value.encode("latin-1")
     except UnicodeEncodeError:
         return None
-    if base == "PRS" and not valid_prs_offsets(value):
-        return None
+    if base == "PRS":
+        value = normalize_prs_query(value)
+        if not valid_prs_offsets(value):
+            return None
     if indexed:
         head = value.split(",")[0].strip().strip('"')
         # Only IAD and LIV echo the index in their replies. LIC, PST, LBT,
@@ -916,6 +933,8 @@ def build_command(it, include_indexed=True):
         if base in ("IAD", "LIV") and head == str(index):
             return "%s%s" % (expected_setter, value)
         return "%s%d,%s" % (expected_setter, index, value)
+    if base == "PRS":
+        return "%s,%s" % (expected_setter, value)
     return "%s%s" % (expected_setter, value)
 
 
@@ -995,13 +1014,17 @@ def plan_restore(link, items, include_indexed=True):
                 "reason": "مقدار شامل نویسه‌ای خارج از Latin-1 است و برای جلوگیری از تغییر داده ارسال نمی‌شود",
             })
             continue
-        if key == "PRS" and not valid_prs_offsets(
-                it.get("value") if it.get("value") is not None else ""):
-            plan["blocked"].append({
-                "key": key,
-                "reason": "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.",
-            })
-            continue
+        if key == "PRS":
+            prs_value = normalize_prs_query(
+                it.get("value") if it.get("value") is not None else "")
+            if not valid_prs_offsets(prs_value):
+                plan["blocked"].append({
+                    "key": key,
+                    "reason": "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.",
+                })
+                continue
+            it = dict(it)
+            it["value"] = prs_value
         cmd = build_command(it, include_indexed)
         if not cmd:
             plan["blocked"].append({
