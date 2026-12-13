@@ -60,6 +60,11 @@ class SimulatorSerial:
         self._params = dict(_DEFAULTS)
         self._indexed = {key: dict(values) for key, values in _INDEX_DEFAULTS.items()}
         self._trade_count = int(self._params["TDD"])
+        self._full_password = "000000"
+        self._full_password_set = False
+        self._full_locked = False
+        self._saved_params = dict(self._params)
+        self._saved_indexed = {key: dict(values) for key, values in self._indexed.items()}
         self._zero = 0.0
         self._tare = 0.0
         self._weight_origin = time.monotonic()
@@ -84,6 +89,8 @@ class SimulatorSerial:
             return
         if re.fullmatch(r"S\d{2}", command):
             self._selected = int(command[1:])
+            if self._full_password_set:
+                self._full_locked = True
             return
         if command == "RES":
             # RES is a silent unit reset, not a factory-default restore.
@@ -107,6 +114,9 @@ class SimulatorSerial:
                 return
             if key == "TDD" and idx_text is None:
                 self._reply(str(self._trade_count))
+                return
+            if key == "DPF" and idx_text is None:
+                self._reply("1" if self._full_password_set and self._full_locked else "0")
                 return
             if key in _INDEXED and idx_text is not None:
                 idx = int(idx_text)
@@ -148,6 +158,40 @@ class SimulatorSerial:
             key, number, args = match.groups()
             number = int(number)
             if self._selected != self._address:
+                self._reply("?")
+                return
+            if key == "TDD" and args is None:
+                if number == 1:
+                    self._saved_params = dict(self._params)
+                    self._saved_indexed = {name: dict(values)
+                                           for name, values in self._indexed.items()}
+                    if self._full_password_set:
+                        self._full_locked = True
+                    self._reply("0")
+                elif number == 2:
+                    self._params = dict(self._saved_params)
+                    self._indexed = {name: dict(values)
+                                     for name, values in self._saved_indexed.items()}
+                    if self._full_password_set:
+                        self._full_locked = True
+                    self._reply("0")
+                else:
+                    self._reply("?")
+                return
+            if key == "DPF" and args is None:
+                password = "%06d" % number
+                if not self._full_password_set:
+                    self._full_password = password
+                    self._full_password_set = password != "000000"
+                    self._full_locked = self._full_password_set
+                    self._reply("0")
+                elif password == self._full_password:
+                    self._full_locked = False
+                    self._reply("0")
+                else:
+                    self._reply("?")
+                return
+            if self._full_password_set and self._full_locked and key not in {"DPS"}:
                 self._reply("?")
                 return
             if key in _INDEXED:
