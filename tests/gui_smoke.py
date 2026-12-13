@@ -108,6 +108,12 @@ cof_code, _ = window.dev.execute("COF8")
 assert cof_code == "0"
 window.read_rows(["COF"])
 wait_until(lambda: window._cof_format == 8 and window.poller is None)
+window.cmd_in.setText("MSV?")
+with patch("we2110_panel_qt.QMessageBox.warning") as cof_warning:
+    window.send_command()
+    cof_warning.assert_called_once()
+assert window.cmd_in.text() == "MSV?"
+window.cmd_in.clear()
 cof_code, _ = window.dev.execute("COF3")
 assert cof_code == "0"
 window.read_rows(["COF"])
