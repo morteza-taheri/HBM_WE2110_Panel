@@ -1,4 +1,6 @@
 import unittest
+from unittest.mock import patch
+import serial
 
 from we2110_simulator import SimulatorSerial
 import we2110_core as core
@@ -19,6 +21,19 @@ class SimulatorProtocolTests(unittest.TestCase):
 
     def select(self, address=1):
         self.exchange("S%02d" % address)
+
+
+    @patch("we2110_core.serial.Serial")
+    def test_physical_port_honours_parity_and_data_bits(self, serial_ctor):
+        core.open_port("COM_TEST", baud=19200, parity="E", bytesize=7)
+        kwargs = serial_ctor.call_args.kwargs
+        self.assertEqual("COM_TEST", kwargs["port"])
+        self.assertEqual(19200, kwargs["baudrate"])
+        self.assertEqual(serial.PARITY_EVEN, kwargs["parity"])
+        self.assertEqual(serial.SEVENBITS, kwargs["bytesize"])
+
+    def test_virtual_port_is_listed(self):
+        self.assertIn(core.VIRTUAL_PORT, [p for p, _ in core.available_ports()])
 
     def test_first_select_and_identity(self):
         self.select()
