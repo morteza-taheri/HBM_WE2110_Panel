@@ -146,13 +146,14 @@ class SimulatorProtocolTests(unittest.TestCase):
         link = core.Device(core.VIRTUAL_PORT, 9600, sniff=0.01)
         try:
             self.assertTrue(link.select(1))
-            items = core.read_all(link, timeout=0.05)
-            items.append({"key": "TAS", "value": "1;RES"})
+            items = [item for item in core.read_all(link, timeout=0.05)
+                     if item["key"] != "ASF"]
+            items.append({"key": "ASF", "value": "9;RES"})
             plan = core.plan_restore(link, items)
             blocked = [item["key"] for item in plan["blocked"]]
             self.assertIn("IDN", blocked)
             self.assertIn("TDD", blocked)
-            self.assertIn("TAS", blocked)
+            self.assertIn("ASF", blocked)
         finally:
             link.close()
 
