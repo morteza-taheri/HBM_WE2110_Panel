@@ -20,6 +20,14 @@ def wait_until(predicate, timeout=12.0):
 
 
 window = Main()
+assert not window.windowIcon().isNull()
+from we2110_i18n import about_html
+for language in ("fa", "en"):
+    about = about_html(language, "Morteza Taheri", "3.1.0")
+    assert "github.com/morteza-taheri/HBM_WE2110_Panel" in about
+    assert "docs/PROTOCOL.md" in about
+    assert "WE2110-User-Manual.pdf" in about
+    assert "/issues" in about
 assert window.rows["PFT"].editors[0].maxLength() == 250
 assert window.rows["AFT"].editors[0].maxLength() == 50
 assert window.sel_stopbits.currentText() == "1"
@@ -110,6 +118,15 @@ assert window.dev.ser._params["PRS"].split(",")[2] == hidden_prs3
 
 # Live polling is allowed only for ASCII COF formats; binary formats must stop it.
 wait_until(lambda: window._cof_ready and window._cof_format == 3 and window.poller is not None)
+# A recent valid stream frame suppresses polling, but a stale frame must
+# trigger MSV? polling even if many frames were seen earlier in the session.
+window._stop_poller()
+window._last_valid_frame_at = time.monotonic()
+window._maybe_start_poller()
+assert window.poller is None
+window._last_valid_frame_at = time.monotonic() - 2.0
+window._maybe_start_poller()
+assert window.poller is not None
 window._stop_poller()
 cof_code, _ = window.dev.execute("COF8")
 assert cof_code == "0"
