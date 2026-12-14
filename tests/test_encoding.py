@@ -106,6 +106,8 @@ class DeviceEncodingTests(unittest.TestCase):
             def query_quiet(self, command, timeout=0.8):
                 if command == "IDN?":
                     return 'WE"WE2110","1370218",P54E1'
+                if command == "PRS?":
+                    return "1,1,0,0,1"
                 return None
 
         plan = core.plan_restore(Link(), [
