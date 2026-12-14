@@ -78,6 +78,12 @@ window.cb_language.setCurrentIndex(0)
 assert window.btn_conn.text() == "قطع"
 assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # Indexed IAD/LIV query replies contain the range/channel index before settings.
+_read_group_original = core.read_group
+def _read_group_diagnostic(link, specs, **kwargs):
+    result = _read_group_original(link, specs, **kwargs)
+    print("GUI_DIAGNOSTIC read_group result:", repr(result))
+    return result
+core.read_group = _read_group_diagnostic
 window.read_rows(["IAD1", "LIV1", "PRS"])
 try:
     wait_until(lambda: [
@@ -127,6 +133,7 @@ except AssertionError:
     ])
     print("GUI_DIAGNOSTIC device_log:", window.dev.log[-80:] if window.dev else None)
     raise
+core.read_group = _read_group_original
 assert prs_row_live.command() == "PRS,1,1,,0,0,1"
 hidden_prs3 = window.dev.ser._params["PRS"].split(",")[2]
 prs_write_code, _ = window.dev.execute(prs_row_live.command())
