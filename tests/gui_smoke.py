@@ -107,7 +107,7 @@ prs_row_live = window.rows["PRS"]
 wait_until(lambda: [
     prs_row_live.editors[0].currentData(),
     prs_row_live.editors[1].currentData(),
-    prs_row_live.editors[2].currentData(),
+    prs_row_live.editors[2].currentData() or "",
     prs_row_live.editors[3].text(),
     prs_row_live.editors[4].text(),
     prs_row_live.editors[5].currentData(),
