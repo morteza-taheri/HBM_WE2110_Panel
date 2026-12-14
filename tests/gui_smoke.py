@@ -21,6 +21,10 @@ def wait_until(predicate, timeout=12.0):
 
 window = Main()
 assert not window.windowIcon().isNull()
+# A non-null QIcon alone can still be an empty/corrupt image. Verify that the
+# bundled ICO can actually render the sizes used by window and taskbar shells.
+for icon_size in (16, 24, 32, 48, 256):
+    assert not window.windowIcon().pixmap(icon_size, icon_size).isNull(), icon_size
 from we2110_i18n import about_html
 for language in ("fa", "en"):
     about = about_html(language, "Morteza Taheri", "3.1.0")
