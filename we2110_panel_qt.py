@@ -1609,12 +1609,18 @@ class Main(QMainWindow):
             return
         specs = [(r.key, r.index) for r in rows]
 
+        # Pause live MSV? polling while a parameter batch is being read. This
+        # keeps the command/response channel deterministic on slow adapters
+        # and prevents continuous polling from delaying configuration queries.
+        self._stop_poller()
+
         def work():
             return core.read_group(self.dev, specs, timeout=timeout)
 
         def done(result, error):
             if error:
                 self.say("خطا در خواندن: %s" % error)
+                self._maybe_start_poller()
                 return
             for r in rows:
                 raw = (result or {}).get((r.key, r.index))
@@ -1635,8 +1641,7 @@ class Main(QMainWindow):
                         self.lbl_w_status.setText(i18n.translate(
                             "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
                 r.set_raw(raw)
-            if any(r.key == "COF" for r in rows) and self._cof_ready:
-                self._maybe_start_poller()
+            self._maybe_start_poller()
             self.say("خوانده شد: %d پارامتر." % len(rows))
 
         self.run_bg(work, done)
