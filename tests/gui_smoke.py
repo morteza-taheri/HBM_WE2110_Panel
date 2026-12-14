@@ -80,7 +80,8 @@ assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # Indexed IAD/LIV query replies contain the range/channel index before settings.
 window.read_rows(["IAD1", "LIV1", "PRS"])
 wait_until(lambda: [
-    window.rows["IAD1"].editors[n].text() for n in range(4)
+    (editor.currentText() if hasattr(editor, "currentText") else editor.text())
+    for editor in window.rows["IAD1"].editors
 ] == ["60000", "3", "5", "0"])
 assert window.rows["LIV1"].editors[0].currentData() == "0"
 assert window.rows["LIV1"].editors[1].currentData() == "1"
