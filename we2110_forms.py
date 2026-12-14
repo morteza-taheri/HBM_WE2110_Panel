@@ -206,7 +206,16 @@ class SliceRow(QFrame):
                     if str(w.itemData(i)) == value:
                         hit = w.itemText(i)
                         break
-                w.setCurrentText(hit if hit is not None else value)
+                if hit is not None:
+                    w.setCurrentText(hit)
+                elif value == "":
+                    # A blank protocol field is meaningful (notably PRS3,
+                    # which the device omits from PRS? replies). A non-editable
+                    # combo cannot display it via setCurrentText(""); clear the
+                    # selection explicitly so it cannot masquerade as option 0.
+                    w.setCurrentIndex(-1)
+                else:
+                    w.setCurrentText(value)
             else:
                 w.setText(value)
 
