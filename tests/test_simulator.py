@@ -81,7 +81,7 @@ class SimulatorProtocolTests(unittest.TestCase):
 
     def test_indexed_round_trip_and_echo_rules(self):
         self.select()
-        self.assertEqual("1,60000,3,5,0,0", self.exchange("IAD?1"))
+        self.assertEqual("1,60000,3,5,0", self.exchange("IAD?1"))
         self.assertEqual("0", self.exchange("LIC1,12.5,1"))
         self.assertEqual("12.5,1", self.exchange("LIC?1"))
         self.assertEqual("LIC1,1,0", core.build_command({
@@ -172,7 +172,7 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertIn("LIV1", by_key)
             self.assertIn("PST1", by_key)
             self.assertIn("AFT", by_key)
-            self.assertEqual("1,60000,3,5,0,0", by_key["IAD1"]["value"])
+            self.assertEqual("1,60000,3,5,0", by_key["IAD1"]["value"])
             by_key["ASF"]["value"] = "8,1"
             plan = core.plan_restore(link, items)
             self.assertEqual(["ASF"], [item["key"] for item in plan["writes"]])
@@ -284,7 +284,7 @@ class SimulatorProtocolTests(unittest.TestCase):
             self.assertTrue(link.select(1))
             items = core.read_all(link, timeout=0.05)
             by_key = {item["key"]: item for item in items}
-            by_key["IAD1"]["value"] = "60000,3,5,0,0"
+            by_key["IAD1"]["value"] = "60000,3,5,0"
             plan = core.plan_restore(link, items)
             self.assertIn("IAD1", plan["unchanged"])
             self.assertNotIn("IAD1", [item["key"] for item in plan["writes"]])
@@ -338,7 +338,7 @@ class SimulatorProtocolTests(unittest.TestCase):
         self.assertFalse(core.validate_manual_command("CLK12,00,00")["ok"])
         self.assertFalse(core.validate_manual_command("TAV123.4")["ok"])
         self.assertTrue(core.validate_manual_command("IDN?")["ok"])
-        self.assertTrue(core.validate_manual_command("IAD1,60000,3,5,0,0")["trade"])
+        self.assertTrue(core.validate_manual_command("IAD1,60000,3,5,0")["trade"])
         self.assertTrue(core.validate_manual_command("IAD?1")["ok"])
         self.assertEqual("TAS1", core.validate_manual_command("TAS1;")["command"])
 
@@ -364,9 +364,9 @@ class SimulatorProtocolTests(unittest.TestCase):
             "key": "IAD9", "setter": "IAD", "index": 9, "value": "1,2,3",
             "writable": True
         }))
-        self.assertEqual("IAD1,60000,3,5,0,0", core.build_command({
+        self.assertEqual("IAD1,60000,3,5,0", core.build_command({
             "key": "IAD1", "setter": "IAD", "index": 1,
-            "value": "1,60000,3,5,0,0", "writable": True
+            "value": "1,60000,3,5,0", "writable": True
         }))
 
 
