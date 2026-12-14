@@ -1,6 +1,22 @@
+import ast
+import pathlib
+import re
 import unittest
 
 import we2110_i18n
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PERSIAN = re.compile(r"[\u0600-\u06FF]")
+
+# Literals that are intentionally Persian-only:
+#  - CMD_HELP is the Persian command reference; command_help() swaps in the
+#    complete English document when English is selected.
+#  - "بستن" is the Persian branch of an explicit "Close" if/else in the About
+#    dialog.
+PERSIAN_ONLY_LITERALS = {
+    "خلاصهٔ دستورهای WE2110 (HBM 1-WE2110/DOC)",
+    "بستن",
+}
 
 
 class LocalizationTests(unittest.TestCase):
@@ -28,7 +44,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual("راهنمای فارسی", we2110_i18n.command_help("fa", "راهنمای فارسی"))
 
     def test_about_dialog_has_english_compliance_warning(self):
-        about = we2110_i18n.about_html("en", "Developer", "3.1.0")
+        about = we2110_i18n.about_html("en", "Developer", "3.2.0")
         self.assertIn("not intended for equipment certified for legal-for-trade use", about)
         self.assertIn("Developer", about)
 
@@ -108,6 +124,63 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(
             "Changing address to 7: accepted",
             we2110_i18n.translate("تغییر آدرس به 7: accepted", "en"))
+
+    def test_every_persian_ui_literal_has_english_coverage(self):
+        """No Persian literal in the main window may render untranslated in English."""
+        source = (ROOT / "we2110_panel_qt.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        untranslated = []
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
+                continue
+            text = node.value
+            if not PERSIAN.search(text):
+                continue
+            if any(text.startswith(prefix) for prefix in PERSIAN_ONLY_LITERALS):
+                continue
+            if text in we2110_i18n._TRANSLATIONS:
+                continue
+            if PERSIAN.search(we2110_i18n.translate(text, "en")):
+                untranslated.append((node.lineno, text.splitlines()[0][:70]))
+        self.assertEqual([], untranslated, "Persian literals without English text")
+
+    def test_compound_safety_dialogs_keep_values_and_read_in_english(self):
+        prompt = we2110_i18n.translate(
+            "این عملیات %d نوشتن تجاری دارد و شمارنده TDD را افزایش می‌دهد.\n"
+            "TDD فعلی: %d  →  برآورد پس از عملیات: %d\n"
+            "فرمان‌ها: %s\n\nادامه بدهم؟" % (3, 17, 20, "ASF9,0"), "en")
+        self.assertIn("includes 3 trade-relevant writes", prompt)
+        self.assertIn("Current TDD: 17", prompt)
+        self.assertIn("projected TDD after operation: 20", prompt)
+        self.assertIn("ASF9,0", prompt)
+        self.assertNotIn("شمارنده", prompt)
+
+    def test_no_response_dialog_is_english(self):
+        text = we2110_i18n.translate(
+            "پورت باز شد ولی دستگاه به آدرس %d پاسخ نداد.\n\n"
+            "۱) مطمئن شوید SER 1 روی NET است (در AUTO.LO دستورها نادیده گرفته می‌شوند).\n"
+            "۲) BusScan را بزنید تا آدرس درست پیدا شود.\n"
+            "۳) Baud و Parity را بررسی کنید." % 7, "en")
+        self.assertIn("device at address 7 did not respond", text)
+        self.assertIn("SER 1 is set to NET", text)
+        self.assertNotIn("دستگاه", text)
+
+    def test_remote_input_tooltip_is_english(self):
+        tooltip = (
+            "توابع ورودی ریموت (RBT):\n"
+            "  –  بدون تابع\n"
+            "  0  کلید ZERO        P  کلید PRINT\n"
+            "  t  کلید TARE        b  خالی کردن نمایش\n"
+            "  G  کلید GROSS       L  قفل دستگاه\n"
+            "  S  نمایش مجموع      C  پاک کردن مجموع\n"
+            "  u  لغو آخرین جمع    1  ارسال تکی به Serial 1\n"
+            "  2  ارسال تکی به Serial 2\n"
+            "  H  نگه‌داشتن نمایش   E  ذخیره قله\n"
+            "  F  نمایش وزن زنده")
+        translated = we2110_i18n.translate(tooltip, "en")
+        self.assertTrue(translated.startswith("Remote input functions (RBT):"))
+        self.assertIn("save peak value", translated)
+        self.assertFalse(PERSIAN.search(translated))
 
 
 if __name__ == "__main__":

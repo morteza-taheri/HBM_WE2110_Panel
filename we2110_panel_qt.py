@@ -110,7 +110,7 @@ class _LocalizedFileDialog:
 QFileDialog = _LocalizedFileDialog
 
 APP_NAME = "WE2110 Panel"
-APP_VER = "3.1.0"
+APP_VER = "3.2.0"
 APP_AUTHOR = "مرتضی طاهری"
 
 THEME_CHOICES = [("خودکار (ویندوز)", "auto"), ("روشن", "light"), ("تاریک", "dark")]
@@ -1188,6 +1188,19 @@ class Main(QMainWindow):
             self.say("خطای ارتباط سریال: %s" % error)
 
     # ---------------------------------------------------------------- ports
+    def _port_text(self, dev, desc):
+        """Port caption in the selected language; descriptions come untranslated."""
+        desc = i18n.translate(desc, self.language) if desc else desc
+        return dev if not desc else "%s  ·  %s" % (dev, desc)
+
+    def _retranslate_port_items(self):
+        """Re-label existing port entries without touching the status label."""
+        for combo in (self.cb_port, self.sel_port):
+            for i in range(combo.count()):
+                dev = combo.itemData(i)
+                desc = combo.itemData(i, Qt.UserRole + 1) or ""
+                combo.setItemText(i, self._port_text(dev, desc))
+
     def refresh_ports(self):
         ports = core.available_ports()
         current = self.cb_port.currentData()
@@ -1196,9 +1209,10 @@ class Main(QMainWindow):
         self.cb_port.clear()
         self.sel_port.clear()
         for dev, desc in ports:
-            text = dev if not desc else "%s  ·  %s" % (dev, desc)
-            self.cb_port.addItem(text, dev)
-            self.sel_port.addItem(text, dev)
+            text = self._port_text(dev, desc)
+            for combo in (self.cb_port, self.sel_port):
+                combo.addItem(text, dev)
+                combo.setItemData(combo.count() - 1, desc, Qt.UserRole + 1)
         if current:
             for i in range(self.cb_port.count()):
                 if self.cb_port.itemData(i) == current:
@@ -3132,6 +3146,10 @@ class Main(QMainWindow):
     def apply_language(self, language):
         self.language = language if language in {"fa", "en"} else "fa"
         i18n.apply_to_window(self, self.language)
+        # Port descriptions come from the enumerator, so the entries have to be
+        # re-labelled; the status line above them must not be overwritten.
+        if getattr(self, "cb_port", None) is not None:
+            self._retranslate_port_items()
         self.say("Ready" if self.language == "en" else "آماده")
 
     def on_language_changed(self, index):

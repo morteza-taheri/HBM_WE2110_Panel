@@ -6,7 +6,7 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 
 **نویسنده / Author:** مرتضی طاهری — Morteza Taheri
 **مخزن کد منبع / Source repository:** https://github.com/morteza-taheri/HBM_WE2110_Panel
-**نسخه / Version:** 3.1.0
+**نسخه / Version:** 3.2.0
 
 ---
 
@@ -107,7 +107,9 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 
 #### اجرای فایل آماده
 
-فایل `WE2110-Panel.exe` را اجرا کنید. هیچ پیش‌نیازی ندارد.
+فایل `WE2110-Panel-3.2.0-Windows-x64.exe` را از
+[صفحهٔ انتشار نسخه‌ها](https://github.com/morteza-taheri/HBM_WE2110_Panel/releases/latest)
+دانلود و اجرا کنید. هیچ پیش‌نیازی ندارد.
 
 #### اجرا از سورس
 
@@ -201,7 +203,10 @@ python -m PyInstaller --noconfirm --clean WE2110-Panel.spec
 HBM shipped the original `WE2110_Panel` configuration software in 2002 (Delphi 5).
 It is awkward to run on current Windows versions. This project reimplements the
 same functionality with **Python + Qt** and ships as a single self-contained
-`WE2110-Panel.exe` — no .NET, no Python installation required.
+Windows executable — no .NET, no Python installation required.
+
+Download `WE2110-Panel-3.2.0-Windows-x64.exe` from the
+[releases page](https://github.com/morteza-taheri/HBM_WE2110_Panel/releases/latest).
 
 The main purpose is **backing up every parameter of one indicator and restoring
 it onto another**, so a scale configuration only has to be built once.

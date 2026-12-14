@@ -1,9 +1,14 @@
+import os
+import re
 import sys
 import time
 from unittest.mock import patch
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import (
+    QAbstractButton, QApplication, QComboBox, QGroupBox, QLabel, QLineEdit,
+    QMessageBox, QTableWidget, QTabWidget, QWidget,
+)
 import we2110_core as core
-from we2110_panel_qt import Main
+from we2110_panel_qt import Main, APP_VER
 
 app = QApplication(sys.argv)
 
@@ -27,11 +32,14 @@ for icon_size in (16, 24, 32, 48, 256):
     assert not window.windowIcon().pixmap(icon_size, icon_size).isNull(), icon_size
 from we2110_i18n import about_html
 for language in ("fa", "en"):
-    about = about_html(language, "Morteza Taheri", "3.1.0")
+    about = about_html(language, "Morteza Taheri", APP_VER)
     assert "github.com/morteza-taheri/HBM_WE2110_Panel" in about
     assert "docs/PROTOCOL.md" in about
     assert "WE2110-User-Manual.pdf" in about
     assert "/issues" in about
+    assert "/blob/main/LICENSE" in about
+    # The About window must show exactly the version the binary was built from.
+    assert about.count(APP_VER) >= 2, language
 assert window.rows["PFT"].editors[0].maxLength() == 250
 assert window.rows["AFT"].editors[0].maxLength() == 50
 assert window.sel_stopbits.currentText() == "1"
@@ -51,10 +59,15 @@ window.cb_language.setCurrentIndex(1)
 assert "Command Reference" in window.viewer.toPlainText()
 print_menu = window.menuBar().actions()[1].menu()
 assert any(action.text() == "Setup Printer" for action in print_menu.actions())
-with patch("PySide6.QtPrintSupport.QPageSetupDialog") as page_setup:
-    window.setup_printer()
-assert page_setup.call_count == 1
-assert window.printer is not None
+# Qt printing needs the native Windows spooler, which the offscreen platform
+# does not provide; the dialog itself is still exercised where it is available.
+if sys.platform == "win32" and os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+    print("skip: QPrinter assertions (Windows offscreen has no print subsystem)")
+else:
+    with patch("PySide6.QtPrintSupport.QPageSetupDialog") as page_setup:
+        window.setup_printer()
+    assert page_setup.call_count == 1
+    assert window.printer is not None
 assert window.layoutDirection() == Qt.LeftToRight
 assert window.sel_stopbits.currentText() == "1"
 window.cb_language.setCurrentIndex(0)
@@ -320,3 +333,56 @@ try:
     assert core.build_command(pst_item) is None
 finally:
     os.unlink(utf8_par_path)
+
+
+# Full English coverage: no Persian UI caption may remain on any page.
+# Raw device values, PAR text fields and table cells are data, not captions,
+# so they are intentionally excluded from this scan.
+PERSIAN = re.compile(r"[\u0600-\u06FF]")
+window.cb_language.setCurrentIndex(1)
+assert window.language == "en"
+for _ in range(30):
+    app.processEvents()
+    time.sleep(0.01)
+
+leaks = {}
+for index in range(window.tabs.count()):
+    window.tabs.setCurrentIndex(index)
+    for _ in range(15):
+        app.processEvents()
+        time.sleep(0.01)
+    tab_name = window.tabs.tabText(index).strip()
+    found = set()
+
+    def note(text):
+        text = str(text or "").strip()
+        if text and PERSIAN.search(text):
+            found.add(text.splitlines()[0])
+
+    for widget in window.findChildren(QWidget):
+        if isinstance(widget, QGroupBox):
+            note(widget.title())
+        elif isinstance(widget, QLabel):
+            note(widget.text())
+        elif isinstance(widget, QAbstractButton):
+            note(widget.text())
+        elif isinstance(widget, QLineEdit):
+            note(widget.placeholderText())
+        if isinstance(widget, QComboBox):
+            for i in range(widget.count()):
+                note(widget.itemText(i))
+        note(widget.toolTip())
+    for action in window.menuBar().actions():
+        note(action.text())
+        if action.menu():
+            for sub in action.menu().actions():
+                note(sub.text())
+    for tab_widget in window.findChildren(QTabWidget):
+        for i in range(tab_widget.count()):
+            note(tab_widget.tabText(i))
+    if found:
+        leaks[tab_name] = sorted(found)
+
+assert not leaks, "Persian UI text remains in English mode: %r" % leaks
+print("English coverage: %d tabs scanned, no Persian UI text" % window.tabs.count())
+window.cb_language.setCurrentIndex(0)

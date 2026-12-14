@@ -33,6 +33,7 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     icon='assets/we2110.ico',
+    version='version_info.txt',
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,

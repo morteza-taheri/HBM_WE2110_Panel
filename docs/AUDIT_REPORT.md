@@ -1,5 +1,8 @@
 # WE2110 Panel — Technical Audit Report
 
+> **Note (2026-12-14):** this report documents the 3.1.0 audit baseline and is
+> kept as a historical record. The current release is 3.2.0.
+
 **Audit branch:** \`feature/we2110-virtual-device-audit\`  
 **Target baseline:** \`main\`  
 **Application version on this branch:** 3.1.0  

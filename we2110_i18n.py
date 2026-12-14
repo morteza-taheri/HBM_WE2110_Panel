@@ -26,6 +26,26 @@ _TRANSLATIONS = {
     "تنظیمات چاپگر — Serial 2 (PRS)": "Printer settings — Serial 2 (PRS)",
     "خطوط هدر پرینت (PST 1..6)": "Print header lines (PST 1..6)",
     "ورودی‌های ریموت (RBT 1..4)": "Remote inputs (RBT 1..4)",
+    "توابع ورودی ریموت (RBT):\n"
+    "  –  بدون تابع\n"
+    "  0  کلید ZERO        P  کلید PRINT\n"
+    "  t  کلید TARE        b  خالی کردن نمایش\n"
+    "  G  کلید GROSS       L  قفل دستگاه\n"
+    "  S  نمایش مجموع      C  پاک کردن مجموع\n"
+    "  u  لغو آخرین جمع    1  ارسال تکی به Serial 1\n"
+    "  2  ارسال تکی به Serial 2\n"
+    "  H  نگه‌داشتن نمایش   E  ذخیره قله\n"
+    "  F  نمایش وزن زنده":
+      "Remote input functions (RBT):\n"
+      "  –  no function\n"
+      "  0  ZERO key          P  PRINT key\n"
+      "  t  TARE key          b  clear display\n"
+      "  G  GROSS key         L  lock device\n"
+      "  S  show total        C  clear total\n"
+      "  u  undo last total   1  single send to Serial 1\n"
+      "  2  single send to Serial 2\n"
+      "  H  hold display      E  save peak value\n"
+      "  F  show live weight",
     "خواندن نقاط": "Read points", "راهنمای دستورها": "Command reference",
     "  نمایشگر / فایل  ": "  Viewer / File  ", "پاک کردن": "Clear",
     "نمایش راهنما": "Show help", "ارسال": "Send", "  کنسول  ": "  Console  ",
@@ -383,6 +403,44 @@ _TRANSLATIONS = {
     "قالب خودکار D": "Automatic format D",
     "قالب سفارشی": "Customer format",
     "قالب خودکار A تا D یا قالب سفارشی؛ مقدار خالی در پاسخ PRS? حفظ مقدار فعلی را ممکن می‌کند.": "Automatic format A–D or Customer format. A blank PRS? value leaves the current setting unchanged.",
+    "پورت باز شد ولی دستگاه به آدرس %d پاسخ نداد.\n\n"
+    "۱) مطمئن شوید SER 1 روی NET است (در AUTO.LO دستورها نادیده گرفته می‌شوند).\n"
+    "۲) BusScan را بزنید تا آدرس درست پیدا شود.\n"
+    "۳) Baud و Parity را بررسی کنید.":
+      "The port opened, but the device at address %d did not respond.\n\n"
+      "1) Make sure SER 1 is set to NET (in AUTO.LO every command is ignored).\n"
+      "2) Run BusScan to find the correct address.\n"
+      "3) Check baud rate and parity.",
+    "دستگاه پیدا شد، اما انتخاب مجدد آدرس %d ناموفق بود. قبل از ارسال فرمان، ارتباط را بررسی کنید.": "The device was found, but reselecting address %d failed. Check the connection before sending commands.",
+    "این عملیات %d نوشتن تجاری دارد و شمارنده TDD را افزایش می‌دهد.\n"
+    "TDD فعلی: %d  →  برآورد پس از عملیات: %d\n"
+    "فرمان‌ها: %s\n\nادامه بدهم؟":
+      "This operation includes %d trade-relevant writes and will increment the TDD counter.\n"
+      "Current TDD: %d  →  projected TDD after operation: %d\n"
+      "Commands: %s\n\nContinue?",
+    "TAV مقدار تار جاری دستگاه را تغییر می‌دهد و مستقیماً بر وزن خالص اثر دارد. این مقدار را فقط با اطلاع از وضعیت واقعی باسکول تنظیم کنید.\n\n"
+    "فرمان: %s\n\nادامه بدهم؟":
+      "TAV changes the current tare value on the device and directly affects the net weight. "
+      "Change this value only when you understand the actual scale state.\n\n"
+      "Command: %s\n\nContinue?",
+    "نوشتن LIC%d شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد.\nآیا ادامه می‌دهید؟": "Writing LIC%d increments the trade counter TDD by one.\nContinue?",
+    "%s\n\nتنظیمات ممکن است فقط در RAM باقی مانده باشند. وضعیت دستگاه را بررسی کنید.": "%s\n\nSettings may exist only in RAM. Check the device state.",
+    "این دستور شمارنده TDD را افزایش می‌دهد.\n"
+    "TDD فعلی: %d  →  برآورد پس از دستور: %d\n\n"
+    "دستور: %s\n\nادامه بدهم؟":
+      "This command increments the TDD counter.\n"
+      "Current TDD: %d  →  projected TDD after the command: %d\n\n"
+      "Command: %s\n\nContinue?",
+    "%d پارامتر تغییرکرده در فهرست زیر نوشته خواهد شد.\n"
+    "%d پارامتر بدون تغییر رد می‌شود.\n"
+    "%d پارامتر مشمول شمارنده تجاری است (اثر واقعی TDD باید روی دستگاه تأیید شود).%s\n\n"
+    "فهرست کامل فرمان‌های برنامه‌ریزی‌شده:\n%s%s\n\n"
+    "آیا با نوشتن تمام %d پارامتر فهرست‌شده موافق هستید؟":
+      "%d changed parameters will be written from the list below.\n"
+      "%d unchanged parameters will be skipped.\n"
+      "%d parameters are trade-relevant (the real TDD impact must be verified on the device).%s\n\n"
+      "Full list of planned commands:\n%s%s\n\n"
+      "Do you agree to write all %d listed parameters?",
 }
 def translate(text, language="fa"):
     value = str(text)
