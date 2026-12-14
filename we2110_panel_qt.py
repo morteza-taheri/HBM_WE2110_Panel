@@ -3209,7 +3209,16 @@ def _apply_windows_native_window_icons(window):
     try:
         import ctypes
         user32 = ctypes.windll.user32
-        hwnd = int(window.winId())
+        user32.LoadImageW.restype = ctypes.c_void_p
+        user32.LoadImageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint,
+            ctypes.c_int, ctypes.c_int, ctypes.c_uint,
+        ]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+        user32.SendMessageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t,
+        ]
+        hwnd = ctypes.c_void_p(int(window.winId()))
         image_icon = 1
         load_from_file = 0x0010
         load_default_size = 0x0040
@@ -3223,9 +3232,9 @@ def _apply_windows_native_window_icons(window):
         large = user32.LoadImageW(None, path, image_icon, cx_icon, cy_icon, flags)
         handles = [int(h) for h in (small, large) if h]
         if small:
-            user32.SendMessageW(hwnd, wm_seticon, icon_small, small)
+            user32.SendMessageW(hwnd, wm_seticon, icon_small, int(small))
         if large:
-            user32.SendMessageW(hwnd, wm_seticon, icon_big, large)
+            user32.SendMessageW(hwnd, wm_seticon, icon_big, int(large))
         # Do not destroy these handles while Explorer may still query the HWND.
         window._windows_taskbar_icon_handles = handles
     except Exception:  # noqa: BLE001 - retain Qt's normal icon fallback
