@@ -1,4 +1,4 @@
-# WE2110 Panel v3.0.0
+# WE2110 Panel v3.1.0
 
 نرم افزار پیکربندی، پشتیبان گیری و بازگردانی برای **HBM WE2110**
 
@@ -12,7 +12,17 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 
 `WE2110-Panel.exe` — standalone Windows executable (39 MB, single file, no .NET or Python required).
 
+## Changes in v3.1.0 / تغییرات نسخه ۳.۱.۰
+
+- Built-in virtual WE2110 device selectable as a serial port.
+- Simulator protocol tests and GitHub Actions CI.
+- Serial parity/data-bit settings are now applied to physical ports.
+- Safer backup restoration: setters are checked against the supported parameter map.
+- Fixed Poller thread shutdown naming collision and serial reader error handling.
+
 ## What is included / امکانات
+
+- **Virtual device / شبیه‌ساز** — built-in WE2110 protocol simulator selectable from the serial-port list; no physical indicator required for software tests.
 
 - **انتخاب** — COM port, baud, parity, data bits, 32 address fields, BusScan, change address
 - **اندازه گیری** — live weight, ADR/IDN/status, MAX/MIN/MAX-MIN, block diagram, ZERO / NET / TARE
@@ -41,6 +51,6 @@ Writing trade-relevant parameters increments the trade counter (`TDD`); at `6000
 
 - [README](https://github.com/morteza-taheri/HBM_WE2110_Panel#readme)
 - [Protocol notes](https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/main/docs/PROTOCOL.md)
-- [WE2110 user manual (PDF)](https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/main/docs/manual/WE2110-User-Manual.pdf)
+- [Original WE2110 user manual (PDF)](https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/main/docs/manual/WE2110-User-Manual.pdf)
 
 **License:** MIT

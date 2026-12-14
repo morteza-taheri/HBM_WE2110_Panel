@@ -79,6 +79,116 @@ polling `MSV?` every ~220 ms.
 | Serial 1 | 2 = RxD, 3 = TxD, 5 = Gnd, 6–9 = RS-422/485 (TB/TA/RB/RA) — **full duplex** |
 | Serial 2 | 3 = TxD, 4 = DTR, 5 = Gnd — **no RxD**, printer / remote display only |
 
+### Physical wiring (verified against HBM operating manual A2181-1.0, page 11)
+
+The following pin numbers are for the **WE2110 side**. The manual's DB9
+connector drawing is viewed from the solder side; do not mirror the numbering
+when checking a plug from its mating/front side.
+
+**RS-232, Serial 1 (PC/USB-RS232 adapter to WE2110):**
+
+| PC/adapter DB9 signal | PC/adapter pin | WE2110 Serial 1 signal | WE2110 pin |
+|---|---:|---|---:|
+| TxD | 3 | RxD | 2 |
+| RxD | 2 | TxD | 3 |
+| GND | 5 | GND | 5 |
+
+This is a **TX/RX crossover (null-modem) connection**, not a pin-for-pin
+straight-through cable. Use a genuine RS-232 adapter; do not connect TTL UART
+signals directly to the WE2110.
+
+**RS-422/485, Serial 1:**
+
+- WE2110 pins 6–9 are TB, TA, RB, RA respectively.
+- Use the HBM full-duplex four-wire connection diagram: host transmit pair
+  connects to the WE2110 receive pair, and host receive pair to the WE2110
+  transmit pair. Confirm A/B or TA/TB polarity against the actual converter
+  terminal labels; naming conventions differ between vendors.
+- Do not tie transmit and receive pairs together to create a two-wire bus.
+  The cited HBM drawing shows separate transmit/receive pairs; it does not
+  provide a two-wire shorting instruction.
+- RS-422/485 is selected in the WE2110 SERIAL/BITS configuration. When this
+  mode is selected, Serial 2 is not active. Pins 6–9 are shared with Serial 1.
+- Configure bus termination only at the physical bus ends and according to
+  the actual network topology and HBM interface specification.
+
+**Serial 2 (printer/remote output):** WE2110 pin 3 = TxD, pin 4 = DTR,
+pin 5 = GND. It is an output path; it has no receive pin for command
+communication. Do not use Serial 2 for this application's bidirectional
+command protocol.
+
+HBM specifies shielded connection cables and a broad-area shield connection
+to the connector housings at both ends for EMC protection.
+
+Official reference: [HBM WE2110 Operating Manual A2181-1.0, page 11](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf#page=11).
+
+### Optional digital I/O card (ZS) wiring
+
+The application's four-output test and four remote-input status display require
+the optional **WE2110/ZS** card. They are not available from the serial DB9
+connector and must not be wired to it. The ZS card uses a separate DB15-M
+connector; pin numbering below follows the HBM drawing's solder-side view.
+
+| ZS DB15 pin | Signal |
+|---:|---|
+| 3 | OutCom |
+| 1 | Out 1 |
+| 9 | Out 2 |
+| 2 | Out 3 |
+| 10 | Out 4 |
+| 6 | InCom |
+| 14 | In 1 |
+| 7 | In 2 |
+| 15 | In 3 |
+| 8 | In 4 |
+| Connector shell | Cable shield |
+
+**Outputs:** the ZS outputs are transistor/open-collector sinking outputs as shown in the HBM wiring diagram.
+Use an external 12–28 V DC supply; HBM specifies a maximum of 0.3 A. Connect
+OutCom to the supply return as shown by HBM, and wire each external relay/load
+between the positive supply and its corresponding Out1…Out4 pin. Do not drive
+a load directly from the PC or from the serial interface.
+
+**Inputs:** use the separate external 12–28 V DC input circuit. Connect InCom
+to the supply return and apply the positive input voltage to In1…In4 through
+the external contact/switch circuit as shown in the HBM diagram. Do not apply
+24 V to any RS-232/RS-422/485 or load-cell connector pin.
+
+The WE2110/ZCC combination card has a different DB15 pinout and analog
+signals; do not use the ZS pin table for a ZCC card. The application's digital
+I/O functions must be validated against the installed option-card type before
+connecting real relays or PLC wiring.
+
+Official reference: [HBM WE2110 Operating Manual A2181-1.0, page 13](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf#page=13).
+
+### Load-cell and supply wiring (hardware reference)
+
+The application does not configure or test the load-cell bridge wiring, but
+these WE2110 connector assignments matter when inspecting the complete
+installation. The load-cell connector is a separate DB9-M connector:
+
+| DB9 pin | 6-wire load cell | 4-wire load cell |
+|---:|---|---|
+| 1 | Excitation + | Excitation + |
+| 2 | Sense + | not used |
+| 9 | Signal + | Signal + |
+| 4 | Sense − | not used |
+| 3 | Excitation − | Excitation − |
+| 8 | Signal − | Signal − |
+| Shell | Cable shield | Cable shield |
+
+Use the manufacturer's connection diagram for bridge wiring and shield
+termination; do not confuse this load-cell DB9 with the serial interface DB9.
+
+**Identify the power-supply variant from the device label before wiring:**
+the AC variant is specified for 110–240 V AC, 48–60 Hz (8 VA); the DC variant is
+specified for 12–24 V DC nominal (10 VA; HBM specifications list 10–30 V DC maximum). HBM explicitly warns that connecting 230 V AC to
+the 12–24 V DC variant will destroy the unit. Power and internal service work
+must be performed by qualified personnel with the unit isolated as specified
+in the operating manual.
+
+Official reference: [HBM WE2110 Operating Manual A2181-1.0, pages 5, 11–12](https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/a2181.pdf).
+
 ---
 
 ## 3. Reply formats of the indexed parameters
@@ -181,3 +291,89 @@ the documented command set alone.
 | Printer header lost its padding | `PST` strings are positional; trimming spaces breaks the layout |
 | `LBT1` + `1` → `LBT11` | indexed setters need a comma: `LBT1,1` |
 | `CLK` rejected | the unit wants six numbers `hh,mm,ss,dd,mm,yy`, not a dotted string |
+
+
+---
+
+## 7. Built-in software simulator
+
+The application exposes `VIRTUAL:WE2110` as a synthetic serial port. The
+endpoint implements the pyserial byte-stream surface and is consumed by the
+same `Device` reader thread and `Demux` used for a physical port.
+
+- Select-unit command `Sxx` is required before requests are accepted.
+- The default simulated address is 1; BusScan should find only that address.
+- Query/set commands use CRLF-terminated replies. Successful writes return
+  `0`, unsupported requests return `?`; the simulator returns synthetic
+  non-zero code `3` when a trade-guarded write is attempted at/after TDD 60000.
+- Indexed parameters reproduce the observed reply differences: IAD/LIV echo
+  the index, while LIC/PST/LBT/RBT/MDD do not.
+- `MSV?` returns a smoothly varying numeric weight; the application reads it
+  through its normal NET-mode poller.
+- `PORd,d,d,d` controls the four digital outputs using the comma-separated
+  values sent by the I/O test page (the compact `PORdddd` form is also accepted
+  by the simulator); `POR?` reflects those four output states followed by the
+  four simulated remote-input states.
+- Trade-guarded writes increment the simulated TDD counter and stop being
+  accepted at 60000. This lock response is a simulator convention, not a claim
+  that the physical firmware uses the same numeric error code.
+- The simulator has no connection to a real indicator and cannot increment a
+  real device's counter.
+- `RES` silently resets the selected communication session and requires a
+  new `Sxx`; persistent parameters and the monotonic trade counter are kept.
+  This avoids treating a unit reset as a factory-default restore.
+- Its byte reader follows pyserial's FIFO and partial-read semantics. Partial
+  chunks are retained in a private buffer so a later reply can never overtake
+  the remainder of an earlier reply.
+
+This is a protocol-level test double, not a complete firmware emulator.
+Electrical signalling, physical serial timing, noise, disconnections caused by
+hardware, and undocumented firmware behaviour remain outside its scope.
+
+
+### Device-side persistence and access control
+
+WE2110 P54 settings that specify TDD1 must be committed to non-volatile
+memory with the dedicated Save TDD1 action after parameter writes. TDD1 saves
+current settings; TDD2 reloads the previously saved settings; TDD0 loads
+factory defaults and is intentionally blocked. Full interface access can be
+password-protected with DPF; use the masked Full password field to unlock.
+The password is not stored by the application.
+
+
+## TDD persistence and DPF access
+
+- TDD1: commit current settings to non-volatile memory.
+- TDD2: reload the last saved settings; unsaved RAM changes are discarded.
+- TDD0: restore factory defaults and affect the trade counter. The application
+  blocks all direct TDD setter commands; only the explicit TDD1 save button is
+  exposed.
+- DPF?: query Full-interface lock state. When locked, send DPF followed by
+  the six-digit Full password to unlock. The application uses a masked field
+  and does not store or log the password.
+- DPS is the separate Safe-setup password and is not used as the Full
+  interface password.
+
+
+### Trade-counter classification (P54)
+
+- Trade-counter protected: ENU, IAD, ICR, LDW, LIC, LWT, MDD, MTD and WMD.
+- ZST: field 1 is not trade-counted; fields 2–4 are.
+- CWT: requires persistent saving where specified, but does not increment the
+  trade counter.
+- TDD0 is destructive factory-default restore and is blocked by the app.
+
+
+For inductive external loads (for example relay coils), provide suppression
+appropriate to the load and wiring design; do not assume the indicator output
+has external-load protection beyond the rating stated in the HBM manual.
+
+
+### BDR reference note
+
+The P54 command reference's BDR summary says “4 parameters”, but its parameter
+table and worked command example contain five values: baud code, parity, data
+bits, stop bits and RS-485 termination. The application follows the five-field
+table/example and refuses to write the Serial page if the first four fields
+do not match the open PC COM-port framing. The separate SERIAL/BITS selection
+(RS-232 versus RS-485 and DTR) remains a device-side setting.

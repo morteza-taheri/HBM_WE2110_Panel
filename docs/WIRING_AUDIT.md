@@ -148,9 +148,11 @@ the power-supply board can be damaged.
 - POR? must return eight binary flags before the output-test controls are
   enabled. If the response is missing or malformed, new output activation is
   blocked; a command to turn all outputs off remains permitted.
-- TDD1 saves current device settings. Before using it, disable output-test
-  mode and ensure physical outputs are off; TDD1 may also save the current
-  tare value.
+- TDD1 saves current device settings and may also save the current tare
+  value. Before using it, disable output-test mode. The application now
+  requires a valid POR? response containing exactly four output and four input
+  bits, and all four outputs must be OFF. A missing, malformed or timed-out
+  POR? response blocks TDD1; an unknown state is never treated as OFF.
 
 ## 9. Physical commissioning checklist
 

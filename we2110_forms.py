@@ -23,6 +23,7 @@ offered in the dropdown together with the raw code that goes on the wire; an
 unknown code from the unit is kept verbatim instead of being silently replaced.
 """
 
+from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QPlainTextEdit, QVBoxLayout,
@@ -123,6 +124,20 @@ class SliceRow(QFrame):
                 w = QLineEdit()
                 if width:
                     w.setFixedWidth(width)
+            if isinstance(w, QLineEdit) and self.key in {"PFT", "AFT"}:
+                # HBM specifies AFT up to 50 characters and PFT up to 250.
+                w.setMaxLength(250 if self.key == "PFT" else 50)
+            if self.key == "COF" and n == 0 and isinstance(w, QComboBox):
+                w.setToolTip("قالب‌های باینری ۰، ۲، ۴، ۶ و ۸ برای نمایش زنده وزن در این نسخه پشتیبانی نمی‌شوند؛ برای نمایش وزن از یکی از قالب‌های ASCII استفاده کنید.")
+            if self.key == "PRS":
+                if n == 2 and isinstance(w, QComboBox):
+                    w.setToolTip("قالب خودکار A تا D یا قالب سفارشی؛ مقدار خالی در پاسخ PRS? حفظ مقدار فعلی را ممکن می‌کند.")
+                elif n == 3 and isinstance(w, QLineEdit):
+                    w.setValidator(QIntValidator(0, 20, w))
+                    w.setToolTip("تعداد ستون خالی: از ۰ تا ۲۰")
+                elif n == 4 and isinstance(w, QLineEdit):
+                    w.setValidator(QIntValidator(0, 10, w))
+                    w.setToolTip("تعداد ردیف خالی: از ۰ تا ۱۰")
             self.editors.append(w)
 
             cap = QLabel(label)
@@ -186,12 +201,24 @@ class SliceRow(QFrame):
             if isinstance(w, QPlainTextEdit):
                 w.setPlainText(value)
             elif isinstance(w, QComboBox):
-                hit = None
+                hit_index = -1
                 for i in range(w.count()):
                     if str(w.itemData(i)) == value:
-                        hit = w.itemText(i)
+                        hit_index = i
                         break
-                w.setCurrentText(hit if hit is not None else value)
+                if hit_index >= 0:
+                    # Select by index, not display text. setCurrentText() can
+                    # leave a non-editable combo on its previous item on some
+                    # Qt builds even when the supplied text matches.
+                    w.setCurrentIndex(hit_index)
+                elif value == "":
+                    # A blank protocol field is meaningful (notably PRS3,
+                    # which the device omits from PRS? replies). A non-editable
+                    # combo cannot display it via setCurrentText(""); clear the
+                    # selection explicitly so it cannot masquerade as option 0.
+                    w.setCurrentIndex(-1)
+                else:
+                    w.setCurrentText(value)
             else:
                 w.setText(value)
 
@@ -220,10 +247,16 @@ class SliceRow(QFrame):
         return ",".join(vals)
 
     def command(self):
-        """Full set command, or None when the row holds no value."""
+        """Full set command, or None when the row holds no value or invalid input."""
+        for w in self.editors:
+            if (isinstance(w, QLineEdit) and w.validator() and w.text().strip()
+                    and not w.hasAcceptableInput()):
+                return None
         arg = self.argument()
         if arg == "":
             return None
+        if self.key == "PRS":
+            return "PRS," + arg
         if self.index is None:
             return "%s%s" % (self.key, arg)
         return "%s%d,%s" % (self.key, self.index, arg)
@@ -257,22 +290,37 @@ F_ICR = [("Measuring Rate", "e", None, 110)]
 F_IAD = [("Nominal load", "e", None, 120),
          ("Decimal point", "e", None, 100),
          ("Resolution d", "e", None, 100),
-         ("x10", "c", [("OFF", "0"), ("ON", "1")], 120),
-         ("پارامتر ۵", "e", None, 100)]
+         ("x10", "c", [("OFF", "0"), ("ON", "1")], 120)]
 F_CWT = [("Calibration Weight", "e", None, 150)]
-F_COF = [("Output format", "e", None, 130)]
+F_COF = [("قالب خروجی COF", "c", [
+    ("۰ - باینری ۴ بایت، MSB اول", "0"),
+    ("۱ - ASCII، فقط وزن", "1"),
+    ("۲ - باینری ۲ بایت، MSB اول", "2"),
+    ("۳ - ASCII، فقط وزن (پیش‌فرض)", "3"),
+    ("۴ - باینری ۴ بایت، LSB اول", "4"),
+    ("۵ - ASCII، وزن و آدرس", "5"),
+    ("۶ - باینری ۲ بایت، LSB اول", "6"),
+    ("۷ - ASCII، وزن و آدرس", "7"),
+    ("۸ - باینری ۴ بایت همراه وضعیت (P54x+)", "8"),
+    ("۹ - ASCII، وزن، آدرس و وضعیت (نامناسب گذرگاه)", "9"),
+    ("۱۰ - ASCII، وزن، آدرس و وضعیت", "10"),
+    ("۱۱ - ASCII، وضعیت توسعه‌یافته", "11"),
+], 270)]
 F_PRS = [("SER 2", "c", [("OFF", "0"), ("AUTO.LO", "1"), ("PRINT", "2"),
                          ("SINGLE", "3")], 150),
          ("نوع چاپ", "c", [("Single line", "0"), ("Double line", "1"), ("Ticket", "2"),
-                          ("Auto Single", "3"), ("Auto Double", "4"), ("Auto Ticket", "5"),
-                          ("Total", "6"), ("Auto Total", "7")], 150),
-         ("Offset Columns", "e", None, 70),
-         ("Offset Rows", "e", None, 70),
-         ("Source", "c", [("DISPLAY", "0"), ("GROSS", "1"), ("NET", "2"),
-                          ("TOTAL", "3")], 140),
-         ("پارامتر ۶", "e", None, 70)]
+                                   ("Auto Single", "3"), ("Auto Double", "4"), ("Auto Ticket", "5"),
+                                   ("Total", "6"), ("Auto Total", "7")], 150),
+         ("قالب ارسال خودکار (PRS3)", "c", [
+             ("قالب خودکار A", "1"), ("قالب خودکار B", "2"),
+             ("قالب خودکار C", "3"), ("قالب خودکار D", "4"),
+             ("قالب سفارشی", "5")], 170),
+         ("تعداد ستون خالی (PRS4)", "e", None, 100),
+         ("تعداد ردیف خالی (PRS5)", "e", None, 100),
+         ("منبع چاپ (PRS6)", "c", [("DISPLAY", "0"), ("GROSS", "1"), ("NET", "2"),
+                                 ("TOTAL", "3")], 140)]
 F_PST = [("متن", "e", None, 0)]
-F_PFT = [("Customized Printout", "t", None, 0)]
+F_PFT = [("Customized Printout (max 250 characters)", "e", None, 0)]
 F_AFT = [("Auto Output String", "e", None, 0)]
 F_RBT = [("Function", "e", None, 160)]
 F_LIC = [("مقدار", "e", None, 130)]

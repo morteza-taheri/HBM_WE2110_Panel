@@ -42,12 +42,78 @@ from PySide6.QtWidgets import (
 import we2110_core as core
 import we2110_forms as forms
 import we2110_theme as theme
+import we2110_i18n as i18n
+
+# Translate standard dialogs at the presentation boundary. Protocol strings,
+# parameter values and command payloads are never passed through this layer.
+_QMessageBox = QMessageBox
+_QFileDialog = QFileDialog
+
+class _LocalizedMessageBox:
+    Yes = _QMessageBox.Yes
+    No = _QMessageBox.No
+    Ok = _QMessageBox.Ok
+    Cancel = _QMessageBox.Cancel
+
+    @staticmethod
+    def _args(parent, title, text):
+        language = getattr(parent, "language", "fa")
+        return i18n.translate(title, language), i18n.translate(text, language)
+
+    @staticmethod
+    def information(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.information(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def warning(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.warning(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def critical(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.critical(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def question(parent, title, text, *args, **kwargs):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.question(parent, title, text, *args, **kwargs)
+
+    @staticmethod
+    def about(parent, title, text):
+        title, text = _LocalizedMessageBox._args(parent, title, text)
+        return _QMessageBox.about(parent, title, text)
+
+QMessageBox = _LocalizedMessageBox
+
+class _LocalizedFileDialog:
+    @staticmethod
+    def _call(method, parent, args, kwargs):
+        language = getattr(parent, "language", "fa")
+        values = list(args)
+        if values:
+            values[0] = i18n.translate(values[0], language)
+        if len(values) > 2:
+            values[2] = i18n.translate(values[2], language)
+        return method(parent, *values, **kwargs)
+
+    @staticmethod
+    def getOpenFileName(parent, *args, **kwargs):
+        return _LocalizedFileDialog._call(_QFileDialog.getOpenFileName, parent, args, kwargs)
+
+    @staticmethod
+    def getSaveFileName(parent, *args, **kwargs):
+        return _LocalizedFileDialog._call(_QFileDialog.getSaveFileName, parent, args, kwargs)
+
+QFileDialog = _LocalizedFileDialog
 
 APP_NAME = "WE2110 Panel"
-APP_VER = "3.0"
+APP_VER = "3.1.0"
 APP_AUTHOR = "مرتضی طاهری"
 
 THEME_CHOICES = [("خودکار (ویندوز)", "auto"), ("روشن", "light"), ("تاریک", "dark")]
+LANGUAGE_CHOICES = [("فارسی", "fa"), ("English", "en")]
 BAUD_RATES = ["1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"]
 PARITIES = [("none", "N"), ("even", "E"), ("odd", "O")]
 DATABITS = ["8", "7"]
@@ -229,14 +295,20 @@ class Main(QMainWindow):
         self.setWindowIcon(app_icon())
         self.resize(1060, 780)
 
+        self.language = "fa"
         self.dev = None
+        self._pending_error = None
         self.poller = None
+        self._cof_format = None
+        self._cof_ready = False
         self.weight = None
         self.wmin = None
         self.wmax = None
         self.frames = 0
         self.frames_seen = 0
         self.status_text = ""
+        self._por_read_pending = False
+        self._zs_io_available = None
         self.rows = {}
         self.addr_buttons = {}
         self.scan_result = {}
@@ -254,6 +326,10 @@ class Main(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
         self.timer.start(60)
+
+        self.por_timer = QTimer(self)
+        self.por_timer.setInterval(1000)
+        self.por_timer.timeout.connect(self.read_por)
 
         self.theme_timer = QTimer(self)
         self.theme_timer.timeout.connect(self._watch_system_theme)
@@ -283,6 +359,9 @@ class Main(QMainWindow):
         m_print = bar.addMenu("چاپ")
         a = QAction("چاپ همهٔ پارامترها", self)
         a.triggered.connect(self.print_all)
+        m_print.addAction(a)
+        a = QAction("تنظیم چاپگر", self)
+        a.triggered.connect(self.setup_printer)
         m_print.addAction(a)
 
         m_help = bar.addMenu("راهنما")
@@ -358,6 +437,11 @@ class Main(QMainWindow):
         self.btn_conn.setFixedWidth(96)
         lay.addWidget(self.btn_conn)
 
+        self.btn_save_device = _btn("ذخیره TDD1", self.save_device_settings)
+        self.btn_save_device.setFixedWidth(112)
+        self.btn_save_device.setEnabled(False)
+        lay.addWidget(self.btn_save_device)
+
         lay.addStretch(1)
 
         self.lbl_head_weight = _lab("---", "blockval")
@@ -375,6 +459,14 @@ class Main(QMainWindow):
         self.cb_theme.setFixedWidth(130)
         self.cb_theme.currentIndexChanged.connect(self.on_theme_changed)
         lay.addWidget(self.cb_theme)
+
+        lay.addWidget(_lab("زبان:", "dark"))
+        self.cb_language = QComboBox()
+        for label, _code in LANGUAGE_CHOICES:
+            self.cb_language.addItem(label)
+        self.cb_language.setFixedWidth(105)
+        self.cb_language.currentIndexChanged.connect(self.on_language_changed)
+        lay.addWidget(self.cb_language)
         return head
 
     # ------------------------------------------------------------ tab: select
@@ -409,11 +501,27 @@ class Main(QMainWindow):
         self.sel_bits = QComboBox()
         self.sel_bits.addItems(DATABITS)
         g.addWidget(self.sel_bits, 3, 1)
+
+        g.addWidget(_lab("Stop bits"), 4, 0)
+        self.sel_stopbits = QComboBox()
+        self.sel_stopbits.addItems(["1", "2"])
+        self.sel_stopbits.setCurrentText("1")
+        g.addWidget(self.sel_stopbits, 4, 1)
         g.setColumnStretch(1, 1)
 
         self.btn_apply_link = _btn("اتصال با این تنظیمات", self.connect_with_select)
-        g.addWidget(self.btn_apply_link, 4, 0, 1, 3)
-        g.setRowStretch(5, 1)
+        g.addWidget(self.btn_apply_link, 5, 0, 1, 3)
+
+        g.addWidget(_lab("Full password (6 digits)"), 6, 0)
+        self.in_full_password = QLineEdit()
+        self.in_full_password.setEchoMode(QLineEdit.Password)
+        self.in_full_password.setMaxLength(6)
+        self.in_full_password.setPlaceholderText("••••••")
+        g.addWidget(self.in_full_password, 6, 1)
+        self.btn_unlock_full = _btn("بازکردن دسترسی کامل", self.unlock_full_access)
+        g.addWidget(self.btn_unlock_full, 6, 2)
+        g.addWidget(_lab("رمز فقط برای بازکردن دسترسی به دستگاه ارسال می‌شود و ذخیره یا در گزارش ثبت نمی‌شود.", "hint"), 7, 0, 1, 3)
+        g.setRowStretch(8, 1)
         top.addWidget(box)
 
         bus = QGroupBox("Bus Overview")
@@ -626,7 +734,7 @@ class Main(QMainWindow):
         cg.addWidget(_lab("Bus Termination"))
         self.cb_term = QComboBox()
         self.cb_term.addItem("OFF  [0]", "0")
-        self.cb_term.addItem("ON  [t]", "t")
+        self.cb_term.addItem("ON  [1]", "1")
         self.cb_term.setEditable(True)
         self.cb_term.setFixedWidth(130)
         cg.addWidget(self.cb_term)
@@ -637,6 +745,10 @@ class Main(QMainWindow):
         self.lbl_cof_hint = _lab("", "hint")
         cg.addWidget(self.lbl_cof_hint, 1)
         lay.addWidget(com)
+        lay.addWidget(_lab(
+            "حالت RS-232/RS-485 و DTR از منوی خود دستگاه (SERIAL > BITS) تنظیم می‌شود؛ "
+            "این صفحه فقط BDR و قالب/تنظیمات پورت را می‌خواند و حالت فیزیکی رابط را تغییر نمی‌دهد.",
+            "hint"))
 
         prn = QGroupBox("تنظیمات چاپگر — Serial 2 (PRS)")
         pg = QVBoxLayout(prn)
@@ -785,6 +897,7 @@ class Main(QMainWindow):
         g.addWidget(_lab("LIC position"), 0, 2)
 
         self.lic_edit = {}
+        self.lic_write_btn = {}
         self.lic_chk = {}
         self.lic_raw = {}
         for n in range(1, 6):
@@ -796,6 +909,7 @@ class Main(QMainWindow):
             b = _btn("Write LIC%d" % n, lambda _=False, k=n: self.write_lic(k))
             b.setFixedWidth(140)
             g.addWidget(b, n, 1)
+            self.lic_write_btn[n] = b
 
             h = QHBoxLayout()
             c = QCheckBox("LIC%d on" % n)
@@ -830,7 +944,7 @@ class Main(QMainWindow):
         bar = QHBoxLayout()
         bar.addWidget(_btn("Open…", self.open_text_file))
         bar.addWidget(_btn("Print", self.print_viewer))
-        bar.addWidget(_btn("راهنمای دستورها", lambda: self.viewer.setPlainText(CMD_HELP)))
+        bar.addWidget(_btn("راهنمای دستورها", self._set_command_help))
         bar.addStretch(1)
         self.lbl_viewer_path = _lab("", "hint")
         bar.addWidget(self.lbl_viewer_path)
@@ -898,12 +1012,18 @@ class Main(QMainWindow):
             b = _btn("Enable Output %d Test" % n,
                      lambda _=False, k=n: self.toggle_out_test(k))
             b.setFixedWidth(190)
+            b.setEnabled(False)
             h.addWidget(b)
             self.io_btn[n] = b
             h.addStretch(1)
             il.addWidget(box)
         il.addWidget(_lab("وضعیت ورودی‌ها هر ثانیه با دستور POR? خوانده می‌شود. "
-                          "این صفحه به کارت ست‌پوینت WE2110/ZS نیاز دارد.", "hint"))
+                          "این قابلیت به کارت اختیاری WE2110/ZS نیاز دارد. "
+                          "ورودی‌ها و خروجی‌ها به مدار خارجی ۱۲ تا ۲۸ ولت DC نیاز دارند؛ "
+                          "حداکثر جریان هر خروجی ۰٫۳ آمپر است. "
+                          "تیک‌زدن خروجی می‌تواند رله یا عملگر واقعی را فعال کند؛ "
+                          "قبل از تست بار را ایمن کنید. "
+                          "پایه‌های DB15 را با کانکتور سریال DB9 اشتباه نگیرید.", "hint"))
         il.addStretch(1)
         inner.addTab(iot, "  تست I/O  ")
 
@@ -978,7 +1098,7 @@ class Main(QMainWindow):
         return row
 
     def say(self, text):
-        self.statusBar().showMessage(text, 8000)
+        self.statusBar().showMessage(i18n.translate(text, self.language), 8000)
 
     def log_line(self, direction, text):
         stamp = dt.datetime.now().strftime("%H:%M:%S")
@@ -1002,17 +1122,17 @@ class Main(QMainWindow):
         self.prog.setRange(0, 0)
 
     def _tick(self):
-        # finished background jobs
-        keep = []
-        for job, done in self.jobs:
+        # Process a snapshot. Callbacks may enqueue follow-up jobs; keep those
+        # newly scheduled jobs instead of overwriting them with the old list.
+        pending, self.jobs = self.jobs, []
+        for job, done in pending:
             if job.is_alive():
-                keep.append((job, done))
+                self.jobs.append((job, done))
                 continue
             try:
                 done(job.result, job.error)
             except Exception as exc:                  # noqa: BLE001
                 self.log_line("!!", "callback: %s" % exc)
-        self.jobs = keep
 
         # weight frames
         got = False
@@ -1042,10 +1162,20 @@ class Main(QMainWindow):
         if got:
             self._refresh_weight_labels()
 
+        if self._pending_error:
+            error = self._pending_error
+            self._pending_error = None
+            self.log_line("!!", "serial reader: %s" % error)
+            if self.dev and not self.dev.is_open:
+                self.disconnect_device()
+            self.say("خطای ارتباط سریال: %s" % error)
+
     # ---------------------------------------------------------------- ports
     def refresh_ports(self):
         ports = core.available_ports()
         current = self.cb_port.currentData()
+        if current is None:
+            current = getattr(self, "cfg", {}).get("port")
         self.cb_port.clear()
         self.sel_port.clear()
         for dev, desc in ports:
@@ -1058,12 +1188,13 @@ class Main(QMainWindow):
                     self.cb_port.setCurrentIndex(i)
                     self.sel_port.setCurrentIndex(i)
                     break
-        self.lbl_scan_info.setText(
-            "پورت‌های موجود: %s" % (", ".join(d for d, _ in ports) or "هیچ"))
+        i18n.set_text(self.lbl_scan_info,
+                      "پورت‌های موجود: %s" % (", ".join(d for d, _ in ports) or "هیچ"),
+                      self.language)
 
     def list_ports(self):
         lines = ["%-8s %s" % (d, desc) for d, desc in core.available_ports()]
-        self.raw_view.appendPlainText("پورت‌ها:\n" + ("\n".join(lines) or "هیچ"))
+        self.raw_view.appendPlainText(i18n.translate("پورت‌ها:\n", self.language) + ("\n".join(lines) or i18n.translate("هیچ", self.language)))
 
     # -------------------------------------------------------------- connect
     def connect_with_select(self):
@@ -1083,11 +1214,17 @@ class Main(QMainWindow):
             QMessageBox.warning(self, "پورت", "هیچ پورتی انتخاب نشده است.")
             return
         baud = int(self.cb_baud.currentText())
+        parity_code = dict(PARITIES).get(self.sel_parity.currentText(), "N")
+        data_bits = int(self.sel_bits.currentText())
+        stop_bits = int(self.sel_stopbits.currentText())
         self.say("در حال باز کردن %s ..." % port)
+        self._cof_ready = False
+        self._cof_format = None
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.dev = core.Device(port, baud, on_frame=self._on_frame,
-                                   on_error=self._on_error)
+                                   on_error=self._on_error, parity=parity_code,
+                                   bytesize=data_bits, stopbits=stop_bits)
         except Exception as exc:                      # noqa: BLE001
             QApplication.restoreOverrideCursor()
             self.dev = None
@@ -1102,9 +1239,20 @@ class Main(QMainWindow):
             ok = False
         QApplication.restoreOverrideCursor()
 
-        self.btn_conn.setText("قطع")
+        i18n.set_text(self.btn_conn, "قطع", self.language)
+        self.btn_save_device.setEnabled(bool(ok))
         if ok:
-            self.say("متصل شد — آدرس %d پاسخ داد." % addr)
+            self._zs_io_available = None
+            self.por_timer.start()
+            self.read_por()
+            if self.dev.is_simulated:
+                self.say("به شبیه‌ساز WE2110 متصل شد — سخت‌افزار واقعی استفاده نمی‌شود.")
+                self.lbl_active.setText("SIMULATOR · ADR %d" % addr)
+                i18n.set_text(self.lbl_scan_info,
+                              "حالت آزمایشی: پاسخ‌ها و وزن به‌صورت مجازی تولید می‌شوند.",
+                              self.language)
+            else:
+                self.say("متصل شد — آدرس %d پاسخ داد." % addr)
             self.read_measure_meta()
             QTimer.singleShot(1400, self._maybe_start_poller)
         else:
@@ -1117,16 +1265,61 @@ class Main(QMainWindow):
                 "۲) BusScan را بزنید تا آدرس درست پیدا شود.\n"
                 "۳) Baud و Parity را بررسی کنید." % addr)
 
+    def _output_test_active(self):
+        return any(box.isEnabled() for box in self.io_chk_out.values())
+
+    def _disable_output_test_controls(self):
+        for n in range(1, 5):
+            self.io_chk_out[n].setChecked(False)
+            self.io_chk_out[n].setEnabled(False)
+            self.io_btn[n].setText("Enable Output %d Test" % n)
+
+    def _clear_test_outputs(self):
+        if not self._output_test_active():
+            return True
+        if not self.dev or not self.dev.is_open:
+            return False
+        try:
+            code, msg = self.dev.execute("POR0,0,0,0", timeout=1.2)
+        except Exception as exc:                       # noqa: BLE001
+            self.log_line("!!", "POR safe-off: %s" % exc)
+            return False
+        if code != "0":
+            self.log_line("!!", "POR safe-off rejected: %s" % msg)
+            return False
+        self._disable_output_test_controls()
+        self.say("خروجی‌های تست قبل از قطع ارتباط به حالت OFF بازگردانده شدند.")
+        return True
+
     def disconnect_device(self):
+        if self.dev and self._output_test_active():
+            if not self._clear_test_outputs():
+                QMessageBox.warning(
+                    self, "وضعیت خروجی‌ها نامشخص",
+                    "ارسال فرمان خاموش‌کردن خروجی‌های تست تأیید نشد. "
+                    "تا زمانی که ارتباط برقرار است، اتصال قطع نشد. "
+                    "وضعیت فیزیکی بارها را نیز بررسی کنید.")
+                if self.dev.is_open:
+                    return
+                self._disable_output_test_controls()
         self._stop_poller()
+        self._cof_ready = False
+        self._cof_format = None
         if self.dev:
             try:
                 self.dev.close()
             except Exception:                          # noqa: BLE001
                 pass
+        was_simulated = bool(self.dev and self.dev.is_simulated)
         self.dev = None
-        self.btn_conn.setText("اتصال")
-        self.say("قطع شد.")
+        i18n.set_text(self.btn_conn, "اتصال", self.language)
+        self.btn_save_device.setEnabled(False)
+        self.por_timer.stop()
+        self._zs_io_available = None
+        self._por_read_pending = False
+        for button in self.io_btn.values():
+            button.setEnabled(False)
+        self.say("اتصال شبیه‌ساز قطع شد." if was_simulated else "قطع شد.")
 
     def _on_error(self, text):
         self._pending_error = text
@@ -1138,24 +1331,27 @@ class Main(QMainWindow):
         self.frame_q.put(payload)
 
     def _apply_frame(self, payload):
-        info = core.parse_frame(payload)
         self.frames += 1
-        self.frames_seen += 1
+        if not self._cof_ready or not core.is_ascii_cof(self._cof_format):
+            return
+        info = core.parse_frame(payload)
+        # Only a successfully parsed numeric weight proves that the device is
+        # actually streaming usable weight data. Unparsed/status frames must
+        # not suppress the NET-mode MSV? poller.
         if info["weight"] is not None:
             self.weight = info["weight"]
+            self.frames_seen += 1
         self.status_text = info["status"]
 
     def _apply_msv(self, text):
-        raw = str(text).strip().replace(" ", "")
-        m = re.match(r"^([+-]?)(\d+(?:[.,]\d+)?)$", raw)
-        if not m:
+        value = core.parse_msv_weight(text)
+        if value is None:
+            raw = str(text).strip()
+            if raw and raw != getattr(self, "_last_bad_msv", None):
+                self._last_bad_msv = raw
+                self.log_line("??", "پاسخ MSV? قابل‌تجزیه نیست: %s" % raw)
             return
-        try:
-            value = float(m.group(2).replace(",", "."))
-        except ValueError:
-            return
-        if m.group(1) == "-":
-            value = -value
+        self._last_bad_msv = None
         self.weight = value
         self.frames += 1
         self.frames_seen += 1
@@ -1175,11 +1371,27 @@ class Main(QMainWindow):
         self.lbl_min.setText("%+.3f" % self.wmin)
         self.lbl_max.setText("%+.3f" % self.wmax)
         self.lbl_span.setText("%+.3f" % (self.wmax - self.wmin))
-        self.lbl_w_status.setText("حرکت" if self.status_text else "پایدار")
+        i18n.set_text(self.lbl_w_status, "حرکت" if self.status_text else "پایدار", self.language)
 
     def _maybe_start_poller(self):
-        if not self.dev or self.poller:
+        if not self.dev:
             return
+        if not self._cof_ready:
+            self._stop_poller()
+            return
+        if not core.is_ascii_cof(self._cof_format):
+            self._stop_poller()
+            if self._cof_format is None:
+                message = "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد."
+            else:
+                message = "قالب COF%d باینری است؛ نمایش زنده وزن در این نسخه غیرفعال است. یک قالب ASCII انتخاب کنید." % self._cof_format
+            self.lbl_w_status.setText(i18n.translate(message, self.language))
+            self.say(message)
+            return
+        if self.poller:
+            return
+        if self._cof_format == 9:
+            self.say("COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.")
         if self.frames_seen > 3:
             self.say("جریان پیوستهٔ وزن دریافت می‌شود.")
             return
@@ -1200,68 +1412,111 @@ class Main(QMainWindow):
         self.sp_addr.setValue(addr)
         if not self.need_dev():
             return
+        self._stop_poller()
+        self._cof_ready = False
+        self._cof_format = None
         ok = False
         try:
             ok = self.dev.select(addr)
         except core.LinkError:
             ok = False
         if ok:
+            self.dev.address = addr
             self.lbl_active.setText("Active WE2110: ADR %d" % addr)
             self.say("آدرس %d انتخاب شد." % addr)
             self.read_measure_meta()
             self.read_parameters()
+            self.btn_save_device.setEnabled(True)
+            self._maybe_start_poller()
         else:
             self.say("آدرس %d پاسخ نداد." % addr)
-
-    def bus_scan(self):
-        if not self.need_dev():
-            return
-        self.btn_busscan.setEnabled(False)
-        self.say("در حال جست‌وجوی آدرس‌ها ...")
-
-        def work():
-            return self.dev.scan(range(32), timeout=0.25)
-
-        def done(result, error):
-            self.btn_busscan.setEnabled(True)
-            if error:
-                self.say("BusScan: %s" % error)
-                return
-            self.scan_result = result or {}
-            for n, b in self.addr_buttons.items():
-                found = n in self.scan_result
-                b.setText("ADR %d   %s" % (n, "●" if found else "---"))
-            if self.scan_result:
-                first = sorted(self.scan_result)[0]
-                self.lbl_scan_info.setText(
-                    "آدرس‌های یافت‌شده: %s" % ", ".join(
-                        "%d (%s)" % (a, v) for a, v in sorted(self.scan_result.items())))
-                self.lbl_active.setText("Active WE2110: ADR %d" % first)
-                self.sp_addr.setValue(first)
-                self.read_measure_meta()
-            else:
-                self.lbl_scan_info.setText("هیچ دستگاهی پاسخ نداد.")
-            self.say("BusScan تمام شد.")
-
-        self.run_bg(work, done)
 
     def change_address(self):
         if not self.need_dev():
             return
         new = self.sp_new_addr.value()
-        if new in self.scan_result and new != self.dev.address:
+        old = self.dev.address
+        if new in self.scan_result and new != old:
             QMessageBox.warning(self, "تضاد آدرس",
                                 "آدرس %d قبلاً روی گذرگاه دیده شده است." % new)
             return
+        self._stop_poller()
         code, msg = self.dev.execute("ADR%d" % new)
         self.log_line(">>", "ADR%d" % new)
         self.say("تغییر آدرس به %d: %s" % (new, msg))
         if code == "0":
             self.sp_addr.setValue(new)
             self.dev.address = new
-            self.lbl_active.setText("Active WE2110: ADR %d" % new)
+            if self.dev.select(new):
+                actual = self.dev.query_quiet("ADR?")
+                if str(actual).strip() == str(new):
+                    self.lbl_active.setText("Active WE2110: ADR %d" % new)
+                    self.say("آدرس تغییر کرد؛ برای ماندگاری TDD1 را اجرا کنید.")
+                    self.btn_save_device.setEnabled(True)
+                    self._maybe_start_poller()
+                else:
+                    self.say("فرمان تغییر آدرس پذیرفته شد، اما تأیید ADR? در آدرس جدید ناموفق بود؛ اتصال را بررسی کنید.")
+                    QMessageBox.warning(self, "تأیید آدرس", "دستگاه فرمان را پذیرفت اما پاسخ آدرس جدید تأیید نشد. قبل از ارسال فرمان‌های دیگر اتصال را بررسی کنید.")
+            else:
+                self.say("فرمان تغییر آدرس پذیرفته شد، اما انتخاب مجدد دستگاه در آدرس جدید ناموفق بود.")
+                QMessageBox.warning(self, "تأیید آدرس", "دستگاه در آدرس جدید پاسخ نداد. آدرس و اتصال را بررسی کنید.")
+        else:
+            if self.dev.select(old):
+                self.dev.address = old
+                self._maybe_start_poller()
 
-    # --------------------------------------------------------- measurement
+    def bus_scan(self):
+        if not self.need_dev():
+            return
+        # Stop the existing NET poller so it cannot query a stale address.
+        self._stop_poller()
+        self.btn_busscan.setEnabled(False)
+
+        def work():
+            found = self.dev.scan(range(32), timeout=0.25)
+            if not found:
+                return found, None, False
+            first = sorted(found)[0]
+            # scan() ends on the last address probed; explicitly reselect the
+            # chosen first device before any subsequent query or polling.
+            selected = self.dev.select(first, timeout=0.6)
+            return found, first, selected
+
+        def done(result, error):
+            self.btn_busscan.setEnabled(True)
+            if error:
+                self.say("BusScan: %s" % error)
+                return
+            found, first, selected = result
+            self.scan_result = found or {}
+            for n, button in self.addr_buttons.items():
+                present = n in self.scan_result
+                button.setText("ADR %d   %s" % (n, "●" if present else "---"))
+            if self.scan_result:
+                i18n.set_text(self.lbl_scan_info,
+                    "آدرس‌های یافت‌شده: %s" % ", ".join(
+                        "%d (%s)" % (addr, value)
+                        for addr, value in sorted(self.scan_result.items())),
+                    self.language)
+                if selected:
+                    self.lbl_active.setText("Active WE2110: ADR %d" % first)
+                    self.sp_addr.setValue(first)
+                    self.dev.address = first
+                    self.btn_save_device.setEnabled(True)
+                    self.read_measure_meta()
+                    self._maybe_start_poller()
+                else:
+                    self.lbl_active.setText("WE2110 found; reselect failed")
+                    QMessageBox.warning(
+                        self, "BusScan",
+                        "دستگاه پیدا شد، اما انتخاب مجدد آدرس %d ناموفق بود. "
+                        "قبل از ارسال فرمان، ارتباط را بررسی کنید." % first)
+            else:
+                i18n.set_text(self.lbl_scan_info, "هیچ دستگاهی پاسخ نداد.", self.language)
+            self.say("BusScan تمام شد.")
+
+        self.run_bg(work, done)
+
     def read_measure_meta(self):
         if not self.dev:
             return
@@ -1270,12 +1525,23 @@ class Main(QMainWindow):
             dev = self.dev
             return (dev.query_quiet("ADR?"), dev.query_quiet("IDN?"),
                     dev.query_quiet("ENU?"), dev.query_quiet("TAS?"),
-                    dev.query_quiet("ASF?"))
+                    dev.query_quiet("ASF?"), dev.query_quiet("COF?"))
 
         def done(result, error):
             if error or not result:
+                self._cof_ready = False
+                self._cof_format = None
+                self._stop_poller()
+                self.lbl_w_status.setText(i18n.translate(
+                    "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
                 return
-            adr, idn, enu, tas, asf = result
+            adr, idn, enu, tas, asf, cof = result
+            self._cof_format = core.parse_cof_format(cof)
+            self._cof_ready = self._cof_format is not None
+            if not self._cof_ready:
+                self._stop_poller()
+                self.lbl_w_status.setText(i18n.translate(
+                    "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
             self.lbl_m_adr.setText("ADR: %s" % (adr or "---"))
             self.lbl_m_idn.setText("IDN: %s" % (idn or "---"))
             self.lbl_m_status.setText("Status: %s" % ("NET" if str(tas).strip() == "1" else "GROSS"))
@@ -1284,6 +1550,7 @@ class Main(QMainWindow):
             parts = forms.split_arg(asf) or []
             if parts:
                 self.cb_filter.setCurrentText(parts[0])
+            self._maybe_start_poller()
 
         self.run_bg(work, done)
 
@@ -1342,46 +1609,116 @@ class Main(QMainWindow):
             return
         specs = [(r.key, r.index) for r in rows]
 
+        # Pause live MSV? polling while a parameter batch is being read. This
+        # keeps the command/response channel deterministic on slow adapters
+        # and prevents continuous polling from delaying configuration queries.
+        self._stop_poller()
+
         def work():
             return core.read_group(self.dev, specs, timeout=timeout)
 
         def done(result, error):
             if error:
                 self.say("خطا در خواندن: %s" % error)
+                self._maybe_start_poller()
                 return
             for r in rows:
-                r.set_raw((result or {}).get((r.key, r.index)))
+                raw = (result or {}).get((r.key, r.index))
+                # IAD?i and LIV?i replies include the range/channel index.
+                if raw is not None and r.key in ("IAD", "LIV") and r.index is not None:
+                    parts = str(raw).split(",")
+                    if parts and parts[0].strip() == str(r.index):
+                        raw = ",".join(parts[1:])
+                elif raw is not None and r.key == "PRS":
+                    raw = core.normalize_prs_query(raw)
+                elif r.key == "COF":
+                    self._cof_format = core.parse_cof_format(raw)
+                    self._cof_ready = self._cof_format is not None
+                    if self._cof_ready:
+                        raw = str(self._cof_format)
+                    else:
+                        self._stop_poller()
+                        self.lbl_w_status.setText(i18n.translate(
+                            "COF? پاسخ معتبر نداد؛ نمایش زنده وزن شروع نشد.", self.language))
+                r.set_raw(raw)
+            self._maybe_start_poller()
             self.say("خوانده شد: %d پارامتر." % len(rows))
 
         self.run_bg(work, done)
+
+    def _trade_budget(self, count):
+        budget = core.trade_preflight(self.dev, count)
+        if not budget["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget["reason"])
+            return None
+        return budget
 
     def write_rows(self, names, label="نوشتن"):
         rows = [self.rows[n] for n in names if n in self.rows]
         if not rows or not self.need_dev():
             return
+        if any(r.key == "COF" for r in rows):
+            self._stop_poller()
         cmds = []
         for r in rows:
+            try:
+                r.argument().encode("latin-1")
+            except UnicodeEncodeError:
+                QMessageBox.warning(
+                    self, "مقدار نامعتبر",
+                    "متن فرمان شامل نویسه‌ای خارج از Latin-1 است؛ ارسال برای جلوگیری از جایگزینی داده لغو شد.")
+                return
             cmd = r.command()
+            if cmd is None and r.key == "PRS" and r.argument():
+                QMessageBox.warning(
+                    self, "تنظیم چاپگر نامعتبر",
+                    "PRS4 باید بین ۰ تا ۲۰ و PRS5 بین ۰ تا ۱۰ باشد؛ مقدار نامعتبر ارسال نشد.")
+                return
             if cmd:
+                if len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd):
+                    QMessageBox.warning(
+                        self, "مقدار نامعتبر",
+                        "یکی از مقادیر شامل جداکننده یا نویسهٔ کنترلی است؛ نوشتن لغو شد.")
+                    return
                 cmds.append((r.query, cmd))
         if not cmds:
             self.say("هیچ مقداری برای نوشتن وجود ندارد.")
             return
 
-        trade = [c for _l, c in cmds
-                 if "".join(ch for ch in c[:3] if ch.isalpha()) in core.TRADE_GUARDED]
+        trade = [c for _l, c in cmds if core.command_is_trade(c)]
+        budget = self._trade_budget(len(trade)) if trade else None
+        if trade and budget is None:
+            return
         if trade:
             ok = QMessageBox.question(
-                self, "تأیید",
-                "این نوشتن شامل پارامترهای تجاری است و شمارندهٔ تجاری (TDD) را "
-                "بالا می‌برد:\n%s\n\nادامه بدهم؟" % ", ".join(trade[:8]),
+                self, "تأیید عملیات تجاری",
+                "این عملیات %d نوشتن تجاری دارد و شمارنده TDD را افزایش می‌دهد.\n"
+                "TDD فعلی: %d  →  برآورد پس از عملیات: %d\n"
+                "فرمان‌ها: %s\n\nادامه بدهم؟" %
+                (len(trade), budget["before"], budget["projected"], ", ".join(trade)),
                 QMessageBox.Yes | QMessageBox.No)
             if ok != QMessageBox.Yes:
+                return
+
+        tare_cmds = [cmd for _label, cmd in cmds
+                     if "".join(ch for ch in cmd[:3] if ch.isalpha()) == "TAV"]
+        if tare_cmds:
+            answer = QMessageBox.question(
+                self, "تغییر مقدار تار",
+                "TAV مقدار تار جاری دستگاه را تغییر می‌دهد و مستقیماً بر وزن خالص اثر دارد. "
+                "این مقدار را فقط با اطلاع از وضعیت واقعی باسکول تنظیم کنید.\n\n"
+                "فرمان: %s\n\nادامه بدهم؟" % ", ".join(tare_cmds),
+                QMessageBox.Yes | QMessageBox.No)
+            if answer != QMessageBox.Yes:
                 return
 
         self._busy(True)
 
         def work():
+            if trade:
+                budget_now = core.trade_preflight(self.dev, len(trade))
+                if not budget_now["ok"]:
+                    raise core.LinkError(budget_now["reason"])
             out = []
             for lbl, cmd in cmds:
                 code, msg = self.dev.execute(cmd)
@@ -1392,6 +1729,8 @@ class Main(QMainWindow):
             self._busy(False)
             if error:
                 self.say("%s: %s" % (label, error))
+                if any(r.key == "COF" for r in rows):
+                    self.read_measure_meta()
                 return
             bad = [r for r in (result or []) if r[2] != "0"]
             for lbl, cmd, code, msg in (result or []):
@@ -1403,8 +1742,15 @@ class Main(QMainWindow):
                     self, label,
                     "این دستورها پذیرفته نشدند:\n\n" +
                     "\n".join("%s  →  %s" % (c, m) for _l, c, _code, m in bad[:12]))
+                if any(r.key == "COF" for r in rows):
+                    self.read_measure_meta()
             else:
-                self.say("%s: هر %d دستور با موفقیت انجام شد." % (label, len(result)))
+                self.say("%s: هر %d دستور در RAM دستگاه پذیرفته شد؛ برای ماندگاری، دکمه «ذخیره TDD1» را بزنید." % (label, len(result)))
+                if any(r.key == "COF" for r in rows):
+                    self._stop_poller()
+                    self._cof_ready = False
+                    self._cof_format = None
+                    self.read_measure_meta()
 
         self.run_bg(work, done)
 
@@ -1415,7 +1761,7 @@ class Main(QMainWindow):
     def read_parameters(self):
         if not self.dev:
             return
-        self.read_rows(self.GEN_ROWS)
+        self.read_rows(self.GEN_ROWS + ["QAF"])
         self.read_clock()
 
     def write_parameters(self):
@@ -1456,7 +1802,7 @@ class Main(QMainWindow):
         cmd = "CLK" + ",".join(t[:3] + d[:3])
         code, msg = self.dev.execute(cmd)
         self.log_line(">>", cmd)
-        self.say("تنظیم ساعت: %s" % msg)
+        self.say("تنظیم ساعت: %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     def set_maint_date(self):
         if not self.need_dev():
@@ -1468,7 +1814,7 @@ class Main(QMainWindow):
             return
         code, msg = self.dev.execute(cmd)
         self.log_line(">>", cmd)
-        self.say("تاریخ سرویس: %s" % msg)
+        self.say("تاریخ سرویس: %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     # ------------------------------------------------------------- serial
     SERIAL_ROWS = ["COF", "PRS", "PST1", "PST2", "PST3", "PST4", "PST5",
@@ -1483,11 +1829,23 @@ class Main(QMainWindow):
             return self.dev.query_quiet("BDR?")
 
         def done(result, error):
-            if error or result is None:
+            if error or result is None or not self.dev:
                 return
-            parts = forms.split_arg(result)
-            if parts and len(parts) >= 5:
-                term = parts[4]
+            config = core.parse_bdr(result)
+            if config:
+                mismatches = core.bdr_mismatches(
+                    config, self.dev.baud, self.dev.parity,
+                    self.dev.bytesize, self.dev.stopbits)
+                if mismatches:
+                    self.say("تنظیمات ارتباط دستگاه و PC یکسان نیست: " + "؛ ".join(mismatches))
+                    QMessageBox.warning(
+                        self, "عدم تطابق BDR",
+                        "تنظیمات سریال WE2110 با پورت PC یکسان نیست. "
+                        "پیش از نوشتن پارامترها، تنظیمات اتصال را اصلاح و دوباره متصل شوید.\n\n" +
+                        "\n".join(mismatches))
+                else:
+                    self.say("تنظیمات BDR دستگاه با پورت PC مطابقت دارد.")
+                term = config["termination"]
                 for i in range(self.cb_term.count()):
                     if self.cb_term.itemData(i) == term:
                         self.cb_term.setCurrentText(self.cb_term.itemText(i))
@@ -1502,23 +1860,55 @@ class Main(QMainWindow):
         if not self.need_dev():
             return
         term = forms.code_of(self.cb_term)
-        self.write_rows(self.SERIAL_ROWS, "تنظیمات سریال")
-        if term in ("0", "t", ""):
-            def work():
-                bdr = self.dev.query_quiet("BDR?")
-                parts = forms.split_arg(bdr) or []
-                while len(parts) < 5:
-                    parts.append("0")
-                parts[4] = term
-                return self.dev.execute("BDR" + ",".join(parts))
+        if term not in ("0", "1"):
+            QMessageBox.warning(self, "Bus Termination",
+                                "مقدار پایان‌دهی گذرگاه باید OFF یا ON باشد.")
+            return
+        rows = [self.rows[n] for n in self.SERIAL_ROWS if n in self.rows]
+        commands = [(row.query, row.command()) for row in rows if row.command()]
+        if any(len(cmd) > 4096 or any(ord(ch) < 32 or ch == ";" for ch in cmd)
+               for _label, cmd in commands):
+            QMessageBox.warning(
+                self, "مقدار نامعتبر",
+                "یکی از مقادیر شامل جداکننده یا نویسهٔ کنترلی است؛ نوشتن لغو شد.")
+            return
+        self._busy(True)
 
-            def done(result, error):
-                if error:
-                    self.say("BDR: %s" % error)
-                    return
-                self.say("Bus Termination → %s: %s" % (term, result[1]))
+        def work():
+            bdr = self.dev.query_quiet("BDR?")
+            config = core.parse_bdr(bdr) if bdr is not None else None
+            if config is None:
+                raise core.LinkError("خواندن یا تفسیر BDR? ناموفق بود؛ هیچ تنظیمی نوشته نشد.")
+            mismatches = core.bdr_mismatches(
+                config, self.dev.baud, self.dev.parity,
+                self.dev.bytesize, self.dev.stopbits)
+            if mismatches:
+                raise core.LinkError(
+                    "تنظیمات PC با BDR دستگاه تطبیق ندارد؛ ابتدا اتصال را اصلاح کنید: " +
+                    "؛ ".join(mismatches))
+            results = core.write_group(self.dev, commands, timeout=1.2)
+            parts = forms.split_arg(bdr) or []
+            parts[4] = term
+            return results, self.dev.execute("BDR" + ",".join(parts))
 
-            self.run_bg(work, done)
+        def done(result, error):
+            self._busy(False)
+            if error:
+                self.say("تنظیمات سریال: %s" % error)
+                return
+            results, term_result = result
+            failures = [r for r in results if r[2] != "0"]
+            if term_result[0] != "0":
+                failures.append(("BDR", "BDR", term_result[0], term_result[1]))
+            for label, cmd, code, msg in results:
+                self.log_line(">>", "%s → %s (%s)" % (cmd, code, msg))
+            self.log_line(">>", "BDR termination=%s → %s" % (term, term_result[0]))
+            if failures:
+                self.say("تنظیمات سریال: %d دستور ناموفق." % len(failures))
+            else:
+                self.say("تنظیمات سریال در RAM پذیرفته شد؛ برای ماندگاری، دکمه «ذخیره TDD1» را بزنید.")
+
+        self.run_bg(work, done)
 
     # ------------------------------------------------------------- adjust
     def read_adjust(self):
@@ -1542,10 +1932,14 @@ class Main(QMainWindow):
         self.run_bg(work, done)
 
     def write_adjust(self):
-        self.write_rows(["WMD", "ICR", "IAD1", "IAD2"], "تنظیمات رنج و حالت توزین")
+        self.write_rows(["WMD", "ICR", "IAD1", "IAD2", "CWT"],
+                        "تنظیمات رنج و حالت توزین و وزنهٔ کالیبراسیون")
 
     def do_ldw(self):
         if not self.need_dev():
+            return
+        budget = self._trade_budget(1)
+        if budget is None:
             return
         ok = QMessageBox.question(
             self, "Zero (LDW)",
@@ -1554,12 +1948,19 @@ class Main(QMainWindow):
             QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
             return
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+            return
         code, msg = self.dev.execute("LDW", timeout=3.0)
         self.log_line(">>", "LDW")
-        self.say("Zero (LDW): %s" % msg)
+        self.say("Zero (LDW): %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     def do_lwt(self):
         if not self.need_dev():
+            return
+        budget = self._trade_budget(1)
+        if budget is None:
             return
         ok = QMessageBox.question(
             self, "Span (LWT)",
@@ -1568,43 +1969,81 @@ class Main(QMainWindow):
             QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
             return
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+            return
         code, msg = self.dev.execute("LWT", timeout=5.0)
         self.log_line(">>", "LWT")
-        self.say("Span (LWT): %s" % msg)
+        self.say("Span (LWT): %s؛ برای ماندگاری TDD1 را اجرا کنید." % msg)
 
     # ----------------------------------------------------------------- io
     def read_io(self):
         self.read_rows(["LIV1", "LIV2", "LIV3", "LIV4",
                         "RBT1", "RBT2", "RBT3", "RBT4"])
+        if self.dev:
+            self.por_timer.start()
+            self.read_por()
 
     def write_io(self):
         self.write_rows(["LIV1", "LIV2", "LIV3", "LIV4",
                          "RBT1", "RBT2", "RBT3", "RBT4"], "تنظیمات I/O")
 
     def read_por(self):
-        if not self.dev:
+        if not self.dev or self._por_read_pending:
             return
+        dev = self.dev
+        self._por_read_pending = True
 
         def work():
-            return self.dev.query_quiet("POR?")
+            return dev.query_quiet("POR?")
 
         def done(result, error):
-            if error or result is None:
+            self._por_read_pending = False
+            if self.dev is not dev:
                 return
-            digits = [c for c in str(result) if c in "01"]
-            # POR? answers with eight flags: output 1..4 then input 1..4
-            if len(digits) >= 8:
-                for n in range(1, 5):
-                    self.io_chk_out[n].setChecked(digits[n - 1] == "1")
-                    self.io_chk_in[n].setChecked(digits[4 + n - 1] == "1")
-            elif len(digits) >= 4:
-                for n in range(1, 5):
-                    self.io_chk_out[n].setChecked(digits[n - 1] == "1")
+            if error or result is None:
+                self._zs_io_available = False
+                for n, button in self.io_btn.items():
+                    button.setEnabled(self.io_chk_out[n].isEnabled())
+                if self.por_timer.isActive():
+                    self.por_timer.stop()
+                self.say("POR? پاسخ معتبر نداد؛ وضعیت I/O در دسترس نیست و تست خروجی جدید غیرفعال شد.")
+                return
+            parsed = core.parse_por(result)
+            if parsed is None:
+                self._zs_io_available = False
+                for n, button in self.io_btn.items():
+                    button.setEnabled(self.io_chk_out[n].isEnabled())
+                if self.por_timer.isActive():
+                    self.por_timer.stop()
+                self.say("ساختار پاسخ POR? معتبر نیست؛ تست خروجی جدید غیرفعال شد.")
+                return
+            self._zs_io_available = True
+            for n, button in self.io_btn.items():
+                button.setEnabled(True)
+                self.io_chk_out[n].setChecked(parsed["outputs"][n - 1] == "1")
+                self.io_chk_in[n].setChecked(parsed["inputs"][n - 1] == "1")
 
         self.run_bg(work, done)
 
     def toggle_out_test(self, n):
         on = not self.io_chk_out[n].isEnabled()
+        if on:
+            if self._zs_io_available is not True:
+                QMessageBox.warning(
+                    self, "کارت I/O در دسترس نیست",
+                    "ابتدا باید POR? پاسخ معتبر بدهد. وجود کارت WE2110/ZS و سیم‌کشی آن را نیز بررسی کنید.")
+                return
+            answer = QMessageBox.question(
+                self, "تست خروجی فیزیکی",
+                "با فعال‌کردن این حالت، تیک‌زدن خروجی فرمان واقعی به کارت ZS می‌فرستد "
+                "و ممکن است رله یا تجهیز متصل را فعال کند. "
+                "تأیید می‌کنید کارت WE2110/ZS نصب است و سیم‌کشی DB15 مطابق نقشه HBM انجام شده؟\n"
+                "آیا بار خارجی را ایمن کرده‌اید؟",
+                QMessageBox.Yes | QMessageBox.No)
+            if answer != QMessageBox.Yes:
+                return
         self.io_chk_out[n].setEnabled(on)
         self.io_btn[n].setText(("Disable" if on else "Enable") +
                                " Output %d Test" % n)
@@ -1618,6 +2057,11 @@ class Main(QMainWindow):
         mask = ",".join("1" if self.io_chk_out[n].isChecked() else "0"
                         for n in range(1, 5))
         cmd = "POR" + mask
+        if self._zs_io_available is not True and mask != "0,0,0,0":
+            QMessageBox.warning(
+                self, "کارت I/O در دسترس نیست",
+                "تا دریافت پاسخ معتبر POR? فقط فرمان خاموش‌کردن همه خروجی‌ها مجاز است.")
+            return
 
         def work():
             return self.dev.execute(cmd)
@@ -1629,6 +2073,10 @@ class Main(QMainWindow):
             code, msg = result
             self.log_line(">>", "%s   →  %s" % (cmd, code))
             self.say("POR: %s" % msg)
+            if code != "0":
+                QMessageBox.warning(
+                    self, "خطای خروجی",
+                    "فرمان خروجی پذیرفته نشد؛ وضعیت واقعی خروجی‌ها را از روی سخت‌افزار بررسی کنید.")
 
         self.run_bg(work, done)
 
@@ -1648,13 +2096,14 @@ class Main(QMainWindow):
             result = result or {}
             for n in range(1, 6):
                 raw = result.get(("LIC", n))
-                self.rows["LIC%d" % n].set_raw(raw)
-                parts = forms.split_arg(raw, n) if raw is not None else []
+                parts = forms.split_arg(raw) if raw is not None else []
                 value = parts[0] if parts else ""
+                active = (parts[1] not in ("", "0") if len(parts) > 1
+                          else value not in ("", "0"))
                 self.lic_raw[n].setText("(%s)" % (value or "0"))
-                active = (value not in ("", "0"))
                 self.lic_chk[n].setChecked(active)
                 self.lic_edit[n].setEnabled(not active)
+                self.lic_write_btn[n].setEnabled(not active)
                 if active:
                     self.lic_edit[n].setText(value)
                 else:
@@ -1667,51 +2116,203 @@ class Main(QMainWindow):
         if not self.need_dev():
             return
         value = self.lic_edit[n].text().strip()
-        if not value:
-            QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d را وارد کنید." % n)
+        if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?", value):
+            QMessageBox.information(self, "LIC", "مقدار نقطهٔ %d باید عددی باشد." % n)
             return
-        cmd = "LIC%d,%s" % (n, value)
+        budget = self._trade_budget(1)
+        if budget is None:
+            return
+        ok = QMessageBox.question(
+            self, "نوشتن نقطهٔ لینریزاسیون",
+            "نوشتن LIC%d شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد.\n"
+            "آیا ادامه می‌دهید؟" % n,
+            QMessageBox.Yes | QMessageBox.No)
+        if ok != QMessageBox.Yes:
+            return
+        cmd = "LIC%d,%s,1" % (n, value)
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+            return
         code, msg = self.dev.execute(cmd, timeout=2.0)
         self.log_line(">>", cmd)
         self.say("LIC%d: %s" % (n, msg))
         if code == "0":
             self.lic_chk[n].setChecked(True)
             self.lic_edit[n].setEnabled(False)
+            self.lic_write_btn[n].setEnabled(False)
             self.lic_raw[n].setText("(%s)" % value)
 
     def toggle_lic(self, n, checked):
         if not self.dev:
+            self.lic_chk[n].setChecked(not checked)
             return
         if checked:
-            self.lic_edit[n].setEnabled(False)
+            value = self.lic_edit[n].text().strip()
+            if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?", value):
+                QMessageBox.information(self, "LIC", "ابتدا مقدار عددی نقطهٔ %d را وارد کنید." % n)
+                self.lic_chk[n].setChecked(False)
+                return
+            budget = self._trade_budget(1)
+            if budget is None:
+                self.lic_chk[n].setChecked(False)
+                return
+            ok = QMessageBox.question(
+                self, "فعال‌سازی نقطهٔ لینریزاسیون",
+                "فعال‌سازی LIC%d شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد. ادامه می‌دهید؟" % n,
+                QMessageBox.Yes | QMessageBox.No)
+            if ok != QMessageBox.Yes:
+                self.lic_chk[n].setChecked(False)
+                return
+            cmd = "LIC%d,%s,1" % (n, value)
+            budget_now = core.trade_preflight(self.dev, 1)
+            if not budget_now["ok"]:
+                QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+                self.lic_chk[n].setChecked(False)
+                return
+            code, msg = self.dev.execute(cmd, timeout=2.0)
+            self.log_line(">>", cmd)
+            self.say("فعال‌سازی LIC%d: %s؛ برای ماندگاری TDD1 را اجرا کنید." % (n, msg))
+            if code == "0":
+                self.lic_edit[n].setEnabled(False)
+                self.lic_write_btn[n].setEnabled(False)
+                self.lic_raw[n].setText("(%s)" % value)
+            else:
+                self.lic_chk[n].setChecked(False)
             return
         ok = QMessageBox.question(
             self, "حذف نقطهٔ لینریزاسیون",
-            "نقطهٔ LIC%d حذف شود؟" % n, QMessageBox.Yes | QMessageBox.No)
+            "نقطهٔ LIC%d حذف شود؟ این عمل شمارندهٔ تجاری TDD را یک واحد افزایش می‌دهد." % n,
+            QMessageBox.Yes | QMessageBox.No)
         if ok != QMessageBox.Yes:
             self.lic_chk[n].setChecked(True)
             return
-        cmd = "LIC%d,0" % n
+        budget = self._trade_budget(1)
+        if budget is None:
+            self.lic_chk[n].setChecked(True)
+            return
+        cmd = "LIC%d,0,0" % n
+        budget_now = core.trade_preflight(self.dev, 1)
+        if not budget_now["ok"]:
+            QMessageBox.warning(self, "محدودیت TDD", budget_now["reason"])
+            self.lic_chk[n].setChecked(True)
+            return
         code, msg = self.dev.execute(cmd, timeout=2.0)
         self.log_line(">>", cmd)
         self.say("حذف LIC%d: %s" % (n, msg))
         if code == "0":
             self.lic_edit[n].setEnabled(True)
+            self.lic_write_btn[n].setEnabled(True)
             self.lic_edit[n].clear()
             self.lic_raw[n].setText("(0)")
+        else:
+            self.lic_chk[n].setChecked(True)
 
     # ------------------------------------------------------------ commands
+    def unlock_full_access(self):
+        if not self.need_dev():
+            return
+        dev = self.dev
+        password = self.in_full_password.text().strip()
+        if not re.fullmatch(r"\d{6}", password):
+            QMessageBox.warning(self, "رمز دسترسی", "رمز Full باید دقیقاً ۶ رقم باشد.")
+            return
+
+        def work():
+            status = dev.query_quiet("DPF?")
+            if status is None:
+                raise core.LinkError("خواندن وضعیت DPF? ناموفق بود")
+            if str(status).strip() == "0":
+                return "already-open"
+            code, message = dev.execute("DPF" + password, timeout=1.5)
+            if code != "0":
+                raise core.LinkError("رمز پذیرفته نشد: %s" % message)
+            return "unlocked"
+
+        def done(result, error):
+            self.in_full_password.clear()
+            if error:
+                QMessageBox.warning(self, "دسترسی کامل", str(error))
+                self.say("بازکردن دسترسی کامل ناموفق بود.")
+            elif result == "already-open":
+                self.say("دستگاه قفل Full ندارد یا دسترسی آن از قبل باز است.")
+            else:
+                self.say("دسترسی کامل دستگاه باز شد؛ رمز در برنامه ذخیره نشده است.")
+
+        self.run_bg(work, done)
+
+    def save_device_settings(self):
+        if not self.need_dev():
+            return
+        dev = self.dev
+        if self._output_test_active():
+            QMessageBox.warning(
+                self, "ذخیره دستگاه",
+                "ابتدا حالت تست خروجی‌ها را غیرفعال کنید. TDD1 ممکن است وضعیت خروجی‌های فیزیکی را نیز ذخیره کند.")
+            return
+        answer = QMessageBox.question(
+            self, "ذخیره دائمی تنظیمات",
+            "فرمان TDD1 تمام تنظیمات جاری RAM دستگاه، از جمله مقدار تار جاری، را در حافظه غیرفرار ذخیره می‌کند. "
+            "وضعیت خروجی‌های فیزیکی نیز ممکن است ذخیره شود؛ پیش از ذخیره، همه خروجی‌ها را OFF کنید. "
+            "طبق راهنمای فرمان P54، TDD1 شمارنده تجاری را افزایش نمی‌دهد؛ "
+            "فرمان خطرناک TDD0 برای بازنشانی کارخانه‌ای ارسال نخواهد شد.\n\n"
+            "آیا تنظیمات فعلی دستگاه ذخیره شوند؟",
+            QMessageBox.Yes | QMessageBox.No)
+        if answer != QMessageBox.Yes:
+            return
+
+        def work():
+            status = dev.query_quiet("POR?", timeout=0.8)
+            # TDD1 may persist physical output states. Never save when the
+            # optional I/O card is absent, POR? times out, or the reply is
+            # malformed: an unknown output state is not equivalent to OFF.
+            if status is None:
+                raise core.LinkError(
+                    "POR? پاسخ معتبر نداد؛ وضعیت خروجی‌ها نامشخص است و برای جلوگیری از ذخیره ناخواسته TDD1 اجرا نشد.")
+            parsed = core.parse_por(status)
+            if parsed is None:
+                raise core.LinkError(
+                    "پاسخ POR? باید دقیقاً شامل چهار خروجی و چهار ورودی معتبر باشد؛ TDD1 اجرا نشد.")
+            if any(bit == "1" for bit in parsed["outputs"]):
+                raise core.LinkError(
+                    "حداقل یک خروجی فیزیکی روشن است. ابتدا همه خروجی‌ها را خاموش و سپس TDD1 را اجرا کنید.")
+            code, message = dev.execute("TDD1", timeout=1.5)
+            if code != "0":
+                raise core.LinkError("TDD1 ناموفق بود: %s" % message)
+            return message
+
+        def done(result, error):
+            if error:
+                QMessageBox.warning(
+                    self, "ذخیره دستگاه",
+                    "%s\n\nتنظیمات ممکن است فقط در RAM باقی مانده باشند. "
+                    "وضعیت دستگاه را بررسی کنید." % error)
+                self.say("ذخیره دائمی تنظیمات تأیید نشد.")
+            else:
+                self.say("تنظیمات جاری با TDD1 در حافظه غیرفرار ذخیره شد؛ در صورت فعال بودن رمز Full ممکن است دستگاه دوباره قفل شده باشد.")
+
+        self.run_bg(work, done)
+
     def init_com(self):
         if not self.dev:
             self.toggle_connect()
             return
         addr = self.sp_addr.value()
+        self._stop_poller()
 
         def work():
             return self.dev.select(addr)
 
         def done(result, error):
+            if error:
+                self.say("Init COM: %s" % error)
+                return
             self.say("Init COM: %s" % ("آماده" if result else "بدون پاسخ"))
+            if result:
+                self.dev.address = addr
+                self.btn_save_device.setEnabled(True)
+                self.read_measure_meta()
+                self._maybe_start_poller()
 
         self.run_bg(work, done)
 
@@ -1721,13 +2322,41 @@ class Main(QMainWindow):
             return
         if not self.need_dev():
             return
-        self.cmd_in.remember(text)
+        parsed = core.validate_manual_command(text)
+        if not parsed["ok"]:
+            QMessageBox.warning(self, "دستور نامعتبر/محافظت‌شده", parsed["reason"])
+            return
+        command = parsed["command"]
+        if command.upper().startswith("MSV?") and not core.is_ascii_cof(self._cof_format):
+            QMessageBox.warning(
+                self, "قالب COF پشتیبانی‌نشده",
+                "پاسخ MSV? در قالب فعلی باینری یا نامشخص است؛ برای جلوگیری از تجزیه اشتباه، پرس‌وجوی وزن متوقف شد. ابتدا یک قالب ASCII انتخاب کنید.")
+            return
+        trade = parsed["trade"]
+        budget = self._trade_budget(1) if trade else None
+        if trade and budget is None:
+            return
+        if trade:
+            ok = QMessageBox.question(
+                self, "تأیید دستور تجاری",
+                "این دستور شمارنده TDD را افزایش می‌دهد.\n"
+                "TDD فعلی: %d  →  برآورد پس از دستور: %d\n\n"
+                "دستور: %s\n\nادامه بدهم؟" %
+                (budget["before"], budget["projected"], command),
+                QMessageBox.Yes | QMessageBox.No)
+            if ok != QMessageBox.Yes:
+                return
+        self.cmd_in.remember(command)
         self.cmd_in.clear()
-        self.console.appendPlainText(">> " + text)
+        self.console.appendPlainText(">> " + command)
 
         def work():
-            cmd = text if text.endswith(";") else text + ";"
-            return self.dev.command(cmd, timeout=2.0)
+            if trade:
+                budget_now = core.trade_preflight(self.dev, 1)
+                if not budget_now["ok"]:
+                    raise core.LinkError(budget_now["reason"])
+            # Device.command appends the single protocol terminator itself.
+            return self.dev.command(command, timeout=2.0)
 
         def done(result, error):
             if error:
@@ -1740,10 +2369,17 @@ class Main(QMainWindow):
 
         self.run_bg(work, done)
 
+    def _set_command_help(self):
+        self.viewer.setProperty("_i18n_command_help", True)
+        self.viewer.setPlainText(i18n.command_help(self.language, CMD_HELP))
+
     def on_help_toggle(self, checked):
         if checked:
-            self.viewer.setPlainText(CMD_HELP)
+            self._set_command_help()
             self.tabs.setCurrentIndex(self.IDX_COMMANDS)
+        elif self.viewer.property("_i18n_command_help"):
+            self.viewer.clear()
+            self.viewer.setProperty("_i18n_command_help", False)
 
     def open_text_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -1751,6 +2387,7 @@ class Main(QMainWindow):
             "متن (*.txt *.dat *.log *.par);;همهٔ فایل‌ها (*.*)")
         if not path:
             return
+        self.viewer.setProperty("_i18n_command_help", False)
         try:
             with open(path, "r", encoding="latin-1", errors="replace") as fh:
                 self.viewer.setPlainText(fh.read())
@@ -1762,18 +2399,35 @@ class Main(QMainWindow):
     def print_viewer(self):
         self.print_document(self.viewer.toPlainText(), "WE2110 Panel")
 
+    def _get_printer(self):
+        if getattr(self, "printer", None) is None:
+            from PySide6.QtPrintSupport import QPrinter
+            self.printer = QPrinter()
+        return self.printer
+
+    def setup_printer(self):
+        try:
+            from PySide6.QtPrintSupport import QPageSetupDialog
+            printer = self._get_printer()
+        except Exception:                              # noqa: BLE001
+            QMessageBox.information(self, "چاپ", "پشتیبانی چاپ در این نسخه نیست.")
+            return
+        dlg = QPageSetupDialog(printer, self)
+        dlg.setWindowTitle(i18n.translate("تنظیم چاپگر", self.language))
+        dlg.exec()
+
     def print_document(self, text, title):
         try:
-            from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+            from PySide6.QtPrintSupport import QPrintDialog
+            printer = self._get_printer()
         except Exception:                              # noqa: BLE001
             QMessageBox.information(self, "چاپ", "پشتیبانی چاپ در این نسخه نیست.")
             return
         doc = QTextDocument()
         doc.setDefaultFont(QFont("Consolas", 10))
         doc.setPlainText(text)
-        printer = QPrinter()
         dlg = QPrintDialog(printer, self)
-        dlg.setWindowTitle(title)
+        dlg.setWindowTitle(i18n.translate(title, self.language))
         if dlg.exec():
             doc.print_(printer)
 
@@ -1794,9 +2448,25 @@ class Main(QMainWindow):
             self.items = result
             self._fill_table(result)
             ok = sum(1 for it in result if it["value"] is not None)
-            self.lbl_backup.setText("%d پارامتر خوانده شد (%d پاسخ)." %
-                                    (len(result), ok))
-            self.say("همهٔ پارامترها خوانده شد.")
+            restorable = sum(1 for it in result
+                             if it["value"] is not None and core.build_command(it))
+            i18n.set_text(
+                self.lbl_backup,
+                "%d پارامتر بررسی شد؛ %d پاسخ واقعی، %d مورد قابل بازیابی." %
+                (len(result), ok, restorable), self.language)
+            if not ok:
+                QMessageBox.warning(
+                    self, "پشتیبان‌گیری",
+                    "هیچ پاسخی از پارامترهای دستگاه دریافت نشد. "
+                    "فایل پشتیبان نسازید؛ حالت SER1، آدرس و تنظیمات ارتباطی را بررسی کنید.")
+            elif not restorable:
+                QMessageBox.warning(
+                    self, "پشتیبان‌گیری",
+                    "پاسخ دریافت شد، اما هیچ مقدار قابل بازیابی وجود ندارد. "
+                    "گزارش ارتباط و نوع فایل پشتیبان باید بررسی شود.")
+            else:
+                self.say("خواندن پایان یافت: %d پاسخ، %d مقدار قابل بازیابی." %
+                         (ok, restorable))
 
         self.run_bg(work, done)
 
@@ -1811,15 +2481,32 @@ class Main(QMainWindow):
                 cells[3] = "تجاری"
             for c, text in enumerate(cells):
                 self.tbl.setItem(r, c, QTableWidgetItem(text))
+        i18n.apply_to_window(self, self.language)
 
     def _stamp(self):
         return dt.datetime.now().strftime("%Y%m%d_%H%M%S")
 
+    def _backup_snapshot_ready(self, items):
+        if not isinstance(items, list) or not items:
+            QMessageBox.information(self, "پشتیبان", "ابتدا همه پارامترها را از دستگاه بخوانید.")
+            return False
+        idn = next((item.get("value") for item in items
+                    if isinstance(item, dict) and str(item.get("key", "")).upper() == "IDN"), None)
+        if idn in (None, ""):
+            QMessageBox.warning(
+                self, "پشتیبان",
+                "شناسه IDN از دستگاه دریافت نشده است؛ فایل قابل بازیابی امن نخواهد بود.")
+            return False
+        if not any(isinstance(item, dict) and core.build_command(item) for item in items):
+            QMessageBox.warning(
+                self, "پشتیبان",
+                "هیچ پارامتر قابل بازیابی در داده‌ها وجود ندارد؛ فایل پشتیبان ساخته نشد.")
+            return False
+        return True
+
     def save_json(self):
         items = getattr(self, "items", None)
-        if not items:
-            QMessageBox.information(self, "پشتیبان",
-                                    "اول «خواندن همهٔ پارامترها» را بزنید.")
+        if not self._backup_snapshot_ready(items):
             return
         path, _ = QFileDialog.getSaveFileName(
             self, "ذخیرهٔ پشتیبان", os.path.join(
@@ -1834,15 +2521,17 @@ class Main(QMainWindow):
             "idn": next((i["value"] for i in items if i["key"] == "IDN"), None),
             "parameters": items,
         }
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, ensure_ascii=False, indent=1)
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, ensure_ascii=False, indent=1)
+        except OSError as exc:
+            QMessageBox.critical(self, "خطا در ذخیره پشتیبان", str(exc))
+            return
         self.say("ذخیره شد: %s" % path)
 
     def save_txt(self):
         items = getattr(self, "items", None)
-        if not items:
-            QMessageBox.information(self, "پشتیبان",
-                                    "اول «خواندن همهٔ پارامترها» را بزنید.")
+        if not self._backup_snapshot_ready(items):
             return
         path, _ = QFileDialog.getSaveFileName(
             self, "ذخیرهٔ پشتیبان", os.path.join(
@@ -1853,8 +2542,12 @@ class Main(QMainWindow):
         header = ("WE2110 Panel backup\n%s\n%s\n" %
                   (dt.datetime.now().strftime("%H:%M:%S  %d.%m.%y"),
                    self.cb_port.currentData() or ""))
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(core.to_par_text(items, header))
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(core.to_par_text(items, header))
+        except OSError as exc:
+            QMessageBox.critical(self, "خطا در ذخیره پشتیبان", str(exc))
+            return
         self.say("ذخیره شد: %s" % path)
 
     def load_backup(self):
@@ -1867,7 +2560,29 @@ class Main(QMainWindow):
             if path.lower().endswith(".json"):
                 with open(path, "r", encoding="utf-8") as fh:
                     payload = json.load(fh)
+                if not isinstance(payload, dict):
+                    raise ValueError("ساختار فایل JSON پشتیبان معتبر نیست.")
                 items = payload.get("parameters") or []
+                if not isinstance(items, list):
+                    raise ValueError("فهرست پارامترهای JSON معتبر نیست.")
+                if any(not isinstance(it, dict) or not isinstance(it.get("key"), str)
+                       for it in items):
+                    raise ValueError("هر رکورد پارامتر JSON باید یک شیء دارای کلید متنی باشد.")
+                metadata_idn = payload.get("idn")
+                parameter_idn = next(
+                    (it.get("value") for it in items
+                     if isinstance(it, dict) and str(it.get("key", "")).upper() == "IDN"),
+                    None,
+                )
+                if metadata_idn and parameter_idn and str(metadata_idn).strip() != str(parameter_idn).strip():
+                    raise ValueError("شناسه IDN در سربرگ و فهرست پارامترها یکسان نیست.")
+                if metadata_idn and not parameter_idn:
+                    items = [{
+                        "key": "IDN", "query": "IDN?", "setter": None,
+                        "index": None, "value": str(metadata_idn),
+                        "writable": False, "trade": False,
+                        "desc": "شناسه دستگاه از سربرگ فایل پشتیبان",
+                    }] + items
             elif path.lower().endswith(".par"):
                 items = self._items_from_par(path)
             else:
@@ -1880,25 +2595,32 @@ class Main(QMainWindow):
             return
         self.items = items
         self._fill_table(items)
-        self.lbl_backup.setText("%s — %d پارامتر" %
-                                (os.path.basename(path), len(items)))
+        i18n.set_text(self.lbl_backup, "%s — %d پارامتر" %
+                      (os.path.basename(path), len(items)), self.language)
         self.say("باز شد: %s" % path)
 
     def _items_from_txt(self, path):
         items = []
-        key = None
+        current_key = None
         values = {}
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 s = line.rstrip("\r\n")
                 m = re.match(r"^\[([A-Z]{3}\d?)\]$", s.strip())
                 if m:
-                    key = m.group(1)
+                    current_key = m.group(1)
+                    if current_key in values:
+                        raise ValueError("پارامتر تکراری در فایل TXT: %s" % current_key)
+                    values[current_key] = []
                     continue
-                if key and s.strip():
-                    values[key] = s.strip()
-                    key = None
-        for key, value in values.items():
+                if current_key is not None:
+                    values[current_key].append(s)
+        for key, lines in values.items():
+            value = "\n".join(lines)
+            if key not in {"PST1", "PST2", "PST3", "PST4", "PST5", "PST6", "PFT", "AFT", "MDD1"}:
+                value = value.strip()
+            if not value:
+                continue
             m = re.match(r"^([A-Z]{3})(\d)$", key)
             base = m.group(1) if m else key
             index = int(m.group(2)) if m else None
@@ -1907,7 +2629,7 @@ class Main(QMainWindow):
                 "key": key, "query": "%s?%s" % (base, "" if index is None else index),
                 "setter": setter, "index": index, "value": value,
                 "writable": base not in core.READ_ONLY,
-                "trade": base in core.TRADE_GUARDED, "desc": "",
+                "trade": core.trade_metadata_for_key(base), "desc": "",
             })
         return items
 
@@ -1920,20 +2642,34 @@ class Main(QMainWindow):
     ]
 
     def parse_par(self, path):
-        """Read the 2002 *.par layout into {key: value}."""
+        """Read the legacy HBM *.par layout, accepting UTF-8 or ANSI/Latin-1."""
         out = {}
         key = None
-        with open(path, "r", encoding="latin-1", errors="replace") as fh:
-            for line in fh:
-                s = line.rstrip("\r\n")
-                if s.startswith("[") and s.endswith("]"):
-                    key = s[1:-1]
-                    if key.lower() == "end":
-                        break
-                    out.setdefault(key, "")
-                    continue
-                if key is None or not s.strip():
-                    continue
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            text = raw.decode("utf-8-sig")
+        else:
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                # Legacy HBM PAR files are ANSI/Latin-1; retain every byte.
+                text = raw.decode("latin-1")
+        for line in text.splitlines():
+            s = line
+            if s.startswith("[") and s.endswith("]"):
+                key = s[1:-1]
+                if key.lower() == "end":
+                    break
+                out.setdefault(key, "")
+                continue
+            if key is None or not s.strip():
+                continue
+            # Printer/custom format strings are positional: preserve their
+            # leading/trailing spaces and line breaks exactly.
+            if key.startswith("PST") or key in ("PFT", "AFT", "MDD"):
+                out[key] = out[key] + "\n" + s if out[key] else s
+            else:
                 out[key] = (out[key] + " " + s.strip()).strip() if out[key] else s.strip()
         return out
 
@@ -1942,7 +2678,7 @@ class Main(QMainWindow):
         cmds = []
         for src, cmd in self.PAR_MAP:
             if src in par and par[src].strip():
-                value = par[src].strip()
+                value = par[src] if src in ("PFT", "AFT") else par[src].strip()
                 if src in ("PFT", "AFT", "IDN"):
                     if not (value.startswith('"') and value.endswith('"')):
                         value = '"%s"' % value
@@ -1954,12 +2690,19 @@ class Main(QMainWindow):
         if all(("ZST%d" % n) in par for n in range(1, 5)):
             cmds.append(("ZST", "ZST" + ",".join(
                 par["ZST%d" % n].strip() for n in range(1, 5))))
-        if all(("PRS%d" % n) in par for n in range(1, 7)):
-            cmds.append(("PRS", "PRS" + ",".join(
-                par["PRS%d" % n].strip() for n in range(1, 7))))
+        if all(("PRS%d" % n) in par for n in (1, 2, 4, 5, 6)):
+            # PRS? returns 1,2,4,5,6; PRS3 is omitted by the query.
+            # Keep its position empty unless an imported PAR explicitly has it.
+            prs_values = [par["PRS1"].strip(), par["PRS2"].strip(),
+                          par.get("PRS3", "").strip(), par["PRS4"].strip(),
+                          par["PRS5"].strip(), par["PRS6"].strip()]
+            cmds.append(("PRS", "PRS," + ",".join(prs_values)))
         if "WMD1" in par or "WMD2" in par:
             cmds.append(("WMD", "WMD%s,%s" % (par.get("WMD1", "1").strip(),
                                               par.get("WMD2", "0").strip())))
+        if "MDD" in par and par["MDD"].strip():
+            value = par["MDD"].strip()
+            cmds.append(("MDD1", "MDD1,%s" % value))
         for n in range(1, 5):
             if ("LBT%d" % n) in par:
                 cmds.append(("LBT%d" % n, "LBT%d,%s" % (n, par["LBT%d" % n].strip())))
@@ -1975,18 +2718,22 @@ class Main(QMainWindow):
                 cmds.append(("LIV%d" % n, "LIV%d,%s" % (n, ",".join(vals))))
         for n in range(1, 7):
             if ("PST%d" % n) in par and par["PST%d" % n].strip():
-                text = par["PST%d" % n].strip()
+                text = par["PST%d" % n]
                 if not (text.startswith('"') and text.endswith('"')):
                     text = '"%s"' % text
                 cmds.append(("PST%d" % n, "PST%d,%s" % (n, text)))
         for n in range(1, 6):
             if ("LIC%d" % n) in par:
-                cmds.append(("LIC%d" % n, "LIC%d,%s" % (n, par["LIC%d" % n].strip())))
+                value = par["LIC%d" % n].strip()
+                active = par.get("LIC%d_Active" % n)
+                if active is not None:
+                    value += "," + active.strip()
+                cmds.append(("LIC%d" % n, "LIC%d,%s" % (n, value)))
         for n in (1, 2):
             keys = ["IAD%d_%s" % (n, f) for f in ("Load", "Point", "Ziffs", "Res")]
             if all(k in par for k in keys):
-                cmds.append(("IAD%d" % n, "IAD%d,%s" % (
-                    n, ",".join(par[k].strip() for k in keys))))
+                values = [par[k].strip() for k in keys]
+                cmds.append(("IAD%d" % n, "IAD%d,%s" % (n, ",".join(values))))
         if all(("QAF%d" % n) in par for n in range(1, 5)):
             cmds.append(("QAF", "QAF" + ",".join(
                 par["QAF%d" % n].strip() for n in range(1, 5))))
@@ -1995,6 +2742,13 @@ class Main(QMainWindow):
     def _items_from_par(self, path):
         par = self.parse_par(path)
         items = []
+        # IDN is metadata, never a setter. Preserve it for compatibility checks.
+        if par.get("IDN", "").strip():
+            items.append({
+                "key": "IDN", "query": "IDN?", "setter": None, "index": None,
+                "value": par["IDN"].strip(), "writable": False, "trade": False,
+                "desc": "شناسه دستگاه از فایل ‎.par‎",
+            })
         for label, cmd in self.par_to_commands(par):
             base = "".join(ch for ch in label if ch.isalpha())
             value = cmd[len(label):].lstrip(",")
@@ -2003,7 +2757,7 @@ class Main(QMainWindow):
                 "key": label, "query": "%s?%s" % (base, m.group(2) if m else ""),
                 "setter": base, "index": int(m.group(2)) if m else None,
                 "value": value, "writable": base not in core.READ_ONLY,
-                "trade": base in core.TRADE_GUARDED,
+                "trade": core.trade_metadata_for_key(base),
                 "desc": "از فایل ‎.par‎",
             })
         return items
@@ -2023,7 +2777,7 @@ class Main(QMainWindow):
             dev = self.dev
             par = {}
             for key in ("IDN", "ADR", "BDR", "COF", "TAS", "ENU", "TAV",
-                        "MTD", "CWT", "ICR", "DPF", "AFT", "PFT"):
+                        "MTD", "CWT", "ICR", "DPF", "DPS", "AFT", "PFT"):
                 value = dev.query_quiet("%s?" % key)
                 if value is not None:
                     par[key] = value
@@ -2032,17 +2786,20 @@ class Main(QMainWindow):
                 parts = forms.split_arg(asf) or []
                 for n, v in enumerate(parts[:2], start=1):
                     par["ASF%d" % n] = v
-            for key, count in (("ZST", 4), ("PRS", 6), ("WMD", 2), ("QAF", 4)):
+            for key, count in (("ZST", 4), ("WMD", 2), ("QAF", 4)):
                 value = dev.query_quiet("%s?" % key)
                 if value:
                     parts = forms.split_arg(value) or []
                     for n, v in enumerate(parts[:count], start=1):
                         par["%s%d" % (key, n)] = v
+            prs = dev.query_quiet("PRS?")
+            if prs:
+                par.update(core.prs_query_to_par_fields(prs))
             for n in range(1, 5):
                 for key in ("LBT", "RBT"):
                     value = dev.query_quiet("%s?%d" % (key, n))
                     if value is not None:
-                        parts = forms.split_arg(value, n) or []
+                        parts = forms.split_arg(value) or []
                         par["%s%d" % (key, n)] = parts[0] if parts else value
             for n in range(1, 7):
                 value = dev.query_quiet("PST?%d" % n)
@@ -2062,17 +2819,27 @@ class Main(QMainWindow):
             for n in range(1, 6):
                 value = dev.query_quiet("LIC?%d" % n)
                 if value is not None:
-                    parts = forms.split_arg(value, n) or []
+                    parts = forms.split_arg(value) or []
                     par["LIC%d" % n] = parts[0] if parts else "0"
+                    if len(parts) > 1:
+                        par["LIC%d_Active" % n] = parts[1]
             for n in (1, 2):
                 value = dev.query_quiet("IAD?%d" % n)
                 if value:
                     parts = forms.split_arg(value, n) or []
-                    for name, v in zip(("Load", "Point", "Ziffs", "Res"), parts):
+                    for name, v in zip(("Load", "Point", "Ziffs", "Res"), parts[:4]):
                         par["IAD%d_%s" % (n, name)] = v
+            mdd = dev.query_quiet("MDD?1")
+            if mdd is not None:
+                parts = forms.split_arg(mdd) or [mdd]
+                par["MDD"] = ",".join(parts)
             tdd = dev.query_quiet("TDD?")
             if tdd is not None:
                 par["CAL_Count"] = tdd
+            if not par.get("IDN"):
+                raise ValueError("شناسه IDN از دستگاه دریافت نشد؛ فایل PAR قابل بازیابی امن نیست.")
+            if len(par) <= 1:
+                raise ValueError("هیچ پارامتر واقعی برای پشتیبان‌گیری دریافت نشد.")
             return par
 
         def done(result, error):
@@ -2087,7 +2854,7 @@ class Main(QMainWindow):
                 lines.append(str(value))
             lines.append("[end]")
             try:
-                with open(path, "w", encoding="latin-1", errors="replace") as fh:
+                with open(path, "w", encoding="latin-1") as fh:
                     fh.write("\n".join(lines) + "\n")
             except OSError as exc:
                 QMessageBox.critical(self, "خطا", str(exc))
@@ -2105,52 +2872,19 @@ class Main(QMainWindow):
         if not path:
             return
         try:
-            par = self.parse_par(path)
+            items = self._items_from_par(path)
         except Exception as exc:                       # noqa: BLE001
             QMessageBox.critical(self, "خطا", str(exc))
             return
-        cmds = self.par_to_commands(par)
-        if not cmds:
+        if not items:
             QMessageBox.information(self, "پارامتر", "هیچ پارامتری در فایل نبود.")
             return
-        preview = "\n".join("%s" % c for _l, c in cmds[:14])
-        ok = QMessageBox.question(
-            self, "نوشتن پارامترها",
-            "%d دستور روی دستگاه نوشته می‌شود:\n\n%s%s\n\nادامه بدهم؟\n\n"
-            "(شمارندهٔ تجاری بالا می‌رود. کالیبراسیون و لینریزاسیون "
-            "تغییر نمی‌کند مگر در فایل باشند.)" %
-            (len(cmds), preview, "\n…" if len(cmds) > 14 else ""),
-            QMessageBox.Yes | QMessageBox.No)
-        if ok != QMessageBox.Yes:
-            return
-
-        self._busy(True)
-
-        def work():
-            out = []
-            for label, cmd in cmds:
-                code, msg = self.dev.execute(cmd)
-                out.append((label, cmd, code, msg))
-            return out
-
-        def done(result, error):
-            self._busy(False)
-            if error:
-                QMessageBox.critical(self, "خطا", str(error))
-                return
-            bad = [r for r in (result or []) if r[2] != "0"]
-            for _l, cmd, code, msg in (result or []):
-                self.log_line(">>", "%s   →  %s" % (cmd, code))
-            if bad:
-                QMessageBox.warning(
-                    self, "نوشتن",
-                    "%d از %d دستور پذیرفته نشد:\n\n%s" %
-                    (len(bad), len(result),
-                     "\n".join("%s → %s" % (c, m) for _l, c, _code, m in bad[:12])))
-            else:
-                self.say("همهٔ %d دستور نوشته شد." % len(result))
-
-        self.run_bg(work, done)
+        self.items = items
+        self._fill_table(items)
+        i18n.set_text(self.lbl_backup, "%s — %d پارامتر" %
+                      (os.path.basename(path), len(items)), self.language)
+        self.say("فایل PAR بارگذاری شد؛ بررسی ایمنی و پیش‌نمایش مشترک آغاز می‌شود.")
+        self.restore_all()
 
     def restore_all(self):
         items = getattr(self, "items", None)
@@ -2160,37 +2894,106 @@ class Main(QMainWindow):
             return
         if not self.need_dev():
             return
-        writable = [it for it in items if it.get("writable") and it.get("value")]
-        if not writable:
-            QMessageBox.information(self, "بازگردانی", "پارامتر قابل نوشتنی نیست.")
-            return
-        ok = QMessageBox.question(
-            self, "بازگردانی",
-            "%d پارامتر روی دستگاه نوشته می‌شود.\n"
-            "شمارندهٔ تجاری بالا می‌رود.\n\nادامه بدهم؟" % len(writable),
-            QMessageBox.Yes | QMessageBox.No)
-        if ok != QMessageBox.Yes:
-            return
-
         self._busy(True)
 
         def work():
-            return core.write_params(self.dev, writable, timeout=1.4)
+            return core.plan_restore(self.dev, items)
 
-        def done(result, error):
+        def done(plan, error):
             self._busy(False)
             if error:
                 QMessageBox.critical(self, "بازگردانی", str(error))
                 return
-            bad = [r for r in (result or []) if r["code"] != "0"]
-            if bad:
+            if plan.get("fatal"):
                 QMessageBox.warning(
-                    self, "بازگردانی",
-                    "%d از %d پارامتر پذیرفته نشد:\n\n%s" %
-                    (len(bad), len(result),
-                     "\n".join("%s (%s)" % (r["key"], r["code"]) for r in bad[:12])))
-            else:
-                self.say("بازگردانی کامل شد: %d پارامتر." % len(result))
+                    self, "بازگردانی ایمن",
+                    "\n".join(plan.get("errors", [])) +
+                    "\n\nهیچ فرمانی روی دستگاه نوشته نشد.")
+                return
+
+            writes = plan.get("writes", [])
+            unchanged = plan.get("unchanged", [])
+            blocked = plan.get("blocked", [])
+            if not writes:
+                details = [
+                    "%d پارامتر از قبل با بکاپ یکسان است؛ هیچ نوشتنی لازم نیست."
+                    % len(unchanged)
+                    if unchanged else
+                    "هیچ پارامتر امن و قابل نوشتنی در این فایل پیدا نشد؛ هیچ فرمانی ارسال نشد."
+                ]
+                if blocked:
+                    details.append("موارد کنارگذاشته‌شده:")
+                    details.extend("%s: %s" % (x["key"], x["reason"])
+                                   for x in blocked[:12])
+                QMessageBox.information(self, "بازگردانی", "\n".join(details))
+                return
+
+            trade_count = plan.get("trade_writes", 0)
+            tdd_text = ""
+            if trade_count:
+                tdd_text = "\nTDD فعلی: %d  →  برآورد پس از Restore: %d" % (
+                    plan["tdd_before"], plan["estimated_tdd"])
+            preview = "\n".join(
+                "%s = %s" % (it["key"], str(it.get("value", ""))[:160])
+                for it in writes)
+            skipped_text = ""
+            if blocked:
+                skipped_text = "\n\nمواردی که عمداً نوشته نمی‌شوند:"
+                skipped_text += "\n" + "\n".join(
+                    "%s: %s" % (x["key"], x["reason"]) for x in blocked)
+            prompt = (
+                "%d پارامتر تغییرکرده در فهرست زیر نوشته خواهد شد.\n"
+                "%d پارامتر بدون تغییر رد می‌شود.\n"
+                "%d پارامتر مشمول شمارنده تجاری است (اثر واقعی TDD باید روی دستگاه تأیید شود).%s\n\n"
+                "فهرست کامل فرمان‌های برنامه‌ریزی‌شده:\n%s%s\n\n"
+                "آیا با نوشتن تمام %d پارامتر فهرست‌شده موافق هستید؟"
+                % (len(writes), len(unchanged), trade_count, tdd_text,
+                   preview, skipped_text, len(writes))
+            )
+            ok = QMessageBox.question(
+                self, "پیش‌نمایش Restore", prompt,
+                QMessageBox.Yes | QMessageBox.No)
+            if ok != QMessageBox.Yes:
+                return
+
+            self._busy(True)
+
+            def write_work():
+                return core.write_params(self.dev, writes, timeout=1.4)
+
+            def write_done(result, write_error):
+                self._busy(False)
+                if write_error:
+                    QMessageBox.critical(self, "بازگردانی", str(write_error))
+                    return
+                result = result or []
+                bad = [r for r in result if r["code"] != "0"]
+                good = len(result) - len(bad)
+                report = [
+                    "موفق: %d" % good,
+                    "ناموفق: %d" % len(bad),
+                    "بدون تغییر و ردشده: %d" % len(unchanged),
+                    "موارد محافظت‌شده/غیرقابل‌خواندن: %d" % len(blocked),
+                ]
+                if bad:
+                    report.append("\nخطاها:")
+                    report.extend("%s → %s" % (r["key"], r["message"])
+                                  for r in bad[:12])
+                if blocked:
+                    report.append("\nموارد اجرا‌نشده:")
+                    report.extend("%s: %s" % (x["key"], x["reason"])
+                                  for x in blocked[:12])
+                if trade_count:
+                    report.append("\nTDD قبل از عملیات: %s" % plan["tdd_before"])
+                    after = self.dev.query_quiet("TDD?", timeout=0.8)
+                    report.append("TDD پس از عملیات: %s" %
+                                  (after if after is not None else "قابل خواندن نبود"))
+                if not bad and good:
+                    report.append("\nمقادیر در RAM پذیرفته شدند؛ برای ذخیره دائمی دکمه TDD1 را بزنید.")
+                QMessageBox.information(
+                    self, "گزارش بازگردانی", "\n".join(report))
+
+            self.run_bg(write_work, write_done)
 
         self.run_bg(work, done)
 
@@ -2211,31 +3014,28 @@ class Main(QMainWindow):
 
     # ------------------------------------------------------------ dialogs
     def show_help(self):
-        self.viewer.setPlainText(CMD_HELP)
+        self._set_command_help()
         self.tabs.setCurrentIndex(self.IDX_COMMANDS)
         self.say("راهنمای دستورها در تب «نمایشگر / فایل» نمایش داده شد.")
 
     def show_about(self):
+        title = "About WE2110 Panel" if self.language == "en" else "دربارهٔ نرم‌افزار"
         QMessageBox.about(
-            self, "درباره",
-            "<h3>%s %s</h3>"
-            "<p>نرم‌افزار پیکربندی، پشتیبان‌گیری و بازگردانی برای "
-            "HBM WE2110.</p>"
-            "<p>نویسنده: <b>%s</b></p>"
-            "<p>مجموعهٔ دستورها بر پایهٔ سند HBM <code>1-WE2110/DOC</code>.<br>"
-            "پروتکل: ۳ حرفی برای دستور، ۴ حرفی با <code>?</code> برای پرسش، "
-            "پایان با <code>;</code>، پاسخ با CRLF.</p>"
-            "<p><b>نکته:</b> رابط دستورها فقط وقتی پاسخ می‌دهد که "
-            "<code>SER 1 = NET</code> باشد. در <code>AUTO.LO</code> دستگاه وزن "
-            "را می‌فرستد ولی دستورها را نادیده می‌گیرد.</p>"
-            "<p>پایتون + Qt، بدون نیاز به .NET.</p>" %
-            (APP_NAME, APP_VER, APP_AUTHOR))
+            self, title,
+            i18n.about_html(self.language, APP_AUTHOR, APP_VER))
 
     def loopback(self):
-        if not self.need_dev():
+        if not self.dev:
+            QMessageBox.information(self, "راهنمای Loopback",
+                                    "ابتدا پورت آداپتور سریال را باز کنید.")
             return
-        self.raw_view.appendPlainText(
-            "تست حلقه: پین ۲ و ۳ کابل را به هم وصل کنید و دستور بفرستید.")
+        QMessageBox.information(
+            self, "راهنمای تست دستی Loopback",
+            "این گزینه فقط راهنماست و تست خودکار انجام نمی‌دهد.\n\n"
+            "۱) کابل را حتماً از WE2110 جدا کنید.\n"
+            "۲) فقط در سمت آداپتور/کامپیوتر، پایه‌های TXD و RXD را مطابق نقشه همان آداپتور به هم وصل کنید.\n"
+            "۳) هرگز پایه‌های ۲ و ۳ را در حالی که کابل به WE2110 متصل است اتصال کوتاه نکنید.\n"
+            "۴) این برنامه پاسخ Loopback را به‌صورت خودکار تشخیص نمی‌دهد؛ برای تست واقعی از ابزار ترمینال سریال استفاده کنید.")
 
     # -------------------------------------------------------------- theme
     def _load_settings(self):
@@ -2251,14 +3051,28 @@ class Main(QMainWindow):
                 self.cb_theme.setCurrentIndex(i)
                 break
         self.sp_addr.setValue(int(self.cfg.get("address", 1)))
-        self.cb_baud.setCurrentText(str(self.cfg.get("baud", "9600")))
+        baud = str(self.cfg.get("baud", "9600"))
+        self.cb_baud.setCurrentText(baud)
+        self.sel_baud.setCurrentText(baud)
+        self.sel_parity.setCurrentText(str(self.cfg.get("parity", "none")))
+        self.sel_bits.setCurrentText(str(self.cfg.get("data_bits", "8")))
+        self.sel_stopbits.setCurrentText(str(self.cfg.get("stop_bits", "1")))
+        self.language = str(self.cfg.get("language", "fa"))
+        if self.language not in {"fa", "en"}:
+            self.language = "fa"
+        self.cb_language.setCurrentIndex(1 if self.language == "en" else 0)
         self.apply_theme(mode)
+        self.apply_language(self.language)
 
     def _save_settings(self):
         self.cfg.update({
             "theme": THEME_CHOICES[self.cb_theme.currentIndex()][1],
+            "language": self.language,
             "port": self.cb_port.currentData(),
             "baud": self.cb_baud.currentText(),
+            "parity": self.sel_parity.currentText(),
+            "data_bits": self.sel_bits.currentText(),
+            "stop_bits": self.sel_stopbits.currentText(),
             "address": self.sp_addr.value(),
         })
         try:
@@ -2278,6 +3092,17 @@ class Main(QMainWindow):
             found = n in self.scan_result
             b.setText("ADR %d   %s" % (n, "●" if found else "---"))
 
+    def apply_language(self, language):
+        self.language = language if language in {"fa", "en"} else "fa"
+        i18n.apply_to_window(self, self.language)
+        self.say("Ready" if self.language == "en" else "آماده")
+
+    def on_language_changed(self, index):
+        self.apply_language(LANGUAGE_CHOICES[index][1])
+        if getattr(self, "viewer", None) is not None and self.viewer.property("_i18n_command_help"):
+            self._set_command_help()
+        self._save_settings()
+
     def on_theme_changed(self, index):
         mode = THEME_CHOICES[index][1]
         self.apply_theme(mode)
@@ -2295,6 +3120,24 @@ class Main(QMainWindow):
 
     # ------------------------------------------------------------- closing
     def closeEvent(self, event):
+        if self.dev and self._output_test_active():
+            if not self._clear_test_outputs():
+                if self.dev.is_open:
+                    answer = QMessageBox.question(
+                        self, "خروج با وضعیت خروجی نامشخص",
+                        "خاموش‌شدن خروجی‌های تست از طریق دستگاه تأیید نشد. "
+                        "ممکن است بار خارجی همچنان فعال باشد. "
+                        "آیا با وجود این خطر برنامه بسته شود؟",
+                        QMessageBox.Yes | QMessageBox.No)
+                    if answer != QMessageBox.Yes:
+                        event.ignore()
+                        return
+                else:
+                    QMessageBox.warning(
+                        self, "هشدار خروجی",
+                        "ارتباط قطع است و خاموش‌بودن خروجی‌های تست قابل تأیید نیست. "
+                        "پیش از نزدیک‌شدن به بار، وضعیت فیزیکی آن را بررسی کنید.")
+                    self._disable_output_test_controls()
         self._save_settings()
         self._stop_poller()
         if self.dev:
