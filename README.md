@@ -95,7 +95,8 @@ A configuration, backup and restore tool for the **HBM WE2110** weighing indicat
 | `HBM/WE2110/` | نرم افزار اصلی ۲۰۰۲، فایلهای راهنما و فایل `WE2110.par` (مرجع) |
 | `HBM/Screenshots/` | ۱۳ تصویر از نرم افزار اصلی (مرجع) |
 | `HBM/commands.txt` | خلاصه دستورهای HBM |
-| `docs/manual/WE2110-User-Manual.pdf` | دفترچه راهنمای اصلی دستگاه HBM WE2110 |\n| `docs/PROTOCOL.md` | نتایج بررسی پروتکل روی دستگاه واقعی |
+| `docs/manual/WE2110-User-Manual.pdf` | دفترچه راهنمای اصلی دستگاه HBM WE2110 |
+| `docs/PROTOCOL.md` | نتایج بررسی پروتکل روی دستگاه واقعی |
 | `docs/WIRING_AUDIT.md` | نقشه تغذیه، سریال، لودسل، کارت ZS و چک‌لیست راه‌اندازی |
 | `docs/REVERSE_ENGINEERING_AUDIT.md` | تطبیق صفحات، فایل PAR، رفتارها و محدودیت‌های نرم‌افزار اصلی HBM |
 | `docs/screenshots/` | تصاویر برنامهٔ حاضر |
@@ -243,7 +244,8 @@ remain unchanged. See `docs/REVERSE_ENGINEERING_AUDIT.md` for HBM compatibility 
 | `HBM/WE2110/` | Original 2002 software, help texts and `WE2110.par` (reference) |
 | `HBM/Screenshots/` | 13 screenshots of the original software (reference) |
 | `HBM/commands.txt` | HBM command summary |
-| `docs/manual/WE2110-User-Manual.pdf` | Original HBM WE2110 user manual (PDF) |\n| `docs/PROTOCOL.md` | Protocol findings measured on a real indicator |
+| `docs/manual/WE2110-User-Manual.pdf` | Original HBM WE2110 user manual (PDF) |
+| `docs/PROTOCOL.md` | Protocol findings measured on a real indicator |
 | `docs/WIRING_AUDIT.md` | HBM power, serial, load-cell, ZS-card wiring and commissioning checklist |
 | `docs/REVERSE_ENGINEERING_AUDIT.md` | Original HBM page mapping, PAR compatibility and known behavior differences |
 | `docs/screenshots/` | Screenshots of this application |
