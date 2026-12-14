@@ -81,16 +81,16 @@ assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # The connection path starts an initial parameter read in the background.
 # Wait for that transaction to finish before testing a second, independent read.
 wait_until(lambda: not window.jobs)
-window.read_rows(["IAD1", "LIV1", "PRS"])
-# Wait for the new asynchronous batch and its GUI callback, not merely for
-# values that may already have been populated by the initial connection read.
-wait_until(lambda: not window.jobs)
 prs_row_live = window.rows["PRS"]
 _original_prs_set_raw = prs_row_live.set_raw
 def _trace_prs_set_raw(raw):
     print("GUI_DIAGNOSTIC set_raw PRS:", repr(raw))
     _original_prs_set_raw(raw)
 prs_row_live.set_raw = _trace_prs_set_raw
+window.read_rows(["IAD1", "LIV1", "PRS"])
+# Wait for the new asynchronous batch and its GUI callback, not merely for
+# values that may already have been populated by the initial connection read.
+wait_until(lambda: not window.jobs)
 try:
     wait_until(lambda: [
         (editor.currentData() if hasattr(editor, "currentData") else editor.text())
