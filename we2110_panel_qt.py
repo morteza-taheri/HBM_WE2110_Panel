@@ -3197,6 +3197,50 @@ def _set_windows_app_user_model_id():
         pass
 
 
+# Keep native HICON handles alive for the lifetime of the process. Qt's
+# QIcon is still the cross-platform source of truth; this Win32 bridge makes
+# the top-level HWND report explicit large/small icons to the Windows shell.
+def _apply_windows_native_window_icons(window):
+    if sys.platform != "win32":
+        return
+    path = icon_path()
+    if not path:
+        return
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        user32.LoadImageW.restype = ctypes.c_void_p
+        user32.LoadImageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint,
+            ctypes.c_int, ctypes.c_int, ctypes.c_uint,
+        ]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+        user32.SendMessageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t,
+        ]
+        hwnd = ctypes.c_void_p(int(window.winId()))
+        image_icon = 1
+        load_from_file = 0x0010
+        load_default_size = 0x0040
+        wm_seticon = 0x0080
+        icon_small = 0
+        icon_big = 1
+        cx_smicon, cy_smicon = user32.GetSystemMetrics(49), user32.GetSystemMetrics(50)
+        cx_icon, cy_icon = user32.GetSystemMetrics(11), user32.GetSystemMetrics(12)
+        flags = load_from_file | load_default_size
+        small = user32.LoadImageW(None, path, image_icon, cx_smicon, cy_smicon, flags)
+        large = user32.LoadImageW(None, path, image_icon, cx_icon, cy_icon, flags)
+        handles = [int(h) for h in (small, large) if h]
+        if small:
+            user32.SendMessageW(hwnd, wm_seticon, icon_small, int(small))
+        if large:
+            user32.SendMessageW(hwnd, wm_seticon, icon_big, int(large))
+        # Do not destroy these handles while Explorer may still query the HWND.
+        window._windows_taskbar_icon_handles = handles
+    except Exception:  # noqa: BLE001 - retain Qt's normal icon fallback
+        return
+
+
 def main():
     _set_windows_app_user_model_id()
     app = QApplication(sys.argv)
@@ -3204,7 +3248,11 @@ def main():
     app.setApplicationVersion(APP_VER)
     app.setWindowIcon(app_icon())
     win = Main()
+    win.setWindowIcon(app_icon())
     win.show()
+    # Apply after show()/native HWND creation: Windows can otherwise keep the
+    # generic icon that was assigned before the window handle existed.
+    _apply_windows_native_window_icons(win)
     sys.exit(app.exec())
 
 
