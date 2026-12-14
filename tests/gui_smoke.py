@@ -86,6 +86,14 @@ _original_prs_set_raw = prs_row_live.set_raw
 def _trace_prs_set_raw(raw):
     print("GUI_DIAGNOSTIC set_raw PRS:", repr(raw))
     _original_prs_set_raw(raw)
+    print("GUI_DIAGNOSTIC PRS values after set_raw:", [
+        editor.currentData() if hasattr(editor, "currentData") else editor.text()
+        for editor in prs_row_live.editors
+    ])
+    print("GUI_DIAGNOSTIC PRS options:", [
+        [(editor.itemText(i), editor.itemData(i)) for i in range(editor.count())]
+        if hasattr(editor, "count") else None for editor in prs_row_live.editors
+    ])
 prs_row_live.set_raw = _trace_prs_set_raw
 window.read_rows(["IAD1", "LIV1", "PRS"])
 # Wait for the new asynchronous batch and its GUI callback, not merely for
