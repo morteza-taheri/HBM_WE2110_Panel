@@ -116,7 +116,7 @@ class DeviceEncodingTests(unittest.TestCase):
         ])
         self.assertFalse(plan["fatal"])
         self.assertTrue(any(
-            item["key"] == "PRS" and item["command"] == "PRS,2,3,,1,1,1"
+            item["key"] == "PRS" and core.build_command(item) == "PRS,2,3,,1,1,1"
             for item in plan["writes"]))
 
 
