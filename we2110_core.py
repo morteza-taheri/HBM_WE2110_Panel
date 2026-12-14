@@ -865,7 +865,7 @@ COF_ASCII_FORMATS = frozenset((1, 3, 5, 7, 9, 10, 11))
 
 def parse_cof_format(value):
     try:
-        match = re.match(r"^\s*(\d+)", str(value or ""))
+        match = re.match(r"^\s*(\d+)", str(value if value is not None else ""))
         number = int(match.group(1)) if match else None
         return number if number in COF_BINARY_FORMATS | COF_ASCII_FORMATS else None
     except (TypeError, ValueError):
