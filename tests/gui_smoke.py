@@ -266,7 +266,7 @@ visible_prs_command = next(cmd for key, cmd in window.par_to_commands(visible_pr
 assert visible_prs_command == "PRS,2,3,,1,1,1"
 prs_row = window.rows["PRS"]
 assert len(prs_row.editors) == 6
-assert prs_row.editors[2].isReadOnly()
+assert not prs_row.editors[2].isEditable()
 prs_row.set_raw(",".join(reference_par_data["PRS%d" % n] for n in range(1, 7)))
 assert prs_row.editors[2].currentData() == "5"
 assert prs_row.editors[3].text() == "1"  # PRS4: offset columns
