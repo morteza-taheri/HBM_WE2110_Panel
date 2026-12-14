@@ -81,13 +81,13 @@ assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 window.read_rows(["IAD1", "LIV1", "PRS"])
 try:
     wait_until(lambda: [
-        (editor.currentText() if hasattr(editor, "currentText") else editor.text())
+        (editor.currentData() if hasattr(editor, "currentData") else editor.text())
         for editor in window.rows["IAD1"].editors
     ] == ["60000", "3", "5", "0"])
 except AssertionError:
     def editor_values(name):
         row = window.rows[name]
-        return [(editor.currentText() if hasattr(editor, "currentText") else editor.text())
+        return [(editor.currentData() if hasattr(editor, "currentData") else editor.text())
                 for editor in row.editors]
     print("GUI_DIAGNOSTIC IAD1:", editor_values("IAD1"))
     print("GUI_DIAGNOSTIC LIV1:", editor_values("LIV1"))
