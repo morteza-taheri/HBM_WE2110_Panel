@@ -28,11 +28,12 @@ import queue
 import re
 import sys
 import threading
+import time
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QFont, QIcon, QKeySequence, QTextDocument
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog, QFrame,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame,
     QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
     QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
     QScrollArea, QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem,
@@ -293,6 +294,7 @@ class Main(QMainWindow):
         super().__init__()
         self.setWindowTitle("%s  %s" % (APP_NAME, APP_VER))
         self.setWindowIcon(app_icon())
+        QApplication.setWindowIcon(app_icon())
         self.resize(1060, 780)
 
         self.language = "fa"
@@ -306,6 +308,8 @@ class Main(QMainWindow):
         self.wmax = None
         self.frames = 0
         self.frames_seen = 0
+        self._last_valid_frame_at = 0.0
+        self._poller_retry_after = 0.0
         self.status_text = ""
         self._por_read_pending = False
         self._zs_io_available = None
@@ -1154,10 +1158,21 @@ class Main(QMainWindow):
                     break
                 if kind == "__error__":
                     self.say(value)
+                    self._poller_retry_after = time.monotonic() + 1.5
                     self._stop_poller()
                     break
                 self._apply_msv(value)
                 got = True
+
+        # A few startup frames do not prove that streaming is still active.
+        # Prefer fresh stream frames, but fall back to MSV? when they go stale.
+        now = time.monotonic()
+        stream_fresh = (self._last_valid_frame_at > 0.0 and
+                        now - self._last_valid_frame_at < 1.0)
+        if self.poller is not None and stream_fresh:
+            self._stop_poller()
+        elif self.dev and self.poller is None and now >= self._poller_retry_after:
+            self._maybe_start_poller()
 
         if got:
             self._refresh_weight_labels()
@@ -1341,6 +1356,7 @@ class Main(QMainWindow):
         if info["weight"] is not None:
             self.weight = info["weight"]
             self.frames_seen += 1
+            self._last_valid_frame_at = time.monotonic()
         self.status_text = info["status"]
 
     def _apply_msv(self, text):
@@ -1390,11 +1406,15 @@ class Main(QMainWindow):
             return
         if self.poller:
             return
-        if self._cof_format == 9:
-            self.say("COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.")
-        if self.frames_seen > 3:
+        now = time.monotonic()
+        if (self._last_valid_frame_at > 0.0 and
+                now - self._last_valid_frame_at < 1.0):
             self.say("جریان پیوستهٔ وزن دریافت می‌شود.")
             return
+        if now < self._poller_retry_after:
+            return
+        if self._cof_format == 9:
+            self.say("COF9 برای حالت گذرگاه توصیه نمی‌شود؛ COF10 یا COF11 مناسب‌تر است.")
         self.say("حالت NET: وزن با پرسش MSV? خوانده می‌شود.")
         self.poller = core.Poller(self.dev, self.sp_addr.value(), interval=0.22)
         self.poller.start()
@@ -3020,9 +3040,22 @@ class Main(QMainWindow):
 
     def show_about(self):
         title = "About WE2110 Panel" if self.language == "en" else "دربارهٔ نرم‌افزار"
-        QMessageBox.about(
-            self, title,
-            i18n.about_html(self.language, APP_AUTHOR, APP_VER))
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setWindowIcon(self.windowIcon())
+        dialog.setMinimumWidth(560)
+        layout = QVBoxLayout(dialog)
+        content = QLabel(i18n.about_html(self.language, APP_AUTHOR, APP_VER), dialog)
+        content.setTextFormat(Qt.RichText)
+        content.setWordWrap(True)
+        content.setOpenExternalLinks(True)
+        content.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        layout.addWidget(content)
+        close_button = QPushButton("Close" if self.language == "en" else "بستن", dialog)
+        close_button.setDefault(True)
+        close_button.clicked.connect(dialog.accept)
+        layout.addWidget(close_button)
+        dialog.exec()
 
     def loopback(self):
         if not self.dev:
@@ -3148,7 +3181,20 @@ class Main(QMainWindow):
         event.accept()
 
 
+def _set_windows_app_user_model_id():
+    """Give Windows a stable taskbar identity so it uses the bundled icon."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "ParsMaghareh.WE2110Panel")
+    except Exception:                              # noqa: BLE001
+        pass
+
+
 def main():
+    _set_windows_app_user_model_id()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VER)
