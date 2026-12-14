@@ -50,6 +50,6 @@ Writing trade-relevant parameters increments the trade counter (`TDD`); at `6000
 ## Docs / مستندات
 
 - [README](https://github.com/morteza-taheri/HBM_WE2110_Panel#readme)
-- [Protocol notes](https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/main/docs/PROTOCOL.md)
+- [Protocol notes](https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/main/docs/PROTOCOL.md)\n- [Original WE2110 user manual (PDF)](https://github.com/morteza-taheri/HBM_WE2110_Panel/blob/main/docs/manual/WE2110-User-Manual.pdf)
 
 **License:** MIT
