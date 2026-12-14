@@ -201,13 +201,16 @@ class SliceRow(QFrame):
             if isinstance(w, QPlainTextEdit):
                 w.setPlainText(value)
             elif isinstance(w, QComboBox):
-                hit = None
+                hit_index = -1
                 for i in range(w.count()):
                     if str(w.itemData(i)) == value:
-                        hit = w.itemText(i)
+                        hit_index = i
                         break
-                if hit is not None:
-                    w.setCurrentText(hit)
+                if hit_index >= 0:
+                    # Select by index, not display text. setCurrentText() can
+                    # leave a non-editable combo on its previous item on some
+                    # Qt builds even when the supplied text matches.
+                    w.setCurrentIndex(hit_index)
                 elif value == "":
                     # A blank protocol field is meaningful (notably PRS3,
                     # which the device omits from PRS? replies). A non-editable
