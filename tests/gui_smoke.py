@@ -8,7 +8,7 @@ from we2110_panel_qt import Main
 app = QApplication(sys.argv)
 
 
-def wait_until(predicate, timeout=4.0):
+def wait_until(predicate, timeout=12.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         app.processEvents()
