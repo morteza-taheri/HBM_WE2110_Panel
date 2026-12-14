@@ -78,12 +78,9 @@ window.cb_language.setCurrentIndex(0)
 assert window.btn_conn.text() == "قطع"
 assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # Indexed IAD/LIV query replies contain the range/channel index before settings.
-_read_group_original = core.read_group
-def _read_group_diagnostic(link, specs, **kwargs):
-    result = _read_group_original(link, specs, **kwargs)
-    print("GUI_DIAGNOSTIC read_group result:", repr(result))
-    return result
-core.read_group = _read_group_diagnostic
+# The connection path starts an initial parameter read in the background.
+# Wait for that transaction to finish before testing a second, independent read.
+wait_until(lambda: not window.jobs)
 window.read_rows(["IAD1", "LIV1", "PRS"])
 try:
     wait_until(lambda: [
@@ -110,30 +107,14 @@ assert window.rows["LIV1"].editors[1].currentData() == "1"
 assert window.rows["LIV1"].editors[8].currentData() == "0"
 # PRS? returns only 1,2,4,5,6; the hidden PRS3 slot stays blank.
 prs_row_live = window.rows["PRS"]
-try:
-    wait_until(lambda: [
-        prs_row_live.editors[0].currentData(),
-        prs_row_live.editors[1].currentData(),
-        prs_row_live.editors[2].currentData() or "",
-        prs_row_live.editors[3].text(),
-        prs_row_live.editors[4].text(),
-        prs_row_live.editors[5].currentData(),
-    ] == ["1", "1", "", "0", "0", "1"])
-except AssertionError:
-    print("GUI_DIAGNOSTIC PRS editors:", [
-        (editor.currentData() if hasattr(editor, "currentData") else editor.text())
-        for editor in prs_row_live.editors
-    ])
-    print("GUI_DIAGNOSTIC PRS raw:", core.normalize_prs_query(
-        window.dev.query_quiet("PRS?")) if window.dev else None)
-    print("GUI_DIAGNOSTIC PRS params:", window.dev.ser._params.get("PRS") if window.dev else None)
-    print("GUI_DIAGNOSTIC jobs:", [
-        {"alive": job.is_alive(), "error": repr(job.error), "result": repr(job.result)}
-        for job, _done in window.jobs
-    ])
-    print("GUI_DIAGNOSTIC device_log:", window.dev.log[-80:] if window.dev else None)
-    raise
-core.read_group = _read_group_original
+wait_until(lambda: [
+    prs_row_live.editors[0].currentData(),
+    prs_row_live.editors[1].currentData(),
+    prs_row_live.editors[2].currentData() or "",
+    prs_row_live.editors[3].text(),
+    prs_row_live.editors[4].text(),
+    prs_row_live.editors[5].currentData(),
+] == ["1", "1", "", "0", "0", "1"])
 assert prs_row_live.command() == "PRS,1,1,,0,0,1"
 hidden_prs3 = window.dev.ser._params["PRS"].split(",")[2]
 prs_write_code, _ = window.dev.execute(prs_row_live.command())
