@@ -85,6 +85,12 @@ window.read_rows(["IAD1", "LIV1", "PRS"])
 # Wait for the new asynchronous batch and its GUI callback, not merely for
 # values that may already have been populated by the initial connection read.
 wait_until(lambda: not window.jobs)
+prs_row_live = window.rows["PRS"]
+_original_prs_set_raw = prs_row_live.set_raw
+def _trace_prs_set_raw(raw):
+    print("GUI_DIAGNOSTIC set_raw PRS:", repr(raw))
+    _original_prs_set_raw(raw)
+prs_row_live.set_raw = _trace_prs_set_raw
 try:
     wait_until(lambda: [
         (editor.currentData() if hasattr(editor, "currentData") else editor.text())
@@ -104,6 +110,11 @@ except AssertionError:
     ])
     print("GUI_DIAGNOSTIC device_open:", window.dev.is_open if window.dev else None)
     print("GUI_DIAGNOSTIC device_log:", window.dev.log[-80:] if window.dev else None)
+    print("GUI_DIAGNOSTIC PRS editors after wait:", [
+        editor.currentData() if hasattr(editor, "currentData") else editor.text()
+        for editor in prs_row_live.editors
+    ])
+    print("GUI_DIAGNOSTIC jobs after wait:", len(window.jobs))
     raise
 assert window.rows["LIV1"].editors[0].currentData() == "0"
 assert window.rows["LIV1"].editors[1].currentData() == "1"
