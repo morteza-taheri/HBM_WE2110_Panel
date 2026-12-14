@@ -81,49 +81,14 @@ assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # The connection path starts an initial parameter read in the background.
 # Wait for that transaction to finish before testing a second, independent read.
 wait_until(lambda: not window.jobs)
-prs_row_live = window.rows["PRS"]
-_original_prs_set_raw = prs_row_live.set_raw
-def _trace_prs_set_raw(raw):
-    print("GUI_DIAGNOSTIC set_raw PRS:", repr(raw))
-    _original_prs_set_raw(raw)
-    print("GUI_DIAGNOSTIC PRS values after set_raw:", [
-        editor.currentData() if hasattr(editor, "currentData") else editor.text()
-        for editor in prs_row_live.editors
-    ])
-    print("GUI_DIAGNOSTIC PRS options:", [
-        [(editor.itemText(i), editor.itemData(i)) for i in range(editor.count())]
-        if hasattr(editor, "count") else None for editor in prs_row_live.editors
-    ])
-prs_row_live.set_raw = _trace_prs_set_raw
 window.read_rows(["IAD1", "LIV1", "PRS"])
 # Wait for the new asynchronous batch and its GUI callback, not merely for
 # values that may already have been populated by the initial connection read.
 wait_until(lambda: not window.jobs)
-try:
-    wait_until(lambda: [
-        (editor.currentData() if hasattr(editor, "currentData") else editor.text())
-        for editor in window.rows["IAD1"].editors
-    ] == ["60000", "3", "5", "0"])
-except AssertionError:
-    def editor_values(name):
-        row = window.rows[name]
-        return [(editor.currentData() if hasattr(editor, "currentData") else editor.text())
-                for editor in row.editors]
-    print("GUI_DIAGNOSTIC IAD1:", editor_values("IAD1"))
-    print("GUI_DIAGNOSTIC LIV1:", editor_values("LIV1"))
-    print("GUI_DIAGNOSTIC PRS:", editor_values("PRS"))
-    print("GUI_DIAGNOSTIC jobs:", [
-        {"alive": job.is_alive(), "error": repr(job.error), "result": repr(job.result)}
-        for job, _done in window.jobs
-    ])
-    print("GUI_DIAGNOSTIC device_open:", window.dev.is_open if window.dev else None)
-    print("GUI_DIAGNOSTIC device_log:", window.dev.log[-80:] if window.dev else None)
-    print("GUI_DIAGNOSTIC PRS editors after wait:", [
-        editor.currentData() if hasattr(editor, "currentData") else editor.text()
-        for editor in prs_row_live.editors
-    ])
-    print("GUI_DIAGNOSTIC jobs after wait:", len(window.jobs))
-    raise
+wait_until(lambda: [
+    (editor.currentData() if hasattr(editor, "currentData") else editor.text())
+    for editor in window.rows["IAD1"].editors
+] == ["60000", "3", "5", "0"])
 assert window.rows["LIV1"].editors[0].currentData() == "0"
 assert window.rows["LIV1"].editors[1].currentData() == "1"
 assert window.rows["LIV1"].editors[8].currentData() == "0"
