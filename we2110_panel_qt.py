@@ -1171,7 +1171,9 @@ class Main(QMainWindow):
                         now - self._last_valid_frame_at < 1.0)
         if self.poller is not None and stream_fresh:
             self._stop_poller()
-        elif self.dev and self.poller is None and now >= self._poller_retry_after:
+        elif (self.dev and self.poller is None and self._cof_ready and
+              core.is_ascii_cof(self._cof_format) and
+              now >= self._poller_retry_after):
             self._maybe_start_poller()
 
         if got:
@@ -1235,6 +1237,8 @@ class Main(QMainWindow):
         self.say("در حال باز کردن %s ..." % port)
         self._cof_ready = False
         self._cof_format = None
+        self._last_valid_frame_at = 0.0
+        self._poller_retry_after = 0.0
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.dev = core.Device(port, baud, on_frame=self._on_frame,
