@@ -636,7 +636,7 @@ def device_identity_compatible(backup_idn, live_idn):
 
 def parse_por(value):
     """Parse the eight POR? flags: outputs 1..4 followed by inputs 1..4."""
-    parts = [part.strip() for part in str(value or "").split(",")]
+    parts = [part.strip() for part in str(value if value is not None else "").split(",")]
     if len(parts) != 8 or any(part not in {"0", "1"} for part in parts):
         return None
     return {"outputs": tuple(parts[:4]), "inputs": tuple(parts[4:])}
