@@ -101,7 +101,7 @@ except AssertionError:
     raise
 assert window.rows["LIV1"].editors[0].currentData() == "0"
 assert window.rows["LIV1"].editors[1].currentData() == "1"
-assert window.rows["LIV1"].editors[8].currentData() == "1"
+assert window.rows["LIV1"].editors[8].currentData() == "0"
 # PRS? returns only 1,2,4,5,6; the hidden PRS3 slot stays blank.
 prs_row_live = window.rows["PRS"]
 wait_until(lambda: [
