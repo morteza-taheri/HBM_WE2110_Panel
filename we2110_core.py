@@ -767,6 +767,10 @@ def restore_values_equal(base, index, current, target):
             current_text = current_text[len(prefix):]
         if target_text.startswith(prefix):
             target_text = target_text[len(prefix):]
+    if base == "PRS":
+        # PRS? omits PRS3; compare the common visible fields consistently.
+        current_text = normalize_prs_query(current_text)
+        target_text = normalize_prs_query(target_text)
     return current_text == target_text
 
 
@@ -861,7 +865,7 @@ COF_ASCII_FORMATS = frozenset((1, 3, 5, 7, 9, 10, 11))
 
 def parse_cof_format(value):
     try:
-        match = re.match(r"^\\s*(\\d+)", str(value or ""))
+        match = re.match(r"^\s*(\d+)", str(value or ""))
         number = int(match.group(1)) if match else None
         return number if number in COF_BINARY_FORMATS | COF_ASCII_FORMATS else None
     except (TypeError, ValueError):
