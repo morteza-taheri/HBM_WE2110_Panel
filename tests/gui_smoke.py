@@ -79,10 +79,26 @@ assert window.btn_conn.text() == "قطع"
 assert window.lbl_scan_info.text().startswith("حالت آزمایشی:")
 # Indexed IAD/LIV query replies contain the range/channel index before settings.
 window.read_rows(["IAD1", "LIV1", "PRS"])
-wait_until(lambda: [
-    (editor.currentText() if hasattr(editor, "currentText") else editor.text())
-    for editor in window.rows["IAD1"].editors
-] == ["60000", "3", "5", "0"])
+try:
+    wait_until(lambda: [
+        (editor.currentText() if hasattr(editor, "currentText") else editor.text())
+        for editor in window.rows["IAD1"].editors
+    ] == ["60000", "3", "5", "0"])
+except AssertionError:
+    def editor_values(name):
+        row = window.rows[name]
+        return [(editor.currentText() if hasattr(editor, "currentText") else editor.text())
+                for editor in row.editors]
+    print("GUI_DIAGNOSTIC IAD1:", editor_values("IAD1"))
+    print("GUI_DIAGNOSTIC LIV1:", editor_values("LIV1"))
+    print("GUI_DIAGNOSTIC PRS:", editor_values("PRS"))
+    print("GUI_DIAGNOSTIC jobs:", [
+        {"alive": job.is_alive(), "error": repr(job.error), "result": repr(job.result)}
+        for job, _done in window.jobs
+    ])
+    print("GUI_DIAGNOSTIC device_open:", window.dev.is_open if window.dev else None)
+    print("GUI_DIAGNOSTIC device_log:", window.dev.log[-80:] if window.dev else None)
+    raise
 assert window.rows["LIV1"].editors[0].currentData() == "0"
 assert window.rows["LIV1"].editors[1].currentData() == "1"
 assert window.rows["LIV1"].editors[8].currentData() == "1"
